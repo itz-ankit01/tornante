@@ -109,7 +109,8 @@ export function createWater(opts: WaterOptions): Water {
   waves.magFilter = LinearFilter;
   waves.anisotropy = 8;
   waves.needsUpdate = true;
-  const dnx = Math.min(512, Math.max(64, Math.round((rect.maxX - rect.minX) / 5))), dnz = Math.min(512, Math.max(64, Math.round((rect.maxZ - rect.minZ) / 5)));
+  // (3 m texels: fine enough that the shallows and the line of foam follow the shore)
+  const dnx = Math.min(640, Math.max(64, Math.round((rect.maxX - rect.minX) / 3))), dnz = Math.min(640, Math.max(64, Math.round((rect.maxZ - rect.minZ) / 3)));
   const depth = new DataTexture(depthMapData(rect, dnx, dnz, MAX_DEPTH, opts.depthAt), dnx, dnz, RedFormat, UnsignedByteType);
   depth.name = 'route/water-depth';
   depth.wrapS = depth.wrapT = ClampToEdgeWrapping;
@@ -144,15 +145,21 @@ export function createWater(opts: WaterOptions): Water {
   const broad = float(1).sub(smoothstep(160, 900, dist)).mul(0.25).add(0.03);
   const nxy = w1.xy.sub(0.5).mul(fine.mul(0.85)).add(w2.xy.sub(0.5).mul(mid.mul(0.6).add(0.04))).mul(gust).add(w3.xy.sub(0.5).mul(broad)).mul(amount);
   mat.normalNode = normalMap(vec3(nxy.mul(0.2).add(0.5), 1), float(1));
-  mat.roughnessNode = mix(float(0.045), float(0.13), smoothstep(40, 1500, dist)).add(gust.mul(0.02));
+  const roughBase = mix(float(0.045), float(0.13), smoothstep(40, 1500, dist)).add(gust.mul(0.02));
 
   const deep = new Color(opts.color);
   const d = texture(depth, world.sub(vec2(rect.minX, rect.minZ)).div(vec2(rect.maxX - rect.minX, rect.maxZ - rect.minZ))).r.mul(MAX_DEPTH);
   // how far down the bed shows: half a metre when murky, a few metres when clear
   const sight = 0.6 + 3.4 * Math.max(0, Math.min(1, opts.clarity));
   const murk = float(1).sub(d.div(sight).negate().exp());
-  const bed = vec3(0.105, 0.115, 0.085);
-  mat.colorNode = mix(bed, vec3(deep.r, deep.g, deep.b), murk);
+  // the bed: pale pebbles in the shallows, dark silt further out
+  const bed = mix(vec3(0.2, 0.19, 0.14), vec3(0.105, 0.115, 0.085), smoothstep(0.2, 1.6, d));
+  const body = mix(bed, vec3(deep.r, deep.g, deep.b), murk);
+  // a thin, broken line of foam where the water laps at the shore, drifting with the ripples
+  const lap = texture(waves, world.div(2.3).add(wind.mul(t).mul(1.6).div(2.3))).z;
+  const foam = smoothstep(0.32, 0.05, d).mul(smoothstep(0.42, 0.62, lap.add(w3.z.mul(0.35)))).mul(0.75);
+  mat.colorNode = mix(body, vec3(0.62, 0.64, 0.62), foam);
+  mat.roughnessNode = mix(roughBase, float(0.55), foam);
 
   // ---- the sheet: a coarse grid (flat, so big triangles are fine)
   const cols = 24, rows = 24;

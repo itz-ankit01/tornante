@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createPhysics, type StradaPhysics } from '../../src/app/physics';
-import type { SpeciesRecord } from '../../src/flora/catalog';
+import type { FloraIndex, SpeciesRecord } from '../../src/flora/catalog';
 import { packBatch } from '../../src/flora/chunks';
-import { FloraColliders } from '../../src/flora/colliders';
+import { colliderShape, FloraColliders, SOLID_TRUNK_RADIUS } from '../../src/flora/colliders';
+import { readPublicText } from '../../dev/car/node';
 
 const record = (id: string, kind: SpeciesRecord['kind'], colliderRadius: number): SpeciesRecord => ({
   id, kind, tags: [], height: kind === 'tree' ? 14 : 1.2, radius: 1.5, colliderRadius, triangles: 1,
@@ -55,4 +56,32 @@ describe('flora colliders in a Rapier world', () => {
     expect(body.translation().y).toBeGreaterThan(4.4);
     expect(body.translation().y).toBeLessThan(4.8);
   }, SLOW);
+});
+
+describe('flora trunks', () => {
+  it('the shipped catalogue gives trees and saplings their trunk, not the spread of their low branches', () => {
+    // prepare.py once measured every woody vertex 0.6-1.5 m up, low branches included: a young fir
+    // 8.8 m tall got a 0.94 m trunk, an invisible pillar nearly 2 m across that stopped the car dead
+    const index = JSON.parse(readPublicText('assets/flora/index.json')) as FloraIndex;
+    const woody = index.species.filter((s) => s.kind === 'tree' || s.kind === 'sapling');
+    expect(woody.length).toBeGreaterThan(5);
+    for (const s of woody) {
+      expect(s.colliderRadius, s.id).toBeGreaterThan(0.02);
+      expect(s.colliderRadius, s.id).toBeLessThanOrEqual(Math.min(0.3, 0.025 * s.height));
+    }
+  });
+
+  it('a stem thinner than an arm has no collider, and a trunk is never made fatter than it is', () => {
+    const sapling = record('sapling', 'sapling', 0.045);
+    // 0.045 × 1.25 = 5.6 cm: a sapling a car bends over (before: inflated to a 6 cm pole)
+    expect(colliderShape(sapling, 0, 0, 0, 1.25, 0)).toBeNull();
+    const young = record('young', 'tree', 0.07);
+    expect(colliderShape(young, 0, 0, 0, 0.8, 0)).toBeNull(); // 5.6 cm
+    const shape = colliderShape(young, 3, 1, 4, 1, 0)!;
+    expect(shape.type).toBe('cylinder');
+    expect(shape.a).toBeCloseTo(0.07, 9);
+    expect(shape.a).toBeGreaterThanOrEqual(SOLID_TRUNK_RADIUS);
+    expect([shape.x, shape.z]).toEqual([3, 4]);
+    expect(shape.y - shape.b).toBeCloseTo(1, 9); // standing on its base
+  });
 });

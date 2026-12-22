@@ -25,6 +25,9 @@ Every file under `public/assets/` except `car/` comes from the CC0 sources below
 | leaves_forest_ground | Poly Haven | https://polyhaven.com/a/leaves_forest_ground | CC0 1.0 |
 | tree_stump_01 | Poly Haven | https://polyhaven.com/a/tree_stump_01 | CC0 1.0 |
 | the_sky_is_on_fire (sky dome and lighting, by Greg Zaal) | Poly Haven | https://polyhaven.com/a/the_sky_is_on_fire | CC0 1.0 |
+| kloofendal_48d_partly_cloudy_puresky (sky dome and lighting, by Greg Zaal, Jarod Guest) | Poly Haven | https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky | CC0 1.0 |
+| syferfontein_6d_clear_puresky (sky dome and lighting, by Greg Zaal, Jarod Guest) | Poly Haven | https://polyhaven.com/a/syferfontein_6d_clear_puresky | CC0 1.0 |
+| overcast_soil_puresky (sky dome and lighting, by Sergej Majboroda, Jarod Guest) | Poly Haven | https://polyhaven.com/a/overcast_soil_puresky | CC0 1.0 |
 
 ## Source files (as downloaded)
 
@@ -111,6 +114,9 @@ md5 is of the downloaded file. Poly Haven files were verified against the md5 pu
 | forrest_ground_03 | needle litter under the conifers | Rob Tuytel | https://polyhaven.com/a/forrest_ground_03 | CC0 |
 | aerial_rocks_02 | rock, scree and steep ground | Rob Tuytel | https://polyhaven.com/a/aerial_rocks_02 | CC0 |
 | asphalt_02 | the road | Rob Tuytel | https://polyhaven.com/a/asphalt_02 | CC0 |
+| v4 HQ DETAIL: Fishing Village on Italian Riviera (route/village.glb, route/village/) | the villages on the shore | omnidirectional | https://sketchfab.com/3d-models/86839f00d8c145e9b147dbd05ac187e2 (Objaverse mirror) | by |
+| Sailboat 1 (route/boats.glb, route/boats/) | the sloops | masterjack20 | https://sketchfab.com/3d-models/048ca9ab42b0453ab344a0691fbd5058 (Objaverse mirror) | by |
+| Old Rowboat (route/boats.glb, route/boats/) | the rowing boats | TooManyDemons | https://sketchfab.com/3d-models/9922d5678af84adeb1c9b479856446ca (Objaverse mirror) | by |
 <!-- route:end -->
 
 <!-- flora:begin -->
@@ -163,3 +169,15 @@ Prepared by `scripts/assets/flora-build.mjs` from the sources below (fetched by 
 | Tree Stump 02 | Rob Tuytel | https://polyhaven.com/a/tree_stump_02 | CC0-1.0 | stump-b |
 | Weed Plant 02 | Rob Tuytel, Rico Cilliers | https://polyhaven.com/a/weed_plant_02 | CC0-1.0 | weeds |
 <!-- flora:end -->
+
+## Traffic (public/assets/traffic)
+
+Prepared by scripts/traffic/prep_traffic.py from the files of the asset plan (work/scout/asset-plan.json, keys traffic-*), fetched from the Objaverse mirror on Hugging Face.
+
+| Asset | Author | Page | Licence tag as found | File |
+|---|---|---|---|---|
+| Fiat Punto mk2 - Low poly model | Daniel Zhabotinsky | https://sketchfab.com/3d-models/f57b9138ff96450e8d359304b15fc3de | by | hatch.glb |
+| Audi A4 B5.5 Avant | Tomaso | https://sketchfab.com/3d-models/2f6aea1435bd4ad093146c019c8e0fb6 | by | estate.glb |
+| (Low-poly) BMW E34 (free download) | KrStolorz | https://sketchfab.com/3d-models/1baa016f2c814cd7ace8ea86a927fa4a | by | saloon.glb |
+| 2014 Fiat Ducato | razor24 | https://sketchfab.com/3d-models/8a651ad182414bb0a8b6c6d8d5bd7c01 | by | van.glb |
+| Range Rover Evoque | minghauLoh | https://sketchfab.com/3d-models/e0bb09118ab84fe0a0530bd0df2fd74a | by | suv.glb |

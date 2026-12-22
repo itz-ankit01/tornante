@@ -59,7 +59,8 @@ import {
 import type { Action, Controls, FrameStats, QualityTierName } from './app/types';
 import { SCENE_AUTUMN } from './config/scene-autumn';
 import { LAKE_DEFAULT_MOOD, LAKE_SCENES, type LakeMood, lakeSky, parseLakeMood } from './config/scene-lake';
-import { buildLakeWorld, LAKE_VIEW_DISTANCE, type LakeWorld } from './route';
+import { buildLakeWorld, CORRIDOR, LAKE_VIEW_DISTANCE, type LakeWorld } from './route';
+import { createTraffic, parseTrafficOption, preloadTraffic, type Traffic } from './traffic';
 import { nextTier, QUALITY_TIERS, readStoredTier, storeTier } from './config/quality';
 import { GAME_TAGLINE, GAME_TITLE } from './config/brand';
 import { beginCarLoad, carCheckpoint, type CarDiagnostics, type CarStatus, describeCarStatus, resolveCar, startCar } from './config/cars';
@@ -162,6 +163,8 @@ interface Game {
   readonly spawnDistance: number;
   readonly route: GameRoute;
   readonly sound: GameSound;
+  /** other cars on the lake loop (src/traffic); null with `?traffic=0`, in the forest, or if they failed to load */
+  readonly traffic: Traffic | null;
 }
 
 function localStore(): Storage | null {
@@ -392,6 +395,8 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
   if (resume !== null) console.info(`[strada] resuming at ${resume.distance.toFixed(0)} m (${resume.camera})`);
 
   const assets = createAssetLoader(MANIFEST_URL);
+  // the traffic's vehicles download alongside the world (`?traffic=0` leaves the traffic out)
+  const trafficVehicles = SCENE_ID === 'lake' && parseTrafficOption(window.location.search) ? preloadTraffic(import.meta.env.BASE_URL) : null;
   assets.onProgress((loaded, total) => {
     if (phase !== 'renderer' && phase !== 'assets') return;
     if (total > 0 && loaded >= total) {
@@ -437,6 +442,19 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
   });
   live.car = carStatus;
   const autopilot = createAutopilot(road);
+  // other cars on the loop; the drive goes on without them if they cannot be loaded
+  const traffic: Traffic | null =
+    trafficVehicles === null
+      ? null
+      : await createTraffic({
+          scene: render.scene, physics, road, tier: options.worldTier, baseUrl: import.meta.env.BASE_URL, player: car.spec, spawnDistance: startDistance,
+          halfWidth: road.halfWidth, shoulder: SCENE.road.shoulderWidth, crownDrop: CORRIDOR.crownDrop, enclosureAt: (d) => (world as LakeWorld).enclosureAt(d), vehicles: trafficVehicles,
+        }).catch((error: unknown) => {
+          console.warn('[strada] traffic left out:', error);
+          return null;
+        });
+  // the autopilot keeps its distance behind a slower car
+  if (traffic !== null) autopilot.setObstacleSource(traffic.obstacleAhead);
   // Scene A's trunks start at forest.corridor from the centre line and the canopy closes over the
   // road: tripods stand on the clear strip beyond the paved edge and drones are off (they would
   // only see leaves).
@@ -505,7 +523,7 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
 
   const autopilotAtStart = resume?.autopilot === true || options.autopilot;
   if (autopilotAtStart) autopilot.engaged = true; // may be refused until the car stands on its wheels: run() retries
-  return { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, autopilotAtStart, resumed: resume !== null, spawnDistance, route, sound };
+  return { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, autopilotAtStart, resumed: resume !== null, spawnDistance, route, sound, traffic };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -513,7 +531,7 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
 // ---------------------------------------------------------------------------------------------
 
 function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions>): void {
-  const { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, sound } = game;
+  const { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, sound, traffic } = game;
   const timer = createFrameTimer();
   const clock = new FrameClock();
   const recovery = createRecoveryMonitor();
@@ -537,6 +555,9 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
 
   // --- fixed step: input → autopilot arbitration (R5) → vehicle → world -----------------------
   loop.onStep((dt) => {
+    // the other cars move first (their bodies are where the world step will find them), and the
+    // autopilot then sees where they are
+    traffic?.step(dt, car.state());
     let controls: Controls;
     if (play.holdCar) {
       input.read(); // keeps the pedal ramps honest: a W held through the countdown launches the car
@@ -557,6 +578,7 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
     tracker.update(car.state().position);
     recovery.reset();
     cameras.snap();
+    traffic?.playerMoved(car.state()); // cars standing where the car now is get out of its way
   };
 
   const resetCar = (reason: 'manual' | 'stuck' | RecoveryReason): void => {
@@ -875,6 +897,7 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
       const directed = cameras.update(car.visualState(), car.cockpitAnchor, held ? 0 : frameDt);
       // look harness: a free camera overrides the director (which keeps running) until cleared
       const camera = look?.camera ?? directed;
+      traffic?.frame(alpha, simDt, camera, render.headlights);
       world.update(frameDt, camera.position);
       render.setFocus(look?.focus ?? state.position);
       const tUpdate = performance.now();

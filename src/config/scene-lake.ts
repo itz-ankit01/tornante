@@ -33,6 +33,8 @@ import type { RouteDesign } from '../route/design';
 // is repeated in this file. (A JSON import, so that the file still loads in plain Node: the
 // capture scripts read the road's landmarks from it.)
 import SKY_LIBRARY from '../render/sky-library.json' with { type: 'json' };
+// The far-shore village's ground and its windows, written by scripts/route/pack-village.mjs.
+import VILLAGE_DATA from '../route/village-data.json' with { type: 'json' };
 
 // ---------------------------------------------------------------------------------------------
 // The landform
@@ -267,7 +269,31 @@ export const LAKE_GENERATED: LakeGenerated = {
 };
 // <generated:end>
 
-export const LAKE_LANDFORM: LandformSpec = { ...LAKE_LANDFORM_BASE, pads: LAKE_GENERATED.pads };
+/**
+ * The villages on the shore, two placings of the one scanned harbour town (the village's frame:
+ * see src/route/village.ts; `sink`: its scanned sea stands this far under our water, so only our
+ * lake shows):
+ *   south   on a rocky headland at the south end, across the water from the east shore and
+ *           straight down the lake from the overlook: its castle rock points north up the lake,
+ *           its harbour opens east toward the east shore, the town climbs south to where it meets
+ *           the shore; the Betulleto road passes behind it in the wood
+ *   north   on the north-east shore under the Abetaia descent, 400 m below the overlook: the castle
+ *           points out into the lake, the harbour opens west toward the cliff road and the viaduct
+ * Their ground is laid into the landform 62 m or more from the road's centre line, so the road's
+ * own ground (CORRIDOR.reach, 58 m) is untouched (dev/route/tools/village.tool.ts checks it).
+ */
+export const LAKE_VILLAGES = [
+  { id: 'south', x: 0, z: 652, rotationDeg: -90, sink: 1.0 },
+  { id: 'north', x: 128, z: -573, rotationDeg: 77.4, sink: 1.0 },
+] as const;
+/** the main village (the one the boats moor at) */
+export const LAKE_VILLAGE = LAKE_VILLAGES[0];
+
+export const LAKE_LANDFORM: LandformSpec = {
+  ...LAKE_LANDFORM_BASE,
+  pads: LAKE_GENERATED.pads,
+  inserts: LAKE_VILLAGES.map((v) => ({ x: v.x, z: v.z, y: LAKE_LEVEL - v.sink, rotationDeg: v.rotationDeg, grid: VILLAGE_DATA.ground })),
+};
 
 /** The sections with their start distances, for the HUD's route card. */
 export const LAKE_SECTIONS = LAKE_GENERATED.sections;
@@ -313,6 +339,11 @@ export interface LakeMoodSpec {
   wetness: number;
   /** the lights across the water and in the village: 0 off … 1 all lit */
   lights: number;
+  /**
+   * The village's light of its own, a share of its colour (see src/route/village.ts `setFill`):
+   * enough by day that its painted walls read across the water, next to nothing at dusk.
+   */
+  villageFill: number;
   /** wind over the lake and in the trees, 0..1 */
   wind: number;
 }
@@ -326,10 +357,13 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
   day: {
     skies: ['kloofendal_48d_partly_cloudy_puresky', 'overcast_soil_puresky', 'the_sky_is_on_fire'],
     sunAzimuthDeg: 306,
-    haze: { density: 0.00021, heightFalloff: 0.0034 },
+    // blue-grey layers between the shores and the far slopes (render lane's suggestion 01:24 was
+    // 0.0006 / 0.0018; a little less, so the far shore's village keeps its colours at a kilometre)
+    haze: { density: 0.0005, heightFalloff: 0.0021 },
     water: { color: '#15505c', clarity: 0.6, waveHeight: 0.07 },
     wetness: 0,
     lights: 0,
+    villageFill: 0.35,
     wind: 0.32,
   },
   // A clear golden hour: the sun low in the west, across the water from the east shore. The road
@@ -337,10 +371,11 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
   golden: {
     skies: ['syferfontein_6d_clear_puresky', 'the_sky_is_on_fire'],
     sunAzimuthDeg: 276,
-    haze: { density: 0.00018, heightFalloff: 0.0038 },
+    haze: { density: 0.0003, heightFalloff: 0.0028 },
     water: { color: '#143f4a', clarity: 0.5, waveHeight: 0.06 },
     wetness: 0,
     lights: 0.3,
+    villageFill: 0.22,
     wind: 0.25,
   },
   // The fiery evening: the sun going down over the mouth of the Valmora valley as it is seen from
@@ -353,6 +388,7 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     water: { color: '#12303a', clarity: 0.4, waveHeight: 0.06 },
     wetness: 0,
     lights: 1,
+    villageFill: 0.04,
     wind: 0.3,
   },
 };

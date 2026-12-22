@@ -2,6 +2,8 @@
 // Photographed skies for the render lane: fetch, prepare and measure.
 //
 //   node scripts/assets/render-sky.mjs fetch [id]          download and prepare a sky from the table below
+//   node scripts/assets/render-sky.mjs suggest [id]        rewrite only the library's suggestions (sun, dome exposure, grade, look)
+//                                                          from the table below, without preparing the images again
 //   node scripts/assets/render-sky.mjs sun <file.hdr> [--rotation <deg>] [--azimuth <deg>]
 //                                                          where the sun is in any HDR, and the SceneData values that agree with it
 //
@@ -12,7 +14,14 @@
 //   src/render/sky-library.json                     what the renderer needs to know about the two (crop, range, sun)
 // and its entries in public/assets/manifest.json and public/assets/LICENSES.md.
 //
-// Raw downloads stay in work/render/sky/raw/. Needs ffmpeg and cwebp on PATH. Generic User-Agent.
+// Raw downloads stay in work/render/sky/raw/<id>/ (one new folder per sky; a copy already on disk
+// with the right md5 is used instead, see `local`). Needs ffmpeg and cwebp on PATH. Generic User-Agent.
+//
+// The suggestions of a sky (`suggest` in the table) are the render lane's answer to "how is this
+// sky lit and graded": a scene that picks the sky reads them from the library instead of repeating
+// numbers (src/config/scene-lake.ts). suggestedSun's measured values (azimuth, elevation) come from
+// the image; illuminance, colour and haze colour may be set by hand where the measurement is not
+// what the eye wants (a clear low sun measures 8 times the sky, which no camera shows).
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -39,6 +48,8 @@ const SKIES = {
   the_sky_is_on_fire: {
     name: 'The Sky Is On Fire',
     author: 'Greg Zaal',
+    // the dusk mood's sky: loaded only when that mood is chosen
+    firstLoad: false,
     source: 'Poly Haven',
     page: 'https://polyhaven.com/a/the_sky_is_on_fire',
     licence: 'CC0 1.0',
@@ -65,6 +76,108 @@ const SKIES = {
       [0.932, 0.947, 13],
       [0.945, 1.0, 11.5],
     ],
+    suggest: {
+      // the round-1 evening: the values the lake's dusk was tuned with (scene-lake.ts UNSUGGESTED)
+      sun: { elevationDeg: 5, illuminance: 5500, color: '#ffb46f', fogColor: '#ffc5bb' },
+      domeExposure: 0,
+      grade: { exposure: 0.7, contrast: 1.06, saturation: 1.04, warmth: 0.08 },
+    },
+  },
+  // Pure skies: Poly Haven's versions of these with the ground replaced, so nothing stands on the
+  // horizon and the skyline is empty.
+  kloofendal_48d_partly_cloudy_puresky: {
+    name: 'Kloofendal 48d Partly Cloudy (Pure Sky)',
+    author: 'Greg Zaal, Jarod Guest',
+    // the default mood's sky (day): part of the first load
+    firstLoad: true,
+    source: 'Poly Haven',
+    page: 'https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky',
+    licence: 'CC0 1.0',
+    files: {
+      '1k': {
+        url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr',
+        md5: 'c69498687e876bf68d2a8b8a62234eb9',
+        local: 'work/scout/polyhaven/downloads/hdr-1k/kloofendal_48d_partly_cloudy_puresky/kloofendal_48d_partly_cloudy_puresky_1k.hdr',
+      },
+      '8k': { url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/kloofendal_48d_partly_cloudy_puresky_8k.hdr', md5: '28091ec4839b564f57f780c316d6e9fd' },
+    },
+    // sky p99 2.0: the brightest cloud edges fit, the sun comes back from the HDR
+    range: 6,
+    cropBelowDeg: 6,
+    skyline: [],
+    suggest: {
+      // judged on the lake beside the owner's game-01, game-06, game-07 and menu-01 (2026-12-23)
+      sun: { illuminance: 30000, color: '#fff6e8', fogColor: '#bccbdb' },
+      // the sky as bright as the scene's mid-tones suggest (net 0 with DOME_LOOK's -1)
+      domeExposure: 1.0,
+      // the evening's look made the day lime and yellow (chroma 2-3x the owner's frames): neutral
+      // white balance (no automatic part under a blue sky, which warmed everything), less colour
+      grade: { exposure: -0.35, contrast: 1.0, saturation: 0.82, warmth: 0 },
+      look: { autoBalance: 0, vibrance: 1.0 },
+    },
+  },
+  overcast_soil_puresky: {
+    name: 'Overcast Soil (Pure Sky)',
+    author: 'Sergej Majboroda, Jarod Guest',
+    firstLoad: false,
+    source: 'Poly Haven',
+    page: 'https://polyhaven.com/a/overcast_soil_puresky',
+    licence: 'CC0 1.0',
+    files: {
+      '1k': {
+        url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/overcast_soil_puresky_1k.hdr',
+        md5: '7fbca6264f4618a787092b9e1679a578',
+        local: 'work/scout/polyhaven/downloads/hdr-1k/overcast_soil_puresky/overcast_soil_puresky_1k.hdr',
+      },
+      '8k': {
+        url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/overcast_soil_puresky_8k.hdr',
+        md5: '26570377f6ce8eec5ee6d0d789527b6d',
+        local: 'work/assets-src/sky-overcast/overcast_soil_puresky_8k.hdr',
+      },
+    },
+    // no sun disc: the whole sky is within 5.1
+    range: 6,
+    cropBelowDeg: 6,
+    skyline: [],
+    suggest: {
+      // a bright patch in the cloud, not a sun: a weak key so that things still have a lit side
+      sun: { illuminance: 3500, color: '#fff8f0', fogColor: '#c8ccd0' },
+      domeExposure: 0.3,
+      grade: { exposure: 0.2, contrast: 1.08, saturation: 1.06, warmth: 0.04 },
+    },
+  },
+  syferfontein_6d_clear_puresky: {
+    name: 'Syferfontein 6d Clear (Pure Sky)',
+    author: 'Greg Zaal, Jarod Guest',
+    firstLoad: false,
+    source: 'Poly Haven',
+    page: 'https://polyhaven.com/a/syferfontein_6d_clear_puresky',
+    licence: 'CC0 1.0',
+    files: {
+      '1k': {
+        url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/syferfontein_6d_clear_puresky_1k.hdr',
+        md5: '908b7b028f5db44f47960fd4a3f0138e',
+        local: 'work/scout/polyhaven/downloads/hdr-1k/syferfontein_6d_clear_puresky/syferfontein_6d_clear_puresky_1k.hdr',
+      },
+      '8k': {
+        url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/syferfontein_6d_clear_puresky_8k.hdr',
+        md5: 'f20867ec0e7702e310f91e52a1d7bdb2',
+        local: 'work/assets-src/sky-golden/syferfontein_6d_clear_puresky_8k.hdr',
+      },
+    },
+    // p99 4.1 is the glow round the low sun
+    range: 12,
+    cropBelowDeg: 6,
+    skyline: [],
+    suggest: {
+      // measured, the sun is 8 times the sky (80 000 lux): the backlit leaves went lime and the haze
+      // toward the sun burnt out. Judged on the lake (2026-12-23): golden, not yellow
+      sun: { elevationDeg: 7, illuminance: 34000, color: '#ffd29a', fogColor: '#d8cfc4' },
+      domeExposure: 0.3,
+      grade: { exposure: 0, contrast: 1.04, saturation: 0.9, warmth: 0.1 },
+      // the low sun stands in the windscreen: a smaller lift in the cabin keeps it from burning out
+      look: { autoBalance: 0.2, vibrance: 1.0, interiorStops: 0.3 },
+    },
   },
 };
 
@@ -82,6 +195,20 @@ function run(cmd, argv) {
 }
 
 const md5 = (file) => createHash('md5').update(readFileSync(file)).digest('hex');
+
+/**
+ * The raw HDR of a sky at a resolution: a copy already on disk with the right md5 (the table's
+ * `local`, or round 1's flat raw folder), else a download into the sky's own folder.
+ */
+async function rawFile(id, resolution) {
+  const file = SKIES[id].files[resolution];
+  const name = `${id}_${resolution}.hdr`;
+  const candidates = [file.local ? join(ROOT, file.local) : null, join(RAW, name), join(RAW, id, name)].filter((p) => p !== null);
+  for (const candidate of candidates) if (existsSync(candidate) && md5(candidate) === file.md5) return candidate;
+  const dest = join(RAW, id, name);
+  await download(file.url, dest, file.md5);
+  return dest;
+}
 
 async function download(url, dest, expectedMd5) {
   if (existsSync(dest) && md5(dest) === expectedMd5) return;
@@ -310,6 +437,51 @@ function updateLibrary(id, entry) {
   writeFileSync(LIBRARY, `${JSON.stringify(library, null, 2)}\n`);
 }
 
+/**
+ * The library's suggestion fields for a sky: the measured sun (azimuth and elevation from the
+ * image, illuminance, colour and haze colour from the measurement) with the table's hand-set
+ * values on top.
+ */
+function suggestionsFor(id, measured) {
+  const suggest = SKIES[id].suggest ?? {};
+  const out = { suggestedSun: { ...measured, ...(suggest.sun ?? {}) } };
+  if (suggest.domeExposure !== undefined) out.suggestedDomeExposure = suggest.domeExposure;
+  if (suggest.grade !== undefined) out.suggestedGrade = { ...suggest.grade };
+  if (suggest.look !== undefined) out.suggestedLook = { ...suggest.look };
+  return out;
+}
+
+/** Puts the table's first-load choice of a prepared sky into the manifest (and its totals). */
+function syncFirstLoad(id) {
+  const flag = SKIES[id].firstLoad === true;
+  const manifest = JSON.parse(readFileSync(join(PUBLIC, 'manifest.json'), 'utf8'));
+  const texture = manifest.textures[`${id}/dome`];
+  const hdr = manifest.hdr[id];
+  if (texture === undefined || hdr === undefined || (texture.firstLoad === flag && hdr.firstLoad === flag)) return;
+  const totals = updateManifest({ textures: { [`${id}/dome`]: { ...texture, firstLoad: flag } }, hdr: { [id]: { ...hdr, firstLoad: flag } } });
+  console.log(`  manifest: ${id} first load ${flag}; first load ${(totals.total / 1048576).toFixed(2)} MB with JS and WASM`);
+}
+
+/** `suggest [id]`: rewrites the suggestion fields of prepared skies (and their first-load flag), nothing else. */
+function suggestCommand(ids) {
+  const library = JSON.parse(readFileSync(LIBRARY, 'utf8'));
+  for (const id of ids.length > 0 ? ids : Object.keys(SKIES)) {
+    const entry = library[id];
+    if (entry === undefined) {
+      console.log(`${id}: not in the library yet (run fetch first)`);
+      continue;
+    }
+    const measured = { ...(entry.suggestedSun ?? {}), azimuthDeg: entry.sunAzimuthDeg, elevationDeg: entry.sunElevationDeg };
+    delete entry.suggestedDomeExposure;
+    delete entry.suggestedGrade;
+    delete entry.suggestedLook;
+    Object.assign(entry, suggestionsFor(id, measured));
+    syncFirstLoad(id);
+    console.log(`${id}: ${JSON.stringify({ sun: entry.suggestedSun, dome: entry.suggestedDomeExposure, grade: entry.suggestedGrade, look: entry.suggestedLook })}`);
+  }
+  writeFileSync(LIBRARY, `${JSON.stringify(library, null, 2)}\n`);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Commands
 // ---------------------------------------------------------------------------------------------
@@ -318,10 +490,8 @@ async function fetchSky(id) {
   const sky = SKIES[id];
   if (!sky) throw new Error(`unknown sky "${id}" (known: ${Object.keys(SKIES).join(', ')})`);
   console.log(`sky ${id}`);
-  const raw1k = join(RAW, `${id}_1k.hdr`);
-  const raw8k = join(RAW, `${id}_8k.hdr`);
-  await download(sky.files['1k'].url, raw1k, sky.files['1k'].md5);
-  await download(sky.files['8k'].url, raw8k, sky.files['8k'].md5);
+  const raw1k = await rawFile(id, '1k');
+  const raw8k = await rawFile(id, '8k');
 
   const skyline = buildSkyline(sky.skyline);
   const env = readHdr(readFileSync(raw1k));
@@ -362,19 +532,21 @@ async function fetchSky(id) {
     sunAzimuthDeg: Math.round(analysis.sunAzimuthDeg * 100) / 100,
     sunElevationDeg: Math.round(analysis.sunElevationDeg * 100) / 100,
     hasSunDisc: analysis.hasSunDisc,
-    suggestedSun: suggestion,
+    ...suggestionsFor(id, suggestion),
   });
   const totals = updateManifest({
     textures: {
       [`${id}/dome`]: {
         colorSpace: 'srgb',
-        firstLoad: true,
+        // only the sky of the mood the game opens with counts towards the 25 MB first load: a
+        // session loads one sky (src/config/scene-lake.ts)
+        firstLoad: sky.firstLoad === true,
         owner: 'render',
         small: { url: `sky/${id}_dome_4k.webp`, bytes: bytes4k, width: half.width, height: half.height },
         large: { url: `sky/${id}_dome_8k.webp`, bytes: bytes8k, width: big.width, height: big.height },
       },
     },
-    hdr: { [id]: { firstLoad: true, owner: 'render', small: { url: `hdri/${id}_1k.hdr`, bytes: hdrBytes } } },
+    hdr: { [id]: { firstLoad: sky.firstLoad === true, owner: 'render', small: { url: `hdri/${id}_1k.hdr`, bytes: hdrBytes } } },
   });
   updateLicences(id, sky);
   console.log(`  manifest: first load ${(totals.total / 1048576).toFixed(2)} MB with JS and WASM, streamed ${(totals.streamed / 1048576).toFixed(2)} MB`);
@@ -407,10 +579,12 @@ function sunCommand(argv) {
 const [command = 'fetch', ...rest] = process.argv.slice(2);
 if (command === 'fetch') {
   for (const id of rest.length > 0 ? rest : Object.keys(SKIES)) await fetchSky(id);
+} else if (command === 'suggest') {
+  suggestCommand(rest);
 } else if (command === 'sun') {
   sunCommand(rest);
 } else {
-  console.error('usage: render-sky.mjs fetch [id] | sun <file.hdr> [--rotation <deg>] [--azimuth <deg>]');
+  console.error('usage: render-sky.mjs fetch [id] | suggest [id] | sun <file.hdr> [--rotation <deg>] [--azimuth <deg>]');
   process.exit(1);
 }
 

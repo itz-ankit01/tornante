@@ -111,7 +111,8 @@ describe('the planting of the lake route', () => {
           expect(Number.isFinite(x + y + z)).toBe(true);
           expect(scale).toBeGreaterThan(0.2);
           expect(scale).toBeLessThan(2.5);
-          expect(ground.heightAt(x, z)).toBeGreaterThan(0.4); // not in the lake
+          // not in the lake (stones at the water's edge lie half in it)
+          expect(ground.heightAt(x, z)).toBeGreaterThan(/^(rock|boulder|stone)/.test(batch.species) ? -0.7 : 0.4);
           const b = ground.field.nearest(x, z, 60);
           if (b) {
             expect(b.gap).toBeGreaterThan(tree ? hw + 2.8 : ground.bench + 0.15);

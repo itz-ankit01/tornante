@@ -59,6 +59,7 @@ const USAGE = `Usage: node dev/cargame/capture.mjs [options]
 
   --car <id>            ${CAR_IDS.join(' | ')} (default ${DEFAULT_CAR_ID})
   --scene <name>        lake (default) or forest
+  --mood <name>         day | golden | dusk: the lake's mood (adds ?mood=; default: the game's own choice)
   --tier <name>         ${TIER_NAMES.join(' | ')} (default high)
   --renderer <name>     webgpu (default) or webgl2
   --port <n>            port for the server (default ${DEFAULT_PORT}; 4173 is refused)
@@ -92,7 +93,7 @@ const firstLine = (error) => (error instanceof Error ? error.message : String(er
 
 export function readOptions(argv) {
   const args = parseArgs(argv, {
-    values: ['car', 'scene', 'tier', 'renderer', 'port', 'out', 'tag', 'views', 'spot', 'drive-spot', 'drive-kmh', 'settle', 'dpr'],
+    values: ['car', 'scene', 'mood', 'tier', 'renderer', 'port', 'out', 'tag', 'views', 'spot', 'drive-spot', 'drive-kmh', 'settle', 'dpr'],
     flags: ['allow-fallback', 'no-checks', 'dev', 'no-build', 'keep-dist', 'headed', 'help'],
   });
   if (args.flags.help) return null;
@@ -114,6 +115,7 @@ export function readOptions(argv) {
     scene: scene[0],
     tier: tier[0],
     renderer: renderer[0],
+    mood: args.values.mood === undefined ? null : parseList(args.values.mood, ['day', 'golden', 'dusk'], 'mood')[0],
     port,
     tag,
     out: path.resolve(ROOT, args.values.out ?? `test-results/cargame/${tag}`),
@@ -258,6 +260,7 @@ export async function openGame(browser, server, opts) {
   const query = new URLSearchParams({ car: opts.car, tier: opts.tier, hud: '0', d: String(opts.spot) });
   if (opts.scene !== 'forest') query.set('scene', opts.scene);
   if (opts.renderer === 'webgl2') query.set('renderer', 'webgl2');
+  if (opts.mood !== null) query.set('mood', opts.mood);
   const url = `${server.url}/?${query}`;
   const started = Date.now();
   try {

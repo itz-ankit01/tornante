@@ -25,7 +25,7 @@ import { type AxleSetup, type CarSetup, type ColliderSetup, deriveSetup } from '
 import { type CarSpec, HYPERCAR_SPEC } from './spec';
 import type { SteeringSettings } from '../input';
 import { SteeringController, ackermann, carSteeringSettings } from './steering';
-import { ASSISTS, CHASSIS_CONTACT, CHASSIS_DEFAULTS, type ChassisContactTuning, EDGE_BLEND, GRAVITY, SURFACES, type SurfaceId, TYRE } from './tuning';
+import { ASSISTS, CHASSIS_CONTACT, CHASSIS_DEFAULTS, type ChassisContactTuning, EDGE_BLEND, GRAVITY, rollingAt, SURFACES, type SurfaceId, TYRE } from './tuning';
 import { type TyreInput, createTyreOutput, loadSensitivity, tyreForce } from './tyre';
 
 export type { ImpactEvent } from './impact';
@@ -328,6 +328,10 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
   // the car is created standing on the road; the first step's ray casts confirm it
   const contact = [true, true, true, true];
   const brakeShare = [0, 0, 0, 0];
+  /** slip ratio of each wheel in the direction of drive, before this step's forces */
+  const wheelRatio = [0, 0, 0, 0];
+  /** per axle (front, rear): how far the traction control follows the gripping wheel, 0..1 (a crawl with one wheel light) */
+  const axleFollow = [0, 0];
   const work = [wheelWork(), wheelWork(), wheelWork(), wheelWork()];
   const tyreIn: TyreInput = {
     load: 0, muX: 1, muY: 1, peakRatio: 0.1, peakTan: 0.13, slide: 0.85, vx: 0, vy: 0, rimSpeed: 0, locked: false, invMassX: 1, invMassY: 1, invMassXY: 0, dt: 1 / 120,
@@ -805,7 +809,7 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
       k.peakRatio = TYRE.peakSlipRatio * peakScale;
       k.peakTan = (Math.tan(TYRE.peakSlipAngle) * peakScale) / w.axle.stiffness;
       k.slide = lerp(asphalt.slideRatio, leaves.slideRatio, mix);
-      k.rolling = lerp(asphalt.rolling, leaves.rolling, mix);
+      k.rolling = lerp(rollingAt(asphalt, speed), rollingAt(leaves, speed), mix);
     }
 
     surfaceGrip += (lerp(asphalt.grip, leaves.grip, leafShare / 4) - surfaceGrip) * (1 - Math.exp(-dt / 0.25));
@@ -823,16 +827,45 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
       const w = wheels[i]!;
       const along = k.contact ? vx * k.fx + vy * k.fy + vz * k.fz + oy * k.rfy + ox * k.rfx + oz * k.rfz : speed;
       const ratio = (omega[i]! * radius - along) / Math.max(Math.abs(along), TYRE.slipRatioSpeedFloor);
-      if (w.axle.driven) {
-        drivenSpeed += omega[i]! / drivenCount;
-        if (k.contact) {
-          drivenSlip = Math.max(drivenSlip, ratio * direction);
-          drivenPeak = Math.max(drivenPeak, k.peakRatio / TYRE.peakSlipRatio);
-          capacity += k.muX * k.load * radius;
-        }
-      }
+      wheelRatio[i] = ratio * direction;
+      if (w.axle.driven) drivenSpeed += omega[i]! / drivenCount;
       const braking = out0.brake > 0.02 && !out0.hold && k.contact;
       antiLock.update(i, ratio, along, braking ? brakePressure : 0, k.peakRatio, mode.absRelease, dt);
+    }
+    // What the traction control regulates, per driven axle. Normally: the wheel that slips most,
+    // against what both tyres can carry (a spinning inside wheel is what makes a car step out). But
+    // at a crawl with one wheel of the axle able to carry far less than the other (light in a ditch,
+    // the sill on a kerb, a cross slope, a wheel in the air, one wheel on leaves and one on tarmac)
+    // that wheel spins at once, and regulating on it cuts the engine to what it can carry: the car
+    // stands with the pedal down, its wheels on the ground and no drive. There the system works as
+    // a locking differential with brake traction control does: it follows the wheel that grips and
+    // gives the axle enough for that wheel to pull. (Cornering at a crawl never unloads a wheel that much.)
+    const crawl = 1 - smoothstep(ASSISTS.tractionCrawlFrom, ASSISTS.tractionCrawlTo, Math.abs(speed));
+    axleFollow[0] = axleFollow[1] = 0;
+    for (let a = 0; a < 2; a++) {
+      const axle = a === 0 ? setup.front : setup.rear;
+      if (!axle.driven) continue;
+      let hi = -Infinity, lo = Infinity, cHi = 0, cLo = Infinity, cSum = 0, n = 0;
+      for (let i = a * 2; i < a * 2 + 2; i++) {
+        const k = work[i]!;
+        // a wheel in the air carries nothing
+        const c = k.contact ? k.muX * k.load * radius : 0;
+        if (c > cHi) cHi = c;
+        if (c < cLo) cLo = c;
+        if (!k.contact) continue;
+        const s = wheelRatio[i]!;
+        if (s > hi) hi = s;
+        if (s < lo) lo = s;
+        cSum += c;
+        drivenPeak = Math.max(drivenPeak, k.peakRatio / TYRE.peakSlipRatio);
+        n++;
+      }
+      if (n === 0) continue;
+      const uneven = cHi > 0 ? 1 - cLo / cHi : 0;
+      const follow = crawl * smoothstep(ASSISTS.tractionUnevenFrom, ASSISTS.tractionUnevenTo, uneven);
+      axleFollow[a] = follow;
+      drivenSlip = Math.max(drivenSlip, hi + (lo - hi) * follow);
+      capacity += cSum + (2 * cHi - cSum) * follow;
     }
 
     const rearL = work[2]!, rearR = work[3]!;
@@ -916,8 +949,11 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
       let right = 0;
       if (axle.driven) {
         const half = (drive.wheelTorque * axle.driveShare) / 2;
-        // limited slip: move torque from the faster wheel to the slower one
-        const lock = clamp(setup.diff.lock * (omega[il]! - omega[ir]!), -setup.diff.lockMax, setup.diff.lockMax);
+        // limited slip: move torque from the faster wheel to the slower one. At a crawl with one
+        // wheel light the differential may lock up altogether (all of the drive to the wheel that
+        // grips), so the light wheel does not flail while the other pulls (see the traction control above).
+        const lockMax = setup.diff.lockMax + Math.max(0, Math.abs(half) - setup.diff.lockMax) * axleFollow[a]!;
+        const lock = clamp(setup.diff.lock * (omega[il]! - omega[ir]!), -lockMax, lockMax);
         left = half - lock;
         right = half + lock;
       }

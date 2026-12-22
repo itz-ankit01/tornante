@@ -66,6 +66,8 @@ export interface CoverInput {
   texel: number;
   /** ledges kept clear (the overlook): centre and radius */
   clearings: readonly { x: number; z: number; radius: number }[];
+  /** other ground kept clear, 0 … 1 at a point (under the village's houses) */
+  masks?: readonly ((x: number, z: number) => number)[];
   /** real trees are planted out to this distance from the road, metres; beyond it the woods are only painted */
   treeReach: number;
 }
@@ -121,6 +123,13 @@ export class CoverMap {
         let bare = smoothstep(7, 2.5, q.s) * 0.8; // the bank at the water's edge
         for (const c of input.clearings) {
           const w = smoothstep(c.radius, c.radius * 0.6, Math.hypot(x - c.x, z - c.z));
+          broadleaf *= 1 - w;
+          conifer *= 1 - w;
+          bare = Math.max(bare, w * 0.7);
+        }
+        for (const mask of input.masks ?? []) {
+          const w = clamp(mask(x, z), 0, 1);
+          if (w <= 0) continue;
           broadleaf *= 1 - w;
           conifer *= 1 - w;
           bare = Math.max(bare, w * 0.7);

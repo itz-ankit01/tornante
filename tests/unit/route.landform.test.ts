@@ -51,9 +51,10 @@ describe('lake landform', () => {
       expect(Math.abs(land.shoreDistance(x0, z0))).toBeLessThan(0.01);
       const [x1, z1] = land.pointAt(deg * DEG, 40);
       expect(land.shoreDistance(x1, z1)).toBeCloseTo(40, 1);
-      expect(land.heightAt(x1, z1)).toBeGreaterThan(LAKE_LEVEL);
+      // (the villages stand out into the lake on their own ground, and bring their harbours with them)
+      if (land.insertCore(x1, z1) === 0) expect(land.heightAt(x1, z1)).toBeGreaterThan(LAKE_LEVEL);
       const [x2, z2] = land.pointAt(deg * DEG, -40);
-      expect(land.heightAt(x2, z2)).toBeLessThan(LAKE_LEVEL);
+      if (land.insertCore(x2, z2) === 0) expect(land.heightAt(x2, z2)).toBeLessThan(LAKE_LEVEL);
     }
   });
 

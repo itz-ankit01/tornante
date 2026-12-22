@@ -38,6 +38,7 @@ import { defaultSkyInfo, skyInfo } from './sky-library';
 import { createContactShadow, type ContactShadow } from './contact';
 import type { VehicleLink } from './headlights';
 import { createLampField, type LampField, type LampSpec } from './lamps';
+import { RearView } from './rear-view';
 
 export interface RenderContextOptions {
   forceWebGL: boolean;
@@ -61,6 +62,8 @@ export interface RenderContextDiagnostics {
   /** the photographed sky, or null in a scene without one */
   readonly dome: SkyDome | null;
   readonly contact: ContactShadow;
+  /** the mirrors' rear view (renders made, and whether the mirrors show it now) */
+  readonly rearView: RearView;
   /** the pipeline in use (rebuilt on a tier change): glow, reflection and occlusion tunables */
   readonly build: PipelineBuild;
   /** the camera every pass renders with (a copy of the camera passed to setCamera) */
@@ -97,6 +100,35 @@ export interface RenderContextExtras {
   removeLamps(field: LampField): void;
   /** scales the light of the sky on everything: 1 in the open, towards 0 in a tunnel */
   setSkyVisibility(visibility: number): void;
+  /**
+   * Whether the camera is in the car's cabin (the exposure then opens by the look's interiorStops).
+   * `null`, the default, decides by itself from the attached car's size and the camera position:
+   * an integrator needs to call this only for a camera that the automatic test gets wrong.
+   */
+  setInteriorView(inside: boolean | null): void;
+  /** 1 while the camera counts as being in the cabin, else 0 */
+  readonly interiorView: number;
+}
+
+/**
+ * The part of the car's box that counts as its cabin, in fractions of its length, height and
+ * width (car frame, +X forward): from the rear seats to just behind the windscreen's foot, above
+ * the sills and under the roof. The bonnet camera (ahead of the windscreen) and every outside view
+ * fall outside it.
+ */
+export const CABIN_BOX = { back: -0.3, front: 0.05, low: 0.3, high: 0.93, side: 0.45 } as const;
+
+/** Whether a point in the car's frame (relative to its origin) lies in the cabin of a car of this size. */
+export function inCabin(vehicle: Pick<VehicleLink, 'length' | 'width' | 'height' | 'centerOffset' | 'groundOffset'>, local: { x: number; y: number; z: number }): boolean {
+  const x = local.x - (vehicle.centerOffset ?? 0);
+  const y = local.y - (vehicle.groundOffset ?? 0);
+  return (
+    x >= CABIN_BOX.back * vehicle.length &&
+    x <= CABIN_BOX.front * vehicle.length &&
+    y >= CABIN_BOX.low * vehicle.height &&
+    y <= CABIN_BOX.high * vehicle.height &&
+    Math.abs(local.z) <= CABIN_BOX.side * vehicle.width
+  );
 }
 
 export type StradaRenderContext = RenderContext & RenderContextExtras;
@@ -208,7 +240,9 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
   const sceneData = opts.scene;
   const domeData = sceneData.skyDome ?? null;
   const hasDome = domeData !== null;
-  const look: GradeLook = hasDome ? DOME_LOOK : FOREST_LOOK;
+  const library = domeData !== null ? (skyInfo(domeData.image) ?? skyInfo(sceneData.environment.hdri)) : null;
+  // a prepared sky may adjust the dome look (sky-library.ts SkyInfo.suggestedLook)
+  const look: GradeLook = hasDome ? { ...DOME_LOOK, ...(library?.suggestedLook ?? {}) } : FOREST_LOOK;
   let curve: ToneCurve = opts.toneCurve ?? look.curve;
   const grade: GradeSettings = sanitizeGrade(sceneData.grade);
   // the grade node applies exposure and the tone curve itself (grade.ts)
@@ -273,7 +307,6 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
   // --- sky dome and image-based lighting ---------------------------------------------------
   let dome: SkyDome | null = null;
   let domeImage: Promise<void> = Promise.resolve();
-  const library = domeData !== null ? (skyInfo(domeData.image) ?? skyInfo(sceneData.environment.hdri)) : null;
   if (domeData !== null) {
     const domeInfo = library ?? defaultSkyInfo(domeData.image, sceneData.environment.hdri);
     dome = new SkyDome(domeInfo, domeData.rotationDeg, domeData.exposure + look.domeStops, fogRig);
@@ -351,6 +384,8 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
     });
 
   rig.configure(tier);
+  const rearView = new RearView(renderer, scene);
+  rearView.configure(tier.mirrors);
   // at dusk the lamps are on; under a high sun they are not
   rig.setHeadlights(hasDome && sceneData.sun.elevationDeg < 14);
   applyDrawDistance(tier);
@@ -379,6 +414,11 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
   const lampPosition = new Vector3();
   const lampDirection = new Vector3();
   const drawingSize = new Vector2();
+  /** the exposure the grade was built with, before the cabin's extra stops */
+  const baseExposure = gradeUniforms.exposure.value;
+  let interiorOverride: boolean | null = null;
+  let interior = 0;
+  const cameraLocal = new Vector3();
 
   const syncCamera = (): void => {
     const src = sourceCamera;
@@ -409,6 +449,24 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
     renderCamera.updateMatrixWorld(true);
   };
 
+  /** the exposure opens while the camera is in the cabin (snaps: entering the cabin is a camera cut) */
+  const updateInterior = (): void => {
+    let inside = interiorOverride;
+    const vehicle = rig.vehicleLink;
+    if (inside === null) {
+      inside = false;
+      if (vehicle !== null) {
+        cameraLocal.copy(renderCamera.position);
+        vehicle.object.worldToLocal(cameraLocal);
+        inside = inCabin(vehicle, cameraLocal);
+      }
+    }
+    const next = inside ? 1 : 0;
+    if (next === interior) return;
+    interior = next;
+    gradeUniforms.exposure.value = baseExposure * 2 ** (look.interiorStops * interior);
+  };
+
   /** the car, when nobody attached one: looked for at the focus during the first seconds */
   const searchVehicle = (): void => {
     if (vehicleAttached || vehicleSearchFrames <= 0 || !hasFocus) return;
@@ -427,6 +485,7 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
     if (frameControl) asR188(renderer).updateFrame(dt);
     syncCamera();
     searchVehicle();
+    updateInterior();
     rig.update(renderCamera);
     dome?.update(renderCamera);
     contact.update(rig.vehicleLink);
@@ -442,6 +501,8 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
         field.update(renderCamera, height);
       }
     }
+    // the mirrors' view behind the car, while the camera is in the cabin (before the frame's own passes)
+    rearView.update(rig.vehicleLink, interior === 1, renderCamera.far, () => rig.freezeShadows());
     build.update();
     // one frame in GPU_TIMING_EVERY is timed: while three's GPU timer runs, every render pass of
     // the frame writes timestamps, which the GPU pays for; a few readings a second are enough
@@ -460,6 +521,7 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
     build.dispose();
     tier = custom;
     rig.configure(custom);
+    rearView.configure(custom.mirrors);
     applyDrawDistance(custom);
     const controllerOptions = renderScaleOptionsFor(custom);
     scaleController.setBounds(controllerOptions.min, controllerOptions.max);
@@ -650,6 +712,12 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
       skyVisibility = Math.min(1, Math.max(0, Number.isFinite(visibility) ? visibility : 1));
       scene.environmentIntensity = skyVisibility;
     },
+    setInteriorView(inside: boolean | null): void {
+      interiorOverride = inside;
+    },
+    get interiorView() {
+      return interior;
+    },
     diagnostics: {
       renderer,
       backendInfo: info,
@@ -665,6 +733,7 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
       fog: fogRig,
       dome,
       contact,
+      rearView,
       get build() {
         return build;
       },

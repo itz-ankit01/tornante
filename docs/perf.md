@@ -17,6 +17,8 @@ node dev/render/perf.mjs --tiers medium --pairs --only hide-car,hide-flora   # w
 node dev/render/perf.mjs --tiers medium --ablate            # each part off in turn (unpaired, quick look)
 node dev/render/perf.mjs --tiers low,medium,high --road     # pictures of the road: chase, from above, driving
 node dev/render/perf.mjs --tiers medium --lap               # one whole lap, for the worst frames
+node dev/render/perf.mjs --tiers medium,low --query mood=golden   # a mood (day is the default)
+node dev/render/perf.mjs --tiers medium --camera fpv        # the cockpit view, mirrors included
 node dev/render/perf.mjs --revalidate <run.json>            # judge a saved run by the current rules
 ```
 
@@ -154,6 +156,45 @@ tunnel): Low 2.7 / 2.8 / 2.0 ms at 1152 x 720 (260 / 281 / 250 draws); Medium 5.
   smudges; the dry road is not traced by the reflections. Captures: `test-results/perf/r2dryroad`
   (Low, Medium, High; chase, from above, driving) and `r2roadfinal` (High before the dry-road fix:
   the dark blobs and red sheen that tracing the dry road caused).
+
+## Round 3 (render lane, 2026-12-23)
+
+### Changes
+
+| Change | Files | What it does | Cost |
+|---|---|---|---|
+| Render-scale controller climbs on frames that stay on time | config/quality.ts | besides climbing on GPU headroom, it probes one step up after 3 s of on-time frames while the GPU timer reads near the budget (an Apple GPU clocked down to fill the frame); never probes a scale it stepped down from in the last 25 s, twice as long after each failed probe there. Lead's check (00:20): Medium sat at 0.6 for a whole minute at 60 fps, because the clocked-down GPU read 16+ ms and the old rule needed under 16.2 ms for 1.5 s straight | a genuinely near-budget load costs one probe (a few late frames, undone within 0.3 s) after 3 s, then one after 25 s, 50 s, ... (unit test: at most 4 in two minutes) |
+| Mirrors show the road behind | render/rear-view.ts, config/quality.ts (`mirrors`), car/model.ts (material "mirror") | only while the camera is in the cabin: a 320x128 (Medium) / 400x160 (High) / 480x192 (Ultra) render behind the car, every 2nd frame below Ultra; Low has none (the mirrors reflect the environment). The player's car is hidden and every shadow map frozen while it renders (three would otherwise render the near cascade again for the second camera); its pipelines compile in the background the first time | one extra scene render of what lies behind the car, at about 2 % of Medium's pixels: its CPU cost (draw submission) matters more than its GPU cost. Not yet measured alone: see below |
+| Exposure opens in the cabin; cabin light | render/context.ts, render/grade.ts, car/model.ts | +0.6 stop (golden +0.3) while the camera is in the cabin; more sky and an even bounce fill on cabin surfaces, near-black trim lifted to albedo 0.04 | none (uniforms) |
+
+### Measurements this round: none valid
+
+Every frame-rate run this round was invalid by the tool's rules, and none is quoted as a result:
+Low Power Mode was on with the Mac on battery (`pmset`: lowpowermode 1), and other lanes' Chrome,
+Vite and Vitest processes ran at the same time (load average 4.5 to 168). Seen in those runs, for
+the record and not as results:
+
+- The same Medium still view (lakeside, 0.8) cost 15 to 17 ms per frame in a burst, against 5.7 ms
+  in the valid full-power run of 2026-12-22 23:41: the power state alone triples it.
+- Under that load the frame is CPU-bound: main-thread time 15 to 26 ms per frame (median), of which
+  physics 8 to 10 ms and render submission 7 to 9 ms. No render scale can hold 60 fps then.
+- With frames on time the new controller moved: Low, day, dynamic lap, 59.9 to 60 fps with the scale
+  between 0.65 and 0.8 (it stepped back up from the start-up hitches within the lap).
+
+- The rear view's own counters (cockpit, Medium, day; counters, not timings): 74 to 86 draws and
+  0.23 to 0.29 M triangles per render at 320 x 128, rendered on every second frame (share 0.5 in
+  the pass table), so about 40 draws and 0.13 M triangles per frame on average. The cockpit view's
+  scene pass itself is 245 to 257 draws (the cabin), the whole frame 405 to 450.
+- In that run (01:45, load 34, another program at 77 to 82 % GPU) one frame took 2983 ms while its
+  JavaScript took 43 ms (render submission 14 ms): a stall outside our code, not attributed. A few
+  frames spent 90 to 100 ms in render submission (first-time pipeline builds, by the look of it);
+  under that load it could not be told which pass they belonged to. To check alone: whether objects
+  that first appear behind the car after the cockpit was entered (traffic) cost a synchronous
+  pipeline build for the rear view's target.
+
+What still has to be measured, alone on the machine at full power: Medium and Low per mood (day,
+golden, dusk) with `--query mood=<mood>`, and Medium in the cockpit with the mirrors
+(`--camera fpv`, new; the rear view shows as its own pass, `other:RearViewCamera`).
 
 ## What to cut next
 

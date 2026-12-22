@@ -173,11 +173,21 @@ export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOp
   rough = mix(rough, float(0.62), snowW);
   n = mix(n, vec3(0, 0, 1), snowW.mul(0.7)).normalize() as V3;
 
-  // ---- wet after rain, and wetter at the water's edge
+  // ---- the beach: a strip of grey-brown pebbles and gravel where the water laps, never a lawn
+  // running straight into the lake; broken by the noise so it is wider in the coves
+  const beach = fall(0.55, 1.25, height.add(nMid.sub(0.5).mul(0.9)).add(nFine.sub(0.5).mul(0.35))).mul(fall(0.45, 0.7, slope)).mul(float(1).sub(snowW));
+  const pebbles = texture(maps.rockDiff, rotate2(world, float(1.9)).div(1.7)).rgb;
+  const gravel = texture(maps.rockDiff, world.div(0.9).add(0.43)).rgb;
+  const beachColor = mix(pebbles, gravel, nFine).mul(vec3(0.86, 0.82, 0.74)).mul(mix(float(0.8), float(1.15), nMid));
+  color = mix(color, beachColor, beach) as V3;
+  rough = mix(rough, float(0.8), beach);
+  n = mix(n, rock.n, beach.mul(0.6)).normalize() as V3;
+  // ---- wet after rain, and wet where the water reaches: a dark, glossy line at the edge
   const shore = fall(0.05, 1.6, height.add(nFine.sub(0.5).mul(0.5)));
-  const wet = clamp(wetness.mul(0.45).add(shore.mul(0.9)), 0, 1).mul(float(1).sub(snowW));
-  color = color.mul(mix(float(1), float(0.62), wet)) as V3;
-  rough = mix(rough, rough.mul(0.5), wet).clamp(0.22, 1);
+  const edge = fall(0.04, 0.38, height.add(nFine.sub(0.5).mul(0.12)));
+  const wet = clamp(wetness.mul(0.45).add(shore.mul(0.6)).add(edge.mul(0.5)), 0, 1).mul(float(1).sub(snowW));
+  color = color.mul(mix(float(1), float(0.55), wet)) as V3;
+  rough = mix(rough, rough.mul(0.42), wet).clamp(0.18, 1);
   // under water the bed goes dark and green
   const under = fall(-1.2, 0.0, height);
   color = mix(color, color.mul(vec3(0.35, 0.5, 0.45)), under) as V3;

@@ -11,7 +11,7 @@ import {
   type Scene, Sphere, type Texture, UnsignedByteType, Vector3,
 } from 'three/webgpu';
 import type { AssetLoader, PhysicsContext, QualityTierName, SceneData, Vec3, WorldHandle } from '../app/types';
-import { LAKE_GENERATED, LAKE_LANDFORM, LAKE_SECTIONS, type LakeSectionId } from '../config/scene-lake';
+import { LAKE_GENERATED, LAKE_LANDFORM, LAKE_MOODS, LAKE_SECTIONS, LAKE_VILLAGE, LAKE_VILLAGES, lakeMoodOf, type LakeSectionId } from '../config/scene-lake';
 import { buildDressing, occupiedStrips, type DressingHandle } from '../dressing';
 import { createFlora, FLORA_TIERS, type Flora } from '../flora';
 import { createRoadPath, type CatmullRomRoadPath } from '../world/road-path';
@@ -25,6 +25,10 @@ import { createTerrainMaterial } from './materials/terrain-material';
 import { placeFlora, type PlacementStats } from './placement';
 import { buildRibbon, type AsphaltArrays } from './road-ribbon';
 import { buildGridTile, GridLevel, insideRect, type TileArrays } from './terrain-grid';
+import { createBoats, layoutBoats, type Boats } from './boats';
+import { createStartLine, type StartLine } from './start-line';
+import { createVillage, villageLamps, type Village, type VillagePlacement } from './village';
+import VILLAGE_DATA from './village-data.json' with { type: 'json' };
 import { createWater } from './water';
 
 export interface LakeWorldContext {
@@ -40,8 +44,8 @@ export interface LakeWorldContext {
    * lists them in `lamps` and nothing is drawn.
    */
   createLamps?: (lamps: readonly LakeLamp[]) => unknown;
-  /** leave the roadside kit or the planting out (dev pages, tests) */
-  skip?: { dressing?: boolean; flora?: boolean };
+  /** leave the roadside kit, the planting or the scenery models (the village) out (dev pages, tests) */
+  skip?: { dressing?: boolean; flora?: boolean; scenery?: boolean };
 }
 
 export interface LakeWorldStats {
@@ -54,6 +58,10 @@ export interface LakeWorldStats {
   lamps: number;
   /** cards standing in for the woods beyond the planted trees */
   farTrees: number;
+  /** the far-shore village: triangles of the level drawn now (0 while it is not loaded) and its lit windows */
+  village: { triangles: number; windows: number };
+  /** the boats on the lake and where each is now (empty while they are not loaded) */
+  boats: { kind: string; sailing: boolean; x: number; z: number }[];
   /** bytes of the textures this world asked the loader for (small variants) */
   textureIds: readonly string[];
 }
@@ -73,8 +81,14 @@ export interface LakeWorld extends WorldHandle {
   readonly dressing: DressingHandle | null;
   readonly flora: Flora | null;
   readonly sections: readonly LakeSection[];
-  /** the far-shore lights, as the render lane's LampSpec */
+  /** the far-shore lights and the village's windows, as the render lane's LampSpec */
   readonly lamps: readonly LakeLamp[];
+  /** the village on the far shore (null until loaded, or when left out) */
+  readonly village: Village | null;
+  /** the boats, moored and sailing (null when left out or not loaded) */
+  readonly boats: Boats | null;
+  /** the start/finish line: painted chequers and two timing posts */
+  readonly startLine: StartLine;
   /** how far the scene asks to see: the camera's far plane must reach this, metres */
   readonly viewDistance: number;
   stats(): LakeWorldStats;
@@ -214,6 +228,14 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     tex(TEXTURES.rockDiff, 'srgb'), tex(TEXTURES.rockNao, 'linear'), tex(TEXTURES.asphaltDiff, 'srgb'), tex(TEXTURES.asphaltNr, 'linear'),
   ]);
   texturesReady.catch(() => undefined); // reported where it is awaited
+  // the village on the far shore streams in beside everything else; the road does not wait for it
+  const villagePlacements: VillagePlacement[] = LAKE_VILLAGES.map((v) => ({ x: v.x, z: v.z, y: level - v.sink, rotationDeg: v.rotationDeg }));
+  const villageReady: Promise<Village | null> = ctx.skip?.scenery === true
+    ? Promise.resolve(null)
+    : createVillage({ placements: villagePlacements, assets }).catch((error: unknown) => {
+      console.warn('[route] the village did not load; the far shore has no village', error);
+      return null;
+    });
 
   // ---------------------------------------------------------------- terrain grids
   await progress(0.06, 'Raising the mountains');
@@ -283,6 +305,9 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     world.createCollider(RAPIER.ColliderDesc.trimesh(ribbon.collider.positions, ribbon.collider.indices, flags).setFriction(1.0).setRestitution(0));
   }
   mark('collider');
+  // the start/finish line the game modes time the lap at
+  const startLine = createStartLine({ road, pavedHeight: (y, lateral) => ground.pavedHeight(y, lateral), spawnDistance: sceneData.road.spawnDistance, shoulderWidth: sceneData.road.shoulderWidth, physics });
+  root.add(startLine.group);
 
   // ---------------------------------------------------------------- roadside kit
   await progress(0.4, 'Setting the roadside');
@@ -350,6 +375,8 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     land, grid: g1, roadGap, seed: sceneData.forest.seed, treeLine: TREE_LINE, texel: 6, treeReach: settings.treeReach,
     roadShore: (deg) => roadShoreCache[((Math.round(deg) % 360) + 360) % 360]!,
     clearings: [{ x: overlook.x, z: overlook.z, radius: 50 }],
+    // nothing grows through the village's houses
+    masks: [(x, z) => land.insertCore(x, z)],
   });
   const coverTexture = new DataTexture(cover.data, cover.nx, cover.nz, RGBAFormat, UnsignedByteType);
   coverTexture.name = 'route/cover';
@@ -440,6 +467,36 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
       terrainTriangles += tile.indices.length / 3;
     }
   }
+  // The fine grid is solid too, wherever it is drawn: the road bed's collider ends 45 m beyond
+  // the paved edge, and a car driven further into the wood used to fall through the world there
+  // (dev/car/lab/offwood.lab.ts: 7 of 65 off-road drives). Same cells as the tiles above, same
+  // diagonal as buildGridTile; about 80k triangles at Medium, built once.
+  {
+    const positions = new Float32Array(g1.nx * g1.nz * 3);
+    for (let k = 0; k < g1.nz; k++) {
+      for (let i = 0; i < g1.nx; i++) {
+        const o = k * g1.nx + i;
+        positions[o * 3] = g1.x(i);
+        positions[o * 3 + 1] = g1.heights[o]! - g1.sink[o]!;
+        positions[o * 3 + 2] = g1.z(k);
+      }
+    }
+    const indices: number[] = [];
+    const h = g1.heights;
+    for (let k = 0; k < g1.nz - 1; k++) {
+      for (let i = 0; i < g1.nx - 1; i++) {
+        const a = k * g1.nx + i, b = a + 1, c = a + g1.nx, d = c + 1;
+        if (covered[a] === 1 && covered[b] === 1 && covered[c] === 1 && covered[d] === 1) continue;
+        if (h[a]! < deep && h[b]! < deep && h[c]! < deep && h[d]! < deep) continue;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    if (indices.length > 0) {
+      const { RAPIER, world } = physics;
+      const flags = RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES | RAPIER.TriMeshFlags.MERGE_DUPLICATE_VERTICES;
+      world.createCollider(RAPIER.ColliderDesc.trimesh(positions, Uint32Array.from(indices), flags).setFriction(1.0).setRestitution(0));
+    }
+  }
   // the coarser levels: only what the finer level does not cover, in a few big tiles
   const coarse = (lvl: GridLevel, finer: GridLevel, band: number, name: string, split: number, skirt: number): void => {
     const fr = finer.rect;
@@ -514,8 +571,35 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
   }
 
   // ---------------------------------------------------------------- lights across the water
-  const lamps = placeLamps({ land, height: surface, roadGap, seed: sceneData.forest.seed });
-  if (lamps.length > 0) ctx.createLamps?.(lamps);
+  const windows = villagePlacements.flatMap((p, i) => villageLamps(p, VILLAGE_DATA, sceneData.forest.seed + 17 * i));
+  const lamps = [...placeLamps({ land, height: surface, roadGap, seed: sceneData.forest.seed }), ...windows, ...startLine.lamps];
+  if (lamps.length > 0) {
+    const field = ctx.createLamps?.(lamps) as { uniforms?: { gain?: { value: number } } } | undefined;
+    // the mood decides how many are lit: none by day, a few at the golden hour, all at dusk
+    if (field?.uniforms?.gain) field.uniforms.gain.value = LAKE_MOODS[lakeMoodOf(sceneData)].lights;
+  }
+  // boats: in the village's harbour, off the east shore beside the road, and two sailing
+  let boats: Boats | null = null;
+  if (ctx.skip?.scenery !== true) {
+    const fr = { px: 0, py: 0, pz: 0, tx: 1, ty: 0, tz: 0, rx: 0, rz: 1, ux: 0, uy: 1, uz: 0, curvature: 0, distance: 0 };
+    const shoreStops = [205, 340, 455, 575].map((d) => {
+      road.frameAt(d, fr);
+      // the lake lies on the driver's right on this shore
+      return { x: fr.px + fr.rx * (road.halfWidth + 6), z: fr.pz + fr.rz * (road.halfWidth + 6), outX: fr.rx, outZ: fr.rz };
+    });
+    const specs = layoutBoats({ level, heightAt: (x, z) => land.heightAt(x, z), villageCore: (x, z) => land.insertCore(x, z), village: { x: LAKE_VILLAGE.x, z: LAKE_VILLAGE.z }, shoreStops, seed: sceneData.forest.seed });
+    boats = await createBoats({ specs, level, assets, wind: LAKE_MOODS[lakeMoodOf(sceneData)].wind }).catch((error: unknown) => {
+      console.warn('[route] the boats did not load; the lake has none', error);
+      return null;
+    });
+    if (boats) root.add(boats.group);
+  }
+  const village = await villageReady;
+  if (village) {
+    village.setFill(LAKE_MOODS[lakeMoodOf(sceneData)].villageFill);
+    root.add(village.group);
+  }
+  mark('village');
 
   // ---------------------------------------------------------------- the camera the planting follows
   // WorldHandle.update() is given a position only; the camera itself is taken from the render
@@ -557,9 +641,14 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     flora,
     sections,
     lamps,
+    village,
+    boats,
+    startLine,
     viewDistance: LAKE_VIEW_DISTANCE,
     update(dt: number, cameraPosition: Vec3): void {
       if (disposed) return;
+      village?.update(cameraPosition);
+      boats?.update(dt);
       dressing?.update(cameraPosition);
       if (flora && camera) flora.update(dt, camera);
     },
@@ -573,6 +662,8 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
         placement,
         lamps: lamps.length,
         farTrees: farTrees.trees,
+        village: { triangles: village?.triangles ?? 0, windows: windows.length },
+        boats: boats ? boats.positions().map((p, i) => ({ kind: boats!.specs[i]!.kind, sailing: boats!.specs[i]!.course !== undefined, x: Math.round(p.x), z: Math.round(p.z) })) : [],
         textureIds: Object.values(TEXTURES),
       };
     },
@@ -604,6 +695,9 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
       probeMaterial.dispose();
       dressing?.dispose();
       flora?.dispose();
+      village?.dispose();
+      boats?.dispose();
+      startLine.dispose();
     },
   };
 }

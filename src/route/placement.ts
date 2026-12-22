@@ -186,6 +186,8 @@ export function placeFlora(input: PlacementInput): PlacementResult {
   const spot = (x: number, z: number, clearance: number, stripMargin: number, maxCut: number, maxFill: number, maxSlope: number): number => {
     ground.sample(x, z, sample);
     if (sample.height < level + 0.45) return -1;
+    // nothing grows through the village's houses
+    if (ground.land.insertCore(x, z) > 0.02) return -1;
     if (sample.gap < Infinity) {
       if (sample.gap < clearance) return -1;
       if (inSpan(input.tunnels, sample.distance, 5) && sample.gap < 16) return -1;
@@ -327,6 +329,42 @@ export function placeFlora(input: PlacementInput): PlacementResult {
         const scale = (big ? 0.7 : 0.8) + 0.8 * hash01(r, j, 69 + side, seed) ** 2;
         // rocks sit into the ground by a third of their height
         out.add(`r_${Math.floor(d / 96)}`, sp.id, x, surface(x, z) - sp.height * scale * 0.3, z, hash01(r, j, 71 + side, seed) * TAU, scale, 0, 1, 0, hash01(r, j, 73 + side, seed));
+        stats.rocks++;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ stones at the water's edge, where the road runs by the lake
+  // (half in the water, half out: the line where the lake meets the land is a row of stones, not a
+  // cut through a lawn)
+  const STONE_STEP = 3.2;
+  const stoneRows = Math.round(L / STONE_STEP);
+  for (let r = 0; r < stoneRows; r++) {
+    const d = (r + hash01(r, 0, 80, seed)) * (L / stoneRows);
+    if (inSpan(input.tunnels, d, 5) || inSpan(input.viaducts, d, 8)) continue;
+    road.frameAt(d, frame);
+    for (const side of [-1, 1] as const) {
+      // out from the shoulder to the water's edge, if it is within sight of the road
+      let edge = -1;
+      for (let off = bench + 1; off < 48; off += 1.5) {
+        const lat = side * (hw + off);
+        if (surface(frame.px + frame.rx * lat, frame.pz + frame.rz * lat) < level + 0.05) { edge = off; break; }
+      }
+      if (edge < 0) continue;
+      for (let j = 0; j < 2; j++) {
+        if (hash01(r, j, 81 + side, seed) > 0.36 * input.density) continue;
+        const off = edge + (hash01(r, j, 83 + side, seed) - 0.6) * 3.2;
+        const along = (hash01(r, j, 85 + side, seed) - 0.5) * STONE_STEP;
+        const lat = side * (hw + off);
+        const x = frame.px + frame.rx * lat + frame.tx * along, z = frame.pz + frame.rz * lat + frame.tz * along;
+        if (ground.land.insertCore(x, z) > 0.02 || occupied(d, lat, 0.4)) continue;
+        const h = surface(x, z);
+        if (h < level - 0.6 || h > level + 0.9) continue;
+        const big = hash01(r, j, 87 + side, seed) < 0.25;
+        const sp = pick(big ? 'boulder' : 'stone', hash01(r, j, 89 + side, seed));
+        if (!sp) continue;
+        const scale = (big ? 0.45 : 0.5) + 0.6 * hash01(r, j, 91 + side, seed) ** 2;
+        out.add(`r_${Math.floor(d / 96)}`, sp.id, x, h - sp.height * scale * 0.35, z, hash01(r, j, 93 + side, seed) * TAU, scale, 0, 1, 0, hash01(r, j, 95 + side, seed));
         stats.rocks++;
       }
     }

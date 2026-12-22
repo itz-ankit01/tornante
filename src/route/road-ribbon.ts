@@ -78,7 +78,7 @@ export function pavementOffsets(halfWidth: number): number[] {
 }
 
 /** Columns out to this offset beyond the paved edge go into the collider. */
-const COLLIDER_REACH = 30;
+const COLLIDER_REACH = 45;
 /** Where the ribbon starts to take the terrain grid's own surface, and its outer edge. */
 const JOIN_FROM = 30;
 const SKIRT_DROP = 1.6;

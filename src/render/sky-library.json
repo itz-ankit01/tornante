@@ -9,11 +9,99 @@
     "sunElevationDeg": 3.71,
     "hasSunDisc": false,
     "suggestedSun": {
-      "azimuthDeg": 24.6,
+      "azimuthDeg": 24.64,
       "elevationDeg": 5,
       "illuminance": 5500,
       "color": "#ffb46f",
       "fogColor": "#ffc5bb"
+    },
+    "suggestedDomeExposure": 0,
+    "suggestedGrade": {
+      "exposure": 0.7,
+      "contrast": 1.06,
+      "saturation": 1.04,
+      "warmth": 0.08
+    }
+  },
+  "kloofendal_48d_partly_cloudy_puresky": {
+    "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+    "dome": "kloofendal_48d_partly_cloudy_puresky/dome",
+    "hdr": "kloofendal_48d_partly_cloudy_puresky",
+    "vMin": 0.466796875,
+    "range": 6,
+    "sunAzimuthDeg": 55.74,
+    "sunElevationDeg": 47.87,
+    "hasSunDisc": true,
+    "suggestedSun": {
+      "azimuthDeg": 55.74,
+      "elevationDeg": 47.87,
+      "illuminance": 30000,
+      "color": "#fff6e8",
+      "fogColor": "#bccbdb"
+    },
+    "suggestedDomeExposure": 1,
+    "suggestedGrade": {
+      "exposure": -0.35,
+      "contrast": 1,
+      "saturation": 0.82,
+      "warmth": 0
+    },
+    "suggestedLook": {
+      "autoBalance": 0,
+      "vibrance": 1
+    }
+  },
+  "syferfontein_6d_clear_puresky": {
+    "name": "Syferfontein 6d Clear (Pure Sky)",
+    "dome": "syferfontein_6d_clear_puresky/dome",
+    "hdr": "syferfontein_6d_clear_puresky",
+    "vMin": 0.466796875,
+    "range": 12,
+    "sunAzimuthDeg": 54.17,
+    "sunElevationDeg": 5.85,
+    "hasSunDisc": true,
+    "suggestedSun": {
+      "azimuthDeg": 54.17,
+      "elevationDeg": 7,
+      "illuminance": 34000,
+      "color": "#ffd29a",
+      "fogColor": "#d8cfc4"
+    },
+    "suggestedDomeExposure": 0.3,
+    "suggestedGrade": {
+      "exposure": 0,
+      "contrast": 1.04,
+      "saturation": 0.9,
+      "warmth": 0.1
+    },
+    "suggestedLook": {
+      "autoBalance": 0.2,
+      "vibrance": 1,
+      "interiorStops": 0.3
+    }
+  },
+  "overcast_soil_puresky": {
+    "name": "Overcast Soil (Pure Sky)",
+    "dome": "overcast_soil_puresky/dome",
+    "hdr": "overcast_soil_puresky",
+    "vMin": 0.466796875,
+    "range": 6,
+    "sunAzimuthDeg": 87.82,
+    "sunElevationDeg": 45.39,
+    "hasSunDisc": false,
+    "suggestedSun": {
+      "azimuthDeg": 87.82,
+      "elevationDeg": 45.39,
+      "illuminance": 3500,
+      "color": "#fff8f0",
+      "fogColor": "#c8ccd0"
+    },
+    "suggestedDomeExposure": 0.3,
+    "suggestedGrade": {
+      "exposure": 0.2,
+      "contrast": 1.08,
+      "saturation": 1.06,
+      "warmth": 0.04
     }
   }
 }

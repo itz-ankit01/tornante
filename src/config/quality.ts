@@ -88,6 +88,13 @@ export interface HeadlightSettings {
   readonly beams: 1 | 2;
 }
 
+export interface MirrorSettings {
+  readonly width: number;
+  readonly height: number;
+  /** frames between two renders (1 = every frame) */
+  readonly every: number;
+}
+
 export interface BloomSettings {
   readonly resolutionScale: number;
   readonly strength: number;
@@ -144,6 +151,11 @@ export interface QualityTier {
   /** null = reflections come from the environment alone */
   readonly reflections: ReflectionSettings | null;
   readonly headlights: HeadlightSettings;
+  /**
+   * The mirrors' view behind the car while the camera is in the cabin (render/rear-view.ts): its
+   * size in pixels and how often it is rendered. null: the mirrors reflect the environment.
+   */
+  readonly mirrors: MirrorSettings | null;
   /** null = no bloom */
   readonly bloom: BloomSettings | null;
   readonly environment: { readonly pmremSize: number };
@@ -182,6 +194,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     shafts: { mode: 'radial', resolutionScale: 0.5, steps: 32, shadowMapSize: 0, extent: 0, blurSigma: 0, shadowUpdateEvery: 1, edgeTaps: 0 },
     reflections: null,
     headlights: { beams: 1 },
+    mirrors: null,
     bloom: { ...BLOOM, resolutionScale: 0.35 },
     environment: { pmremSize: 128 },
     world: { treeDensity: 0.6, lodDistanceScale: 0.6, groundCoverDensity: 0.4, drawDistance: 350, anisotropy: 2, largeTextures: false },
@@ -203,6 +216,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     shafts: { mode: 'godrays', resolutionScale: 0.25, steps: 16, shadowMapSize: 512, extent: 110, blurSigma: 2, shadowUpdateEvery: 4, edgeTaps: 0 },
     reflections: null,
     headlights: { beams: 1 },
+    mirrors: { width: 320, height: 128, every: 2 },
     bloom: BLOOM,
     environment: { pmremSize: 256 },
     world: { treeDensity: 0.8, lodDistanceScale: 0.8, groundCoverDensity: 0.7, drawDistance: 500, anisotropy: 4, largeTextures: false },
@@ -230,6 +244,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     shafts: { mode: 'godrays', resolutionScale: 0.25, steps: 18, shadowMapSize: 512, extent: 120, blurSigma: 2, shadowUpdateEvery: 4, edgeTaps: 0 },
     reflections: { resolutionScale: 0.5, steps: 16, refineSteps: 8, maxDistance: 60, maxRoughness: 0.36 },
     headlights: { beams: 2 },
+    mirrors: { width: 400, height: 160, every: 2 },
     bloom: BLOOM,
     environment: { pmremSize: 256 },
     world: { treeDensity: 1, lodDistanceScale: 1, groundCoverDensity: 1, drawDistance: 700, anisotropy: 8, largeTextures: true },
@@ -248,6 +263,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     shafts: { mode: 'godrays', resolutionScale: 0.5, steps: 36, shadowMapSize: 2048, extent: 150, blurSigma: 3, shadowUpdateEvery: 4, edgeTaps: 8 },
     reflections: { resolutionScale: 0.75, steps: 28, refineSteps: 8, maxDistance: 90, maxRoughness: 0.46 },
     headlights: { beams: 2 },
+    mirrors: { width: 480, height: 192, every: 1 },
     bloom: BLOOM,
     environment: { pmremSize: 512 },
     world: { treeDensity: 1.25, lodDistanceScale: 1.4, groundCoverDensity: 1.3, drawDistance: 1000, anisotropy: 16, largeTextures: true },
@@ -498,6 +514,21 @@ const HELD_MS = 2000;
  */
 const GRACE_MS = 6000;
 const RETRY_AFTER_MAX_MS = 320_000;
+/**
+ * Climbing without the GPU time's word. A GPU that has slack clocks itself down until the frame
+ * fills the interval (Apple's do so strongly), so at a low scale its time reads close to the budget
+ * and never shows the room there is: the controller then sat at Medium's 0.6 floor for minutes at
+ * a steady 60 fps (lead's check, 2026-12-23 00:20). Frames that stay on time this long are taken as
+ * room enough to try one step up (a probe); a probe that makes frames late is undone within
+ * DECREASE_AFTER_MS and remembered like any failed climb.
+ */
+const PROBE_AFTER_MS = 3000;
+/**
+ * A probe does not go back to a scale the controller stepped down from in the last this many
+ * milliseconds, twice as long after each probe there that failed: a load genuinely near the budget
+ * costs one probe every half minute at first and fewer later, a start-up hitch costs nothing.
+ */
+const PROBE_RETRY_MS = 25_000;
 
 /** Controller options that hold a tier's targets. */
 export function renderScaleOptionsFor(tier: QualityTier): RenderScaleControllerOptions {
@@ -550,10 +581,22 @@ export function createRenderScaleController(options: RenderScaleControllerOption
     if (f === undefined) return true;
     return nowMs - f.at >= Math.min(RETRY_AFTER_MAX_MS, RETRY_AFTER_MS * 2 ** (f.count - 1));
   };
+  /** when the controller last stepped down from a scale (keyed by scale × 1e4) */
+  const left = new Map<number, number>();
+  /** a probe (a climb on frame times alone) to scale `s` is allowed now */
+  const mayProbe = (s: number, nowMs: number): boolean => {
+    const at = left.get(key(s));
+    if (at === undefined) return true;
+    const failures = failed.get(key(s))?.count ?? 0;
+    return nowMs - at >= Math.min(RETRY_AFTER_MAX_MS, PROBE_RETRY_MS * 2 ** failures);
+  };
+  /** since when frames have been on time (probes), and since when the GPU time has also shown room */
+  let onTimeSince = Number.NaN;
 
   const clearTimers = (): void => {
     overSince = Number.NaN;
     underSince = Number.NaN;
+    onTimeSince = Number.NaN;
   };
 
   return {
@@ -605,6 +648,7 @@ export function createRenderScaleController(options: RenderScaleControllerOption
       const gpuFarOver = gpu !== null && ema > budget * GPU_FAR_OVER_BUDGET && late > budget;
       if (framesLate || gpuFarOver) {
         underSince = Number.NaN;
+        onTimeSince = Number.NaN;
         if (Number.isNaN(overSince)) overSince = nowMs;
         // how far over: the late frames, or the GPU time when that alone is far over
         const worst = Math.max(framesLate ? late : 0, gpuFarOver ? ema : 0);
@@ -628,6 +672,7 @@ export function createRenderScaleController(options: RenderScaleControllerOption
             }
             climbed = false;
             enteredAt = nowMs;
+            left.set(key(scale), nowMs);
             scale = next;
             ema *= ratio * ratio;
             frameEma = Math.max(budget, frameEma * ratio * ratio);
@@ -643,10 +688,20 @@ export function createRenderScaleController(options: RenderScaleControllerOption
       // going up must not land in a band with a tighter budget than the load can meet
       const nextUp = clampScale(quantise(scale + quantum));
       const budgetUp = nextUp > comfort + 1e-6 ? targetMs : relaxedMs;
+      const onTime = late <= budgetUp * 1.03;
       // headroom: the GPU time leaves room, and frames are on time
-      if (ema < budgetUp * UNDER_BUDGET && late <= budgetUp * 1.03) {
+      const room = onTime && ema < budgetUp * UNDER_BUDGET;
+      // or frames on time with a GPU time that a clock come down could explain (a probe)
+      const probe = onTime && ema < budgetUp * GPU_FAR_OVER_BUDGET;
+      if (room) {
         if (Number.isNaN(underSince)) underSince = nowMs;
-        if (nowMs - underSince >= INCREASE_AFTER_MS && scale < max - 1e-6 && mayTry(nextUp, nowMs)) {
+      } else underSince = Number.NaN;
+      if (probe) {
+        if (Number.isNaN(onTimeSince)) onTimeSince = nowMs;
+      } else onTimeSince = Number.NaN;
+      if (room || probe) {
+        const ready = (room && nowMs - underSince >= INCREASE_AFTER_MS) || (nowMs - onTimeSince >= PROBE_AFTER_MS && mayProbe(nextUp, nowMs));
+        if (ready && scale < max - 1e-6 && mayTry(nextUp, nowMs)) {
           if (nextUp > scale + 1e-6) {
             const ratio = nextUp / scale;
             climbed = true;
@@ -658,8 +713,6 @@ export function createRenderScaleController(options: RenderScaleControllerOption
             return true;
           }
         }
-      } else {
-        underSince = Number.NaN;
       }
       return false;
     },
@@ -668,6 +721,7 @@ export function createRenderScaleController(options: RenderScaleControllerOption
       ema = Number.NaN;
       frameEma = Number.NaN;
       failed.clear();
+      left.clear();
       climbed = false;
       enteredAt = Number.NaN;
       graceUntil = Number.NaN;

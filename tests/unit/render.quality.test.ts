@@ -380,11 +380,53 @@ describe('render-scale controller', () => {
     // frame on time at 60 Hz is work that takes far less at full clock
     const c = createRenderScaleController({ min: 0.5, max: 1, initial: 0.8 });
     let t = 0;
+    let lowest = c.scale;
     for (let i = 0; i < 1200; i++) {
       t += TARGET_FRAME_MS;
       c.update(TARGET_FRAME_MS, 15.5 + (i % 7) * 0.25, t);
+      lowest = Math.min(lowest, c.scale);
     }
-    expect(c.scale).toBe(0.8);
+    // never lower; with every frame on time it may probe upwards
+    expect(lowest).toBe(0.8);
+  });
+
+  it('climbs back from the floor on frames that stay on time, whatever a clocked-down GPU reads (lead, 2026-12-23)', () => {
+    // Medium at 0.6 after the hitches of the drive's start: 60 fps, the GPU timer at 16 to 17 ms
+    const c = createRenderScaleController({ ...renderScaleOptionsFor(QUALITY_TIERS.medium), initial: 0.8 });
+    c.reset();
+    let t = 0;
+    for (let i = 0; i < 40; i++) {
+      t += 40;
+      c.update(40, 38, t); // slower than 30 fps: down at once, grace or not
+    }
+    const low = c.scale;
+    expect(low).toBeLessThan(0.75);
+    let reachedAt = Number.NaN;
+    for (let i = 0; i < 60 * 90; i++) {
+      t += TARGET_FRAME_MS;
+      c.update(TARGET_FRAME_MS, 16.3 + (i % 5) * 0.2, t);
+      if (Number.isNaN(reachedAt) && c.scale >= 0.8 - 1e-6) reachedAt = t;
+    }
+    expect(c.scale).toBeGreaterThanOrEqual(0.9);
+    // within a minute of the hitches, not never
+    expect(reachedAt).toBeLessThan(60_000);
+  });
+
+  it('probes rarely where the load really is near the budget', () => {
+    // frames are on time at 0.85 and late above it, while the GPU timer reads 16.4 ms throughout
+    const c = createRenderScaleController({ min: 0.6, max: 1, initial: 0.85 });
+    let t = 0;
+    let ups = 0;
+    for (let i = 0; i < 60 * 120; i++) {
+      const frame = c.scale > 0.85 + 1e-6 ? 21 : TARGET_FRAME_MS;
+      t += frame;
+      const before = c.scale;
+      c.update(frame, 16.4, t);
+      if (c.scale > before) ups++;
+    }
+    // the first probe after 3 s, the next ones 25 s and 50 s after leaving: at most four in two minutes
+    expect(ups).toBeLessThanOrEqual(4);
+    expect(c.scale).toBe(0.85);
   });
 
   it('lowers the scale when the GPU time is far over budget and frames begin to slip', () => {

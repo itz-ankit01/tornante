@@ -303,7 +303,7 @@ export interface RecoveryOptions {
 
 export const DEFAULT_RECOVERY: RecoveryOptions = Object.freeze({
   fallDepth: 12,
-  flippedUp: 0.3,
+  flippedUp: 0.45,
   flippedSeconds: 2.5,
   flippedMaxSpeed: 3,
 });

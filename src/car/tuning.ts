@@ -19,16 +19,30 @@ export interface SurfaceTuning {
   readonly peakScale: number;
   /** grip left when fully sliding, as a share of the peak */
   readonly slideRatio: number;
-  /** rolling resistance coefficient */
+  /** rolling resistance coefficient at speed */
   readonly rolling: number;
+  /**
+   * Rolling resistance at a walking pace, and the speed (m/s) by which it has grown to `rolling`.
+   * On rough ground most of the drag is the ground's unevenness (roots, hummocks, litter piling up
+   * in front of the tyres), which grows with speed; at a crawl only the soil's own give is left.
+   */
+  readonly rollingCrawl: number;
+  readonly rollingSpeed: number;
 }
 
 export const SURFACES: Readonly<Record<SurfaceId, SurfaceTuning>> = Object.freeze({
-  asphalt: { id: 'asphalt', grip: 1, peakScale: 1, slideRatio: 0.84, rolling: 0.012 },
+  asphalt: { id: 'asphalt', grip: 1, peakScale: 1, slideRatio: 0.84, rolling: 0.012, rollingCrawl: 0.012, rollingSpeed: 1 },
   // dry leaf litter over soil: about half the grip, a late and flat peak (it never snaps), and
-  // enough drag to cost speed
-  leaves: { id: 'leaves', grip: 0.56, peakScale: 1.6, slideRatio: 0.94, rolling: 0.11 },
+  // enough drag to cost speed; at a crawl it lets the car climb what a car climbs on dirt (about
+  // 35 % forwards, 25 % in reverse for the M4), where the full drag would stop it at 25 % / 20 %
+  leaves: { id: 'leaves', grip: 0.56, peakScale: 1.6, slideRatio: 0.94, rolling: 0.11, rollingCrawl: 0.035, rollingSpeed: 12 },
 });
+
+/** Rolling resistance coefficient of a surface at a speed (m/s). */
+export function rollingAt(surface: SurfaceTuning, speed: number): number {
+  const t = Math.min(1, Math.abs(speed) / surface.rollingSpeed);
+  return surface.rollingCrawl + (surface.rolling - surface.rollingCrawl) * t * t * (3 - 2 * t);
+}
 
 /**
  * Where the asphalt ends: grip blends from asphalt to leaf litter between these offsets from the
@@ -152,6 +166,20 @@ export const ASSISTS = {
   lampHold: 0.25,
   /** stability control is idle below this speed, m/s */
   escMinSpeed: 7,
+  /**
+   * Traction control at a crawl with one driven wheel light (vehicle.ts, step 9): it follows the
+   * wheel that grips below `tractionCrawlFrom` m/s, and the one that slips most from
+   * `tractionCrawlTo` (as always on the move)...
+   */
+  tractionCrawlFrom: 4,
+  tractionCrawlTo: 10,
+  /**
+   * ...once one wheel of the axle can carry this much less than the other (1 − its capacity ÷ the
+   * other's): not at all at `tractionUnevenFrom`, fully at `tractionUnevenTo`. Cornering at a crawl
+   * on the flat leaves the inside wheel about 30 % lighter.
+   */
+  tractionUnevenFrom: 0.35,
+  tractionUnevenTo: 0.75,
   /** time a car takes to answer its steering, seconds (the lag of the stability reference) */
   escResponseTime: 0.2,
 } as const;

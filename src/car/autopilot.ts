@@ -48,6 +48,24 @@ export interface AutopilotTelemetry {
   recoveries: number;
 }
 
+/**
+ * Something in the autopilot's lane ahead of it (another car), as the traffic sees it: how much
+ * road is left between the autopilot car's nose and the obstacle's tail, and how fast the obstacle
+ * moves along the road in the autopilot's direction of travel (negative: coming towards it).
+ */
+export interface ObstacleAhead {
+  /** metres from the nose to the obstacle, along the road */
+  gap: number;
+  /** m/s along the road in the car's direction of travel */
+  speed: number;
+}
+
+/** Asked once per step while the autopilot follows its lane; `distance` is the car's road distance. */
+export type ObstacleSource = (state: VehicleState, distance: number) => ObstacleAhead | null;
+
+/** Following a slower car: standstill gap (m), time gap (s) and the braking rate it plans with (m/s²). */
+const FOLLOW = { standstill: 6, timeGap: 1.6, decel: 2.0, oncomingLook: 2.5 } as const;
+
 export interface AutopilotOptions {
   /** cruise speed, m/s (default 70 km/h) */
   cruiseSpeed?: number;
@@ -55,6 +73,8 @@ export interface AutopilotOptions {
   laneOffset?: number;
   /** the vehicle being driven; by default the one created on this road */
   vehicle?: AutopilotVehicle;
+  /** a slower car ahead in its lane (see `setObstacleSource`); none by default */
+  obstacle?: ObstacleSource;
 }
 
 export type EngageRefusal = 'airborne' | 'overturned';
@@ -126,12 +146,25 @@ export class RoadAutopilot implements Autopilot {
   readonly cruiseSpeed: number;
   /** why the last attempt to engage was refused, if it was */
   lastRefusal: EngageRefusal | null = null;
+  private obstacle: ObstacleSource | null;
+  /** the obstacle it last planned around (for telemetry and tests) */
+  lastObstacle: ObstacleAhead | null = null;
 
   constructor(
     private readonly road: RoadPath,
     private readonly options: AutopilotOptions = {},
   ) {
     this.cruiseSpeed = options.cruiseSpeed ?? AUTOPILOT.cruiseSpeed;
+    this.obstacle = options.obstacle ?? null;
+  }
+
+  /**
+   * Where to ask about a slower car ahead in the lane (the traffic). With one set, the autopilot
+   * keeps a time gap behind it, slows to its speed, and stops behind a stopped one; null removes it.
+   */
+  setObstacleSource(source: ObstacleSource | null): void {
+    this.obstacle = source;
+    this.lastObstacle = null;
   }
 
   private vehicle(): AutopilotVehicle | undefined {
@@ -390,6 +423,19 @@ export class RoadAutopilot implements Autopilot {
       const arc = Math.abs(curvature);
       const vArc = arc > 1e-4 ? Math.sqrt(AUTOPILOT.maxLatAccel / arc) : Infinity;
       vTarget = Math.min(vTarget, Math.max(4, Math.min(AUTOPILOT.rejoinSpeed, vArc)));
+    }
+    // a slower car ahead in the lane: no faster than it can still be followed at the time gap,
+    // and the braking it takes to be down to its speed short of the standstill gap
+    const obstacle = this.obstacle?.(state, near.distance) ?? null;
+    this.lastObstacle = obstacle;
+    if (obstacle !== null) {
+      const lead = Math.max(0, obstacle.speed);
+      // something coming towards the car closes the gap by its own speed as well
+      const gap = obstacle.gap - Math.max(0, -obstacle.speed) * FOLLOW.oncomingLook;
+      const room = gap - FOLLOW.standstill;
+      const vFollow = Math.sqrt(lead * lead + 2 * FOLLOW.decel * Math.max(0, room - v * FOLLOW.timeGap));
+      vTarget = Math.min(vTarget, room <= 0 ? 0 : vFollow);
+      if (v > lead) need = Math.max(need, (v * v - lead * lead) / (2 * Math.max(room, 0.5)));
     }
     if (!road.closed) {
       // open road: come to a gentle stop ~10 m before its end

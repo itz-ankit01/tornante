@@ -60,6 +60,16 @@ export interface PlayContext {
 }
 
 /** What the modes need from one rendered frame. */
+/** The hint for a player stuck off the road by hand (dev/car/lab/offwood.lab.ts found the traps). */
+const STUCK_HINT = Object.freeze({
+  /** this far beyond the paved edge counts as off the road, metres */
+  beyondEdge: 1,
+  /** moving further than this from where it stood counts as getting somewhere, metres */
+  moved: 1.5,
+  /** seconds of getting nowhere before the hint */
+  seconds: 6,
+});
+
 export interface PlayFrame {
   /** simulated seconds of this frame (0 while held) */
   readonly dt: number;
@@ -119,6 +129,11 @@ export function createPlay(ctx: PlayContext): Play {
   const screens = createGameScreens(ctx.root);
   screens.setRoute(route, ctx.road);
   const stuck = createStuckDetector();
+  // a player stuck off the road by hand: where the car was when it last got going, and how long
+  // it has hardly moved since (the autopilot has its own detector above)
+  let stuckAt: { x: number; z: number } | null = null;
+  let stuckFor = 0;
+  let stuckHinted = false;
   let started = false;
   let damage = 0;
   let recovery: number | null = null;
@@ -274,6 +289,9 @@ export function createPlay(ctx: PlayContext): Play {
       session.noteReset();
       damage = 0;
       stuck.reset();
+      stuckAt = null;
+      stuckFor = 0;
+      stuckHinted = false;
     },
 
     noteImpact(strength01: number): void {
@@ -329,6 +347,26 @@ export function createPlay(ctx: PlayContext): Play {
       if (pending !== recovery) {
         recovery = pending;
         hud.setRecovery(pending);
+      }
+
+      // driving by hand off the road and getting nowhere for a while: say how to get back
+      const offRoad = Math.abs(frame.lateral) > frame.halfWidth + STUCK_HINT.beyondEdge;
+      if (frame.dt > 0 && offRoad && !autopilot.engaged && !session.holdCar) {
+        if (stuckAt === null || Math.hypot(frame.x - stuckAt.x, frame.z - stuckAt.z) > STUCK_HINT.moved) {
+          stuckAt = { x: frame.x, z: frame.z };
+          stuckFor = 0;
+          stuckHinted = false;
+        } else {
+          stuckFor += frame.dt;
+          if (!stuckHinted && stuckFor >= STUCK_HINT.seconds) {
+            stuckHinted = true;
+            hud.flash('Stuck? Press R to put the car back on the road');
+          }
+        }
+      } else if (!offRoad) {
+        stuckAt = null;
+        stuckFor = 0;
+        stuckHinted = false;
       }
       return putBack;
     },

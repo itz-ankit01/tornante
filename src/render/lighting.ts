@@ -386,6 +386,30 @@ export class LightingRig {
     this.refreshAll = true;
   }
 
+  /**
+   * Keeps every shadow map as it is until the returned function is called: for an extra view
+   * rendered in the same frame (the mirrors' rear view), which three would otherwise give shadow
+   * maps of its own, the near cascade each time. What was due this frame stays due.
+   */
+  freezeShadows(): () => void {
+    const shadows: LightShadow[] = [];
+    const cascades = (this.csm as unknown as { lights?: { shadow: LightShadow }[] } | null)?.lights ?? [];
+    for (const cascade of cascades) shadows.push(cascade.shadow);
+    if (this.sunLight !== null) shadows.push(this.sunLight.shadow);
+    if (this.shaftLightObj !== null) shadows.push(this.shaftLightObj.shadow);
+    const saved = shadows.map((s) => [s.autoUpdate, s.needsUpdate] as const);
+    for (const s of shadows) {
+      s.autoUpdate = false;
+      s.needsUpdate = false;
+    }
+    return () => {
+      shadows.forEach((s, i) => {
+        s.autoUpdate = saved[i]?.[0] ?? s.autoUpdate;
+        s.needsUpdate = saved[i]?.[1] ?? s.needsUpdate;
+      });
+    };
+  }
+
   /** per-frame: sky follows the camera, CSM tracks projection changes, shadow schedule, sun screen position */
   update(camera: PerspectiveCamera): void {
     this.sky?.position.copy(camera.position);

@@ -29,6 +29,7 @@
  *   --sections <list>   lakeside, wood, tunnel (default all three)
  *   --viewport <v>      CSS pixels and device pixel ratio (default 1440x900@2)
  *   --query <string>    extra query string for the game, e.g. mood=day
+ *   --camera <mode>     tpv (chase, default) or fpv (cockpit): the camera of the still views and the stretch
  *   --no-locked         skip the lap at the locked scale
  *   --no-dynamic        skip the lap with the dynamic render scale
  *   --no-shots          no pictures of the still views
@@ -98,7 +99,9 @@ const padL = (text, width) => String(text).padStart(width);
 // Options
 // ---------------------------------------------------------------------------------------------
 
-const VALUE_OPTIONS = ['tiers', 'backend', 'port', 'tag', 'out', 'label', 'scale', 'seconds', 'sections', 'viewport', 'query', 'only', 'max-load', 'wait', 'revalidate', 'override', 'spots'];
+const VALUE_OPTIONS = ['tiers', 'backend', 'port', 'tag', 'out', 'label', 'scale', 'seconds', 'sections', 'viewport', 'query', 'only', 'max-load', 'wait', 'revalidate', 'override', 'spots', 'camera'];
+/** the game camera the still views and the stretch are seen through (--camera): tpv (chase) or fpv (cockpit) */
+let CAMERA_MODE = 'tpv';
 const FLAG_OPTIONS = ['no-locked', 'no-dynamic', 'no-shots', 'ablate', 'pairs', 'timing', 'lap', 'road', 'auto', 'no-build', 'keep-dist', 'headed', 'help'];
 
 function readOptions(argv) {
@@ -147,6 +150,11 @@ function readOptions(argv) {
     sections: list(values.sections ?? 'lakeside,wood,tunnel', Object.keys(SECTIONS), 'section'),
     viewport: { width: Number(viewport[1]), height: Number(viewport[2]), dpr: viewport[3] === undefined ? 1 : Number(viewport[3]) },
     query: values.query ?? '',
+    camera: (() => {
+      const c = values.camera ?? 'tpv';
+      if (c !== 'tpv' && c !== 'fpv') throw new Error('--camera takes tpv (chase) or fpv (cockpit)');
+      return c;
+    })(),
     only: values.only === undefined ? null : values.only.split(',').map((s) => s.trim()),
     locked: flags['no-locked'] !== true,
     dynamic: flags['no-dynamic'] !== true,
@@ -724,7 +732,7 @@ async function record(page, body) {
 async function parkAt(page, distance, settleFrames = 40) {
   await look(page, 'setAutopilot', false);
   await look(page, 'setFreeCamera', null);
-  await look(page, 'setCameraMode', 'tpv');
+  await look(page, 'setCameraMode', CAMERA_MODE);
   await look(page, 'setSimulationPaused', false);
   await look(page, 'placeCar', distance);
   await look(page, 'setSimulationPaused', true);
@@ -790,7 +798,7 @@ async function driveSection(page, opts, name, seconds, settleSeconds = 0) {
   const section = SECTIONS[name];
   await look(page, 'setAutopilot', false);
   await look(page, 'setFreeCamera', null);
-  await look(page, 'setCameraMode', 'tpv');
+  await look(page, 'setCameraMode', CAMERA_MODE);
   await look(page, 'setSimulationPaused', false);
   await look(page, 'placeCar', section.start);
   await engageAutopilot(page);
@@ -1439,6 +1447,7 @@ function revalidate(file, opts) {
 
 async function main() {
   const opts = readOptions(process.argv.slice(2));
+  if (opts !== null && opts.camera !== undefined) CAMERA_MODE = opts.camera;
   if (opts === null) {
     console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0]);
     return 0;
@@ -1470,7 +1479,7 @@ async function main() {
   }
   process.on('exit', () => server?.kill('SIGKILL'));
 
-  const doc = { schema: 1, when: started.toISOString(), label: opts.label, tag: opts.tag, backend: opts.backend, viewport: opts.viewport, scale: opts.scale, seconds: opts.seconds, sections: opts.sections, query: opts.query, tiers: {}, ablation: {}, auto: null };
+  const doc = { schema: 1, when: started.toISOString(), label: opts.label, tag: opts.tag, backend: opts.backend, viewport: opts.viewport, scale: opts.scale, seconds: opts.seconds, sections: opts.sections, query: opts.query, camera: opts.camera, tiers: {}, ablation: {}, auto: null };
   let failed = false;
   try {
     if (opts.build) buildBundle(opts);

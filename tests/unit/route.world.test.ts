@@ -34,7 +34,7 @@ describe('the lake world (without the roadside kit and the planting)', () => {
       scene, physics, sceneData: SCENE_LAKE, assets: fakeAssets(asked), tier: 'low',
       onProgress: (f, label) => progress.push([f, label]),
       createLamps: (lamps) => { lampsGiven = lamps; },
-      skip: { dressing: true, flora: true },
+      skip: { dressing: true, flora: true, scenery: true },
     });
     physics.step();
   }, 300_000);

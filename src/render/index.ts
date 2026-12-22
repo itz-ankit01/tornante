@@ -25,3 +25,4 @@ export type { LampField, LampSpec } from './lamps';
 export type { ToneCurve } from './grade';
 export { DOME_SKY_IRRADIANCE, EMISSIVE_GUIDE } from './lighting';
 export { markWetSurface, RENDER_HINTS } from './surface-hints';
+export { rearViewReflection } from './rear-view';

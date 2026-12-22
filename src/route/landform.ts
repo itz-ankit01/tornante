@@ -82,6 +82,26 @@ export interface Valley {
   length: number;
 }
 
+/**
+ * A piece of ground laid into the landform: the scanned village's own ground (under the houses, a
+ * little below their lowest surface; round the edges where the scan simply stops, a slope up to
+ * bury the cut). Heights on a grid in the insert's own frame, as written by scripts/route.
+ */
+export interface GroundInsert {
+  /** world x, z of the frame's origin, and the world height of its y = 0 */
+  x: number;
+  z: number;
+  y: number;
+  /** turn of the frame about +Y, degrees (as three.js: +x turns toward -z) */
+  rotationDeg: number;
+  /**
+   * Cell centres at x0 + (i + ½)·cell along the frame's +x and y0 + (j + ½)·cell along its -z
+   * (row j); heights in decimetres (int16, base64) and how much each cell has its say (0..255,
+   * base64): 255 under the village itself, falling to 0 round it.
+   */
+  grid: { x0: number; y0: number; cell: number; nx: number; ny: number; heightDm: string; weight: string };
+}
+
 export interface Peak {
   x: number;
   z: number;
@@ -111,6 +131,8 @@ export interface LandformSpec {
   shore: readonly ShoreProfile[];
   spurs: readonly Spur[];
   pads: readonly Pad[];
+  /** ground laid in last of all (the village): optional */
+  inserts?: readonly GroundInsert[];
   valleys: readonly Valley[];
   peaks: readonly Peak[];
   mountains: {
@@ -163,15 +185,53 @@ const softPlus = (x: number, k: number): number => (x <= -k ? 0 : x >= k ? x : (
 
 interface ProfileValues { shelfWidth: number; shelfHeight: number; gradient: number; rise: number }
 
+function base64Bytes(text: string): Uint8Array {
+  const bin = atob(text);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+/** An insert, decoded: heights already weighted, so a bilinear read blends cleanly at its edges. */
+interface InsertField {
+  x: number; z: number; y: number; cos: number; sin: number;
+  x0: number; y0: number; cell: number; nx: number; ny: number;
+  /** height × weight (metres), weight (0..1), and 1 where the cell is under the village itself */
+  hw: Float32Array; w: Float32Array; core: Float32Array;
+  /** bounding radius of the grid round the origin, metres */
+  radius: number;
+}
+
+function decodeInsert(s: GroundInsert): InsertField {
+  const { nx, ny } = s.grid;
+  const hb = base64Bytes(s.grid.heightDm), wb = base64Bytes(s.grid.weight);
+  if (hb.length !== nx * ny * 2 || wb.length !== nx * ny) throw new Error('landform: a ground insert does not match its grid');
+  const heights = new Int16Array(hb.buffer, hb.byteOffset, nx * ny);
+  const hw = new Float32Array(nx * ny), w = new Float32Array(nx * ny), core = new Float32Array(nx * ny);
+  for (let i = 0; i < nx * ny; i++) {
+    w[i] = wb[i]! / 255;
+    hw[i] = (heights[i]! / 10) * w[i]!;
+    core[i] = wb[i] === 255 ? 1 : 0;
+  }
+  const r = s.rotationDeg * DEG;
+  const corners = [[s.grid.x0, s.grid.y0], [s.grid.x0 + nx * s.grid.cell, s.grid.y0 + ny * s.grid.cell], [s.grid.x0, s.grid.y0 + ny * s.grid.cell], [s.grid.x0 + nx * s.grid.cell, s.grid.y0]];
+  return {
+    x: s.x, z: s.z, y: s.y, cos: Math.cos(r), sin: Math.sin(r), x0: s.grid.x0, y0: s.grid.y0, cell: s.grid.cell, nx, ny, hw, w, core,
+    radius: Math.max(...corners.map(([a, b]) => Math.hypot(a!, b!))),
+  };
+}
+
 export class Landform {
   readonly spec: LandformSpec;
   readonly level: number;
   private readonly profile: ShoreProfile[];
   private readonly valleyFrames: { x: number; z: number; dx: number; dz: number; v: Valley }[];
+  private readonly inserts: InsertField[];
 
   constructor(spec: LandformSpec) {
     this.spec = spec;
     this.level = spec.lake.level;
+    this.inserts = (spec.inserts ?? []).map(decodeInsert);
     if (spec.shore.length < 2) throw new Error('landform: at least two shore profiles are needed');
     this.profile = [...spec.shore].map((p) => ({ ...p, thetaDeg: ((p.thetaDeg % 360) + 360) % 360 })).sort((p, q) => p.thetaDeg - q.thetaDeg);
     this.valleyFrames = spec.valleys.map((v) => {
@@ -382,7 +442,42 @@ export class Landform {
       const level = pad.tilt ? pad.y + pad.tilt[0] * (x - pad.x) + pad.tilt[1] * (z - pad.z) : pad.y;
       h += (level - h) * w;
     }
+    // ---- laid-in ground (the village)
+    for (const f of this.inserts) {
+      const read = this.insertRead(f, x, z);
+      if (read === null) continue;
+      h += (f.y + read.height - h) * read.weight;
+    }
     return h;
+  }
+
+  /** The insert at a world point: its height (frame y) and how much it has its say, or null outside it. */
+  private insertRead(f: InsertField, x: number, z: number, layer: 'hw' | 'core' = 'hw'): { height: number; weight: number } | null {
+    const dx = x - f.x, dz = z - f.z;
+    if (dx * dx + dz * dz > f.radius * f.radius) return null;
+    // world → frame: turn back by the rotation; the grid's second axis is the frame's -z
+    const fx = dx * f.cos - dz * f.sin;
+    const fz = dx * f.sin + dz * f.cos;
+    const u = (fx - f.x0) / f.cell - 0.5, v = (-fz - f.y0) / f.cell - 0.5;
+    if (u < 0 || v < 0 || u > f.nx - 1 || v > f.ny - 1) return null;
+    const i = Math.min(f.nx - 2, Math.floor(u)), j = Math.min(f.ny - 2, Math.floor(v));
+    const a = u - i, b = v - j;
+    const o = j * f.nx + i;
+    const bl = (arr: Float32Array): number => (arr[o]! * (1 - a) + arr[o + 1]! * a) * (1 - b) + (arr[o + f.nx]! * (1 - a) + arr[o + f.nx + 1]! * a) * b;
+    if (layer === 'core') return { height: 0, weight: bl(f.core) };
+    const w = bl(f.w);
+    if (w <= 1e-4) return null;
+    return { height: bl(f.hw) / w, weight: w };
+  }
+
+  /** 0 … 1: how much a world point lies under laid-in ground's own structures (the village), where nothing may grow. */
+  insertCore(x: number, z: number): number {
+    let c = 0;
+    for (const f of this.inserts) {
+      const read = this.insertRead(f, x, z, 'core');
+      if (read !== null && read.weight > c) c = read.weight;
+    }
+    return c;
   }
 
 }

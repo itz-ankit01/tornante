@@ -79,6 +79,7 @@ import {
   fwidth,
   inverseSqrt,
   length,
+  luminance,
   materialColor,
   materialEmissive,
   max,
@@ -111,6 +112,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { AssetLoader } from '../app/types';
 import { WHEEL_IDS } from './config';
+import { rearViewReflection } from '../render';
 
 // =================================================================================================
 // Public names and defaults
@@ -846,6 +848,25 @@ const CABIN = {
    * cabin reads at dusk and in a tunnel as a car with its ambient lighting on does.
    */
   fill: 0.3,
+  /**
+   * With the camera in the cabin (the driver's view) the cabin is what the picture is about, as in
+   * a dash camera's view: the light the glass lets in reaches more of it (sky), and the light the
+   * seats, the dashboard and the occupants return to each other, which image-based light from the
+   * sky cannot know about, stands in as an even fill, stronger from above than from below. It does
+   * not depend on the car's power (it is daylight, not a lamp).
+   */
+  insideSkyHigh: 0.8,
+  insideSkyLow: 0.42,
+  insideFill: 0.5,
+  /** share of the fill a surface facing straight down still gets, outside / inside */
+  fillBelow: 0.25,
+  insideFillBelow: 0.75,
+  /**
+   * Linear albedo the darkest trim is lifted to. The model's cabin is authored near black
+   * (0.01: plastics, headlining, carpet), which no camera shows as anything but a hole; real black
+   * trim and anthracite headlining return 3 to 5 % of the light.
+   */
+  albedoFloor: 0.04,
 } as const;
 
 /**
@@ -854,8 +875,10 @@ const CABIN = {
  * so trim does not mirror open sky and the cabin still reads.
  */
 function cabinSky(u: LookUniforms): FloatNode {
-  const below = u.cabinEyeY.sub(partPosition.y); // metres under the driver's eye
-  return mix(float(CABIN.skyHigh), float(CABIN.skyLow), smoothstep(0.1, 0.62, below));
+  const below = smoothstep(0.1, 0.62, u.cabinEyeY.sub(partPosition.y)); // metres under the driver's eye
+  const outside = mix(float(CABIN.skyHigh), float(CABIN.skyLow), below);
+  const inside = mix(float(CABIN.insideSkyHigh), float(CABIN.insideSkyLow), below);
+  return mix(outside, inside, u.cameraInside);
 }
 
 /**
@@ -871,6 +894,23 @@ function makeLeather(u: LookUniforms): MeshPhysicalNodeMaterial {
   const grain = mx_cell_noise_float(cells).sub(0.5).mul(fine);
   m.roughnessNode = saturate(float(0.58).add(grain.mul(0.22)));
   m.normalNode = safeNormalize(normalView.add(mx_cell_noise_vec3(cells).sub(0.5).mul(fine.mul(0.1))), normalView);
+  return m;
+}
+
+/** Silvered glass returns about this much of the light (the glass in front of the silver takes the rest). */
+const MIRROR_REFLECTANCE = 0.85;
+
+/**
+ * Door and interior mirrors: the render's view behind the car where it reaches (render/rear-view.ts,
+ * on the tiers that make one, while the camera is in the cabin), the environment like any polished
+ * metal everywhere else.
+ */
+function makeMirror(): MeshStandardNodeMaterial {
+  const m = new MeshStandardNodeMaterial({ name: 'mirror', color: new Color(0xf2f2f2), metalness: 1, roughness: 0.02 });
+  const rear = rearViewReflection();
+  // the environment's reflection gives way to the rear view where that is shown
+  m.colorNode = mix(vec3(MIRROR_REFLECTANCE), vec3(0), rear.weight);
+  m.emissiveNode = rear.radiance.mul(MIRROR_REFLECTANCE);
   return m;
 }
 
@@ -1533,7 +1573,7 @@ export function createCarMaterials(options: CarLookOptions = {}): CarMaterials {
   const chrome = new MeshStandardNodeMaterial({ name: 'chrome', color: new Color(0xe6e7e9), metalness: 1, roughness: 0.07 });
   const metalSatin = new MeshStandardNodeMaterial({ name: 'metal_satin', color: new Color(0xa2a2a6), metalness: 1, roughness: 0.38 });
   const exhaust = new MeshStandardNodeMaterial({ name: 'exhaust', color: new Color(0x9a9188), metalness: 1, roughness: 0.3 });
-  const mirror = new MeshStandardNodeMaterial({ name: 'mirror', color: new Color(0xf2f2f2), metalness: 1, roughness: 0.02 });
+  const mirror = makeMirror();
   const interior = new MeshStandardNodeMaterial({ name: 'interior', color: new Color(0x1b1b1d), metalness: 0, roughness: 0.86 });
   const leather = makeLeather(u);
   const screen = makeScreen(u, display.texture);
@@ -1650,9 +1690,14 @@ export function createCarMaterials(options: CarLookOptions = {}): CarMaterials {
       copy.roughness = Math.max(copy.roughness, 0.5);
       if (copy.colorNode === null) copy.color.multiplyScalar(0.6);
     }
-    const tint = copy.colorNode === null ? materialColor.rgb : (copy.colorNode as Vec3Node);
+    // near-black trim lifted to a dark grey (the hue kept, alpha untouched)
+    const authored = (vec4 as unknown as (node: unknown) => Node<'vec4'>)(copy.colorNode ?? materialColor);
+    const tint = authored.rgb.add(max(float(CABIN.albedoFloor).sub(luminance(authored.rgb)), 0));
+    copy.colorNode = vec4(tint, authored.a);
     // more of it from above than from below, so shapes still turn
-    const fill = tint.mul(u.power.mul(u.emissiveScale).mul(CABIN.fill)).mul(mix(float(0.25), float(1), partNormal.y.mul(0.5).add(0.5)));
+    const strength = mix(u.power.mul(u.emissiveScale).mul(CABIN.fill), float(CABIN.insideFill), u.cameraInside);
+    const below = mix(float(CABIN.fillBelow), float(CABIN.insideFillBelow), u.cameraInside);
+    const fill = tint.mul(strength).mul(mix(below, float(1), partNormal.y.mul(0.5).add(0.5)));
     copy.emissiveNode = copy.emissiveNode === null ? fill : (copy.emissiveNode as Vec3Node).add(fill);
     cabinVariants.set(material, copy);
     extras.add(copy);
@@ -1725,7 +1770,8 @@ export function createCarMaterials(options: CarLookOptions = {}): CarMaterials {
       }
       material = grilleMesh;
     }
-    if (zone === 'cabin' && name !== 'glass' && name !== 'screen') material = cabinVariant(material);
+    // the interior mirror stays a mirror (a cabin variant would make it satin trim)
+    if (zone === 'cabin' && name !== 'glass' && name !== 'screen' && name !== 'mirror') material = cabinVariant(material);
     return { material, entry };
   };
 

@@ -25,15 +25,24 @@ export interface ColliderShape {
 /** Trunk colliders stop a little above bonnet height: branches overhead never block the road. */
 const TRUNK_HALF_HEIGHT = 2.2;
 
+/**
+ * A trunk at least this thick (radius, m: 12 cm across, thicker than an arm) stops a car. A
+ * thinner stem (a sapling, a young tree's whip) bends and is driven over: it has no collider, and
+ * a trunk's collider is never made fatter than the trunk (a thin pole a car cannot see as solid
+ * pins it between two of them).
+ */
+export const SOLID_TRUNK_RADIUS = 0.06;
+
 /** Pure: the collider of one placement, or null when the species has nothing to hit. */
 export function colliderShape(record: SpeciesRecord, x: number, y: number, z: number, scale: number, yaw: number): ColliderShape | null {
   if (!(record.colliderRadius > 0)) return null;
   const k = record.kind;
   if (k === 'tree' || k === 'sapling') {
+    // `colliderRadius` is the bark's radius 0.3-1.5 m above the base (not the spread of the low branches)
     const r = record.colliderRadius * scale;
-    if (r < 0.04) return null;
+    if (r < SOLID_TRUNK_RADIUS) return null;
     const hh = Math.min(TRUNK_HALF_HEIGHT, (record.height * scale) / 2);
-    return { type: 'cylinder', x, y: y + hh, z, a: Math.max(r, 0.06), b: hh, c: 0, yaw: 0 };
+    return { type: 'cylinder', x, y: y + hh, z, a: r, b: hh, c: 0, yaw: 0 };
   }
   if (k === 'rock') {
     const hh = Math.max(0.05, record.height * scale * 0.42);
@@ -55,7 +64,11 @@ export class FloraColliders {
 
   constructor(private readonly physics: PhysicsContext) {}
 
-  add(chunkId: string, batches: readonly PackedBatch[], records: readonly SpeciesRecord[]): number {
+  /**
+   * Adds the colliders of one chunk (replacing any it had). `onCollider` sees each collider made
+   * and the record it belongs to (tools and tests use it to name what a car touched).
+   */
+  add(chunkId: string, batches: readonly PackedBatch[], records: readonly SpeciesRecord[], onCollider?: (collider: Collider, record: SpeciesRecord) => void): number {
     this.remove(chunkId);
     const { RAPIER, world } = this.physics;
     const made: Collider[] = [];
@@ -70,7 +83,9 @@ export class FloraColliders {
           ? RAPIER.ColliderDesc.cylinder(shape.b, shape.a)
           : RAPIER.ColliderDesc.cuboid(shape.a, shape.b, shape.c).setRotation({ x: 0, y: Math.sin(shape.yaw / 2), z: 0, w: Math.cos(shape.yaw / 2) });
         desc.setTranslation(shape.x, shape.y, shape.z).setFriction(0.8).setRestitution(0.05);
-        made.push(world.createCollider(desc));
+        const collider = world.createCollider(desc);
+        made.push(collider);
+        onCollider?.(collider, record);
       }
     }
     if (made.length) this.byChunk.set(chunkId, made);

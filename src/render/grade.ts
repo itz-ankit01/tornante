@@ -81,12 +81,17 @@ export interface GradeLook {
   /** display-space saturation after the curve */
   readonly vibrance: number;
   readonly vignette: number;
+  /**
+   * Stops the exposure opens by while the camera sits in the car's cabin, as a dash camera
+   * meters the darker cabin: the cabin reads, the view through the glass goes a little brighter.
+   */
+  readonly interiorStops: number;
 }
 
 /** The look of a scene under a photographed sky, judged against the owner's screenshots. */
-export const DOME_LOOK: GradeLook = { curve: 'filmic', curveExposure: 0.56, contrast: 1.1, autoBalance: 0.4, domeStops: -1, punch: 1.1, vibrance: 1.12, vignette: 0.2 };
+export const DOME_LOOK: GradeLook = { curve: 'filmic', curveExposure: 0.56, contrast: 1.1, autoBalance: 0.4, domeStops: -1, punch: 1.1, vibrance: 1.12, vignette: 0.2, interiorStops: 0.6 };
 /** The look of the beech tunnel (analytic sky). */
-export const FOREST_LOOK: GradeLook = { curve: 'agx', curveExposure: 1, contrast: 1, autoBalance: 0, domeStops: 0, punch: 1, vibrance: 1, vignette: 0.22 };
+export const FOREST_LOOK: GradeLook = { curve: 'agx', curveExposure: 1, contrast: 1, autoBalance: 0, domeStops: 0, punch: 1, vibrance: 1, vignette: 0.22, interiorStops: 0.6 };
 
 export interface GradeUniforms {
   /** linear multiplier on the image before the curve (2^EV of SceneData.grade.exposure) */

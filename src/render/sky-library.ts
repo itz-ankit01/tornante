@@ -20,8 +20,30 @@ export interface SkyInfo {
   readonly sunAzimuthDeg: number;
   readonly sunElevationDeg: number;
   readonly hasSunDisc: boolean;
-  /** SceneData.sun values that agree with the image at rotation 0 */
+  /** SceneData.sun values that agree with the image at rotation 0 (and a haze colour) */
   readonly suggestedSun?: { readonly azimuthDeg: number; readonly elevationDeg: number; readonly illuminance: number; readonly color: string; readonly fogColor: string };
+  /** SceneData.skyDome.exposure for this sky, stops */
+  readonly suggestedDomeExposure?: number;
+  /** SceneData.grade for this sky */
+  readonly suggestedGrade?: { readonly exposure: number; readonly contrast: number; readonly saturation: number; readonly warmth: number };
+  /**
+   * The render context's own look under this sky, on top of DOME_LOOK (grade.ts): read by the
+   * context itself, not through SceneData. A midday sky wants a different curve exposure, white
+   * balance and shadow depth than the evening the dome look was tuned for.
+   */
+  readonly suggestedLook?: SkyLook;
+}
+
+/** The parts of the dome look (grade.ts GradeLook) a sky may set. */
+export interface SkyLook {
+  readonly curveExposure?: number;
+  readonly contrast?: number;
+  readonly autoBalance?: number;
+  readonly domeStops?: number;
+  readonly punch?: number;
+  readonly vibrance?: number;
+  readonly vignette?: number;
+  readonly interiorStops?: number;
 }
 
 const SKIES: Readonly<Record<string, SkyInfo>> = library;
