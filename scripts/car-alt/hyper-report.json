@@ -1,0 +1,1687 @@
+{
+ "source": {
+  "title": "Selva Hypercar concept by Max Hordin 2019",
+  "author": "Max Hordin",
+  "url": "https://sketchfab.com/3d-models/selva-hypercar-concept-by-max-hordin-2019-e426a6e57b364b3fa6c29775c72cac05",
+  "licence": "CC-BY-4.0",
+  "triangles": 1257686
+ },
+ "frame": "glTF: +X forward, +Y up, +Z right, metres, origin on the ground under mid-wheelbase",
+ "scale": {
+  "uniform": 1.027,
+  "lateral_factor_front_axle": 1.01306,
+  "lateral_factor_rear_axle": 1.00155,
+  "pitch_deg": 0.3521,
+  "ride_lift": 0.02
+ },
+ "wheelbase": 2.75,
+ "track": 1.7,
+ "tyre_radius": 0.36,
+ "length": 4.4358,
+ "width_over_tyres_and_mirrors": 2.072,
+ "height": 1.2501,
+ "lowest_point": 0.0,
+ "body_min_z_ride_height": 0.0909,
+ "front_overhang": 0.9195,
+ "rear_overhang": 0.7662,
+ "cockpit_camera_gltf": [
+  -0.064,
+  0.9396,
+  -0.3997
+ ],
+ "steering_wheel_hub_gltf": [
+  0.5332,
+  0.7629,
+  -0.4006
+ ],
+ "wheels": {
+  "FL": {
+   "node": [
+    1.375,
+    0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.2989,
+   "rim_radius": 0.3003,
+   "rim_half_width": 0.1454,
+   "rim_centre_y_in_node": 0.0003,
+   "tyre_half_width": 0.1494,
+   "bounds_centre_y_in_node": 0.0003,
+   "designed_offset": [
+    0.0,
+    -0.0155,
+    -0.02
+   ],
+   "triangles": 19845
+  },
+  "FR": {
+   "node": [
+    1.375,
+    -0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.2989,
+   "rim_radius": 0.3003,
+   "rim_half_width": 0.1454,
+   "rim_centre_y_in_node": -0.0003,
+   "tyre_half_width": 0.1494,
+   "bounds_centre_y_in_node": -0.0003,
+   "designed_offset": [
+    -0.0,
+    0.0155,
+    -0.02
+   ],
+   "triangles": 19844
+  },
+  "RL": {
+   "node": [
+    -1.375,
+    0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.344,
+   "rim_radius": 0.2995,
+   "rim_half_width": 0.168,
+   "rim_centre_y_in_node": 0.0025,
+   "tyre_half_width": 0.172,
+   "bounds_centre_y_in_node": 0.0025,
+   "designed_offset": [
+    0.0,
+    -0.0175,
+    -0.02
+   ],
+   "triangles": 19846
+  },
+  "RR": {
+   "node": [
+    -1.375,
+    -0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.344,
+   "rim_radius": 0.2995,
+   "rim_half_width": 0.168,
+   "rim_centre_y_in_node": -0.0025,
+   "tyre_half_width": 0.172,
+   "bounds_centre_y_in_node": -0.0025,
+   "designed_offset": [
+    -0.0,
+    0.0175,
+    -0.02
+   ],
+   "triangles": 19844
+  }
+ },
+ "triangles": {
+  "wheel_FL": 15885,
+  "brake_FL": 2629,
+  "wheel_FR": 15879,
+  "brake_FR": 2617,
+  "wheel_RL": 15770,
+  "brake_RL": 2549,
+  "wheel_RR": 15778,
+  "brake_RR": 2586,
+  "body": 125558,
+  "grille": 4441,
+  "canopy_glass": 8924,
+  "cockpit": 26944,
+  "steering_wheel": 6292,
+  "instrument_display": 48
+ },
+ "triangles_total": 245900,
+ "removed_parts": {
+  "body": [
+   [
+    600,
+    [
+     -0.0219,
+     -1.3576,
+     0.6183
+    ],
+    [
+     0.0221,
+     -1.2979,
+     0.6555
+    ]
+   ],
+   [
+    600,
+    [
+     -0.022,
+     2.206,
+     0.6431
+    ],
+    [
+     0.022,
+     2.216,
+     0.7127
+    ]
+   ],
+   [
+    152,
+    [
+     -0.1509,
+     2.1523,
+     0.4825
+    ],
+    [
+     0.1509,
+     2.1647,
+     0.6336
+    ]
+   ]
+  ],
+  "console": [
+   [
+    219,
+    [
+     0.0906,
+     -0.006,
+     -0.0543
+    ],
+    [
+     0.2352,
+     0.0868,
+     0.0543
+    ]
+   ],
+   [
+    30,
+    [
+     0.0985,
+     0.0479,
+     0.0
+    ],
+    [
+     0.1419,
+     0.0754,
+     0.0393
+    ]
+   ],
+   [
+    29,
+    [
+     0.0985,
+     0.0479,
+     -0.0392
+    ],
+    [
+     0.1418,
+     0.0754,
+     -0.0
+    ]
+   ],
+   [
+    21,
+    [
+     0.1223,
+     0.0479,
+     -0.0173
+    ],
+    [
+     0.1419,
+     0.0606,
+     0.0173
+    ]
+   ],
+   [
+    3363,
+    [
+     0.0906,
+     -0.0031,
+     -0.0543
+    ],
+    [
+     0.2357,
+     0.0878,
+     0.0543
+    ]
+   ]
+  ]
+ },
+ "part_triangles": {
+  "Object_4 paint": 41430,
+  "Object_109 paint": 15912,
+  "Object_86 paint": 2512,
+  "Object_5 carbon": 352,
+  "Object_7 carbon": 56,
+  "Object_9 carbon": 11470,
+  "Object_11 matte_black": 4104,
+  "Object_12 exhaust": 1592,
+  "Object_22 trim_black": 480,
+  "Object_24 light_front": 992,
+  "Object_25 trim_black": 2561,
+  "Object_26 dark_chrome": 1470,
+  "Object_27 trim_black": 482,
+  "Object_28 lens": 1917,
+  "Object_29 matte_black": 640,
+  "Object_30 light_rear": 1645,
+  "Object_32 carbon": 1854,
+  "Object_34 trim_black": 504,
+  "Object_36 dark_chrome": 896,
+  "Object_73 dark_chrome": 960,
+  "Object_74 trim_black": 832,
+  "Object_83 dark_chrome": 1116,
+  "Object_87 dark_chrome": 1004,
+  "Object_88 trim_black": 218,
+  "Object_67 carbon": 1806,
+  "Object_70 carbon": 1806,
+  "Object_92 trim_black": 2352,
+  "Object_94 trim_black": 2150,
+  "Object_126 trim_black": 2763,
+  "Object_129 trim_black": 896,
+  "Object_130 trim_black": 528,
+  "Object_110 carbon": 6406,
+  "Object_111 accent_bronze": 1888,
+  "Object_112 mirror": 884,
+  "Object_114 dark_chrome": 268,
+  "grille": 4215,
+  "Object_128 glass": 4988,
+  "Object_125 glass": 3936,
+  "Object_116 interior": 7427,
+  "Object_117 leather": 10166,
+  "Object_113 leather": 2232,
+  "Object_118 trim_black": 1380,
+  "Object_119 metal_satin": 2003,
+  "Object_120 accent_bronze": 70,
+  "Object_121 interior": 1703,
+  "Object_122 trim_black": 2474,
+  "Object_123 accent_bronze": 816,
+  "Object_132 accent_bronze": 168,
+  "Object_134 carbon": 1922
+ },
+ "arch_clearance": {
+  "bump_travel": 0.062,
+  "steer_lock_deg": 25.8,
+  "full_lock_up_to_bump": 0.036,
+  "margin": 0.009,
+  "lip_clear": 0.008,
+  "moved": [
+   {
+    "object": "Object_4",
+    "material": "src_paint",
+    "vertices_moved_over_1mm": 5760,
+    "edges_strained_over_0.5": 452,
+    "edges_strained_over_1": 0,
+    "edges_touched": 15582,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 33.4,
+    "median_move_mm": 5.1,
+    "over_10mm": 1232,
+    "over_20mm": 392
+   },
+   {
+    "object": "Object_9",
+    "material": "src_plastic_black",
+    "vertices_moved_over_1mm": 800,
+    "edges_strained_over_0.5": 96,
+    "edges_strained_over_1": 8,
+    "edges_touched": 3529,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 36.4,
+    "median_move_mm": 10.6,
+    "over_10mm": 417,
+    "over_20mm": 198
+   },
+   {
+    "object": "Object_11",
+    "material": "src_black_black",
+    "vertices_moved_over_1mm": 2,
+    "edges_strained_over_0.5": 0,
+    "edges_strained_over_1": 0,
+    "edges_touched": 5,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 8.9,
+    "median_move_mm": 8.9,
+    "over_10mm": 0,
+    "over_20mm": 0
+   },
+   {
+    "object": "Object_24",
+    "material": "src_emission_white",
+    "vertices_moved_over_1mm": 106,
+    "edges_strained_over_0.5": 0,
+    "edges_strained_over_1": 0,
+    "edges_touched": 408,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 3.7,
+    "median_move_mm": 2.5,
+    "over_10mm": 0,
+    "over_20mm": 0
+   },
+   {
+    "object": "Object_25",
+    "material": "src_plastic_black",
+    "vertices_moved_over_1mm": 143,
+    "edges_strained_over_0.5": 33,
+    "edges_strained_over_1": 0,
+    "edges_touched": 607,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 17.6,
+    "median_move_mm": 3.9,
+    "over_10mm": 40,
+    "over_20mm": 0
+   },
+   {
+    "object": "Object_26",
+    "material": "src_metal",
+    "vertices_moved_over_1mm": 13,
+    "edges_strained_over_0.5": 0,
+    "edges_strained_over_1": 0,
+    "edges_touched": 94,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 1.5,
+    "median_move_mm": 1.2,
+    "over_10mm": 0,
+    "over_20mm": 0
+   },
+   {
+    "object": "Object_28",
+    "material": "src_glass",
+    "vertices_moved_over_1mm": 50,
+    "edges_strained_over_0.5": 0,
+    "edges_strained_over_1": 0,
+    "edges_touched": 156,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 4.9,
+    "median_move_mm": 1.4,
+    "over_10mm": 0,
+    "over_20mm": 0
+   },
+   {
+    "object": "Object_29",
+    "material": "src_black_black",
+    "vertices_moved_over_1mm": 192,
+    "edges_strained_over_0.5": 0,
+    "edges_strained_over_1": 0,
+    "edges_touched": 481,
+    "direction_off_the_gradient": 0,
+    "capped": 0,
+    "still_closer_than_half_margin": 0,
+    "max_move_mm": 5.2,
+    "median_move_mm": 4.2,
+    "over_10mm": 0,
+    "over_20mm": 0
+   }
+  ],
+  "check": {
+   "rest": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 4.6
+   },
+   "bump_30mm": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 4.6
+   },
+   "bump_60mm": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 2.4
+   },
+   "full_lock": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 2.2
+   },
+   "bump_35mm_full_lock": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 2.2
+   },
+   "bump_48mm_lock_17deg": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 1.5
+   },
+   "bump_60mm_lock_8deg": {
+    "vertices_inside": 0,
+    "deepest_mm": 0.0,
+    "closest_mm": 1.8
+   },
+   "beyond_the_design_bump_60mm_full_lock": {
+    "vertices_inside": 432,
+    "deepest_mm": 12.4,
+    "closest_mm": -12.4
+   },
+   "beyond_the_design_bump_85mm": {
+    "vertices_inside": 1367,
+    "deepest_mm": 15.3,
+    "closest_mm": -15.3
+   }
+  }
+ },
+ "grille_panels": [
+  {
+   "lattice_triangles": 43379,
+   "panel_triangles": 1056,
+   "normal": [
+    -0.223,
+    -0.0,
+    0.975
+   ],
+   "centre": [
+    -1.745,
+    0.0,
+    0.796
+   ]
+  },
+  {
+   "lattice_triangles": 49255,
+   "panel_triangles": 794,
+   "normal": [
+    -0.859,
+    0.0,
+    -0.512
+   ],
+   "centre": [
+    -1.977,
+    0.0,
+    0.468
+   ]
+  },
+  {
+   "lattice_triangles": 10542,
+   "panel_triangles": 179,
+   "normal": [
+    0.339,
+    -0.91,
+    0.238
+   ],
+   "centre": [
+    -0.502,
+    -0.853,
+    0.606
+   ]
+  },
+  {
+   "lattice_triangles": 10669,
+   "panel_triangles": 180,
+   "normal": [
+    0.339,
+    0.91,
+    0.238
+   ],
+   "centre": [
+    -0.502,
+    0.853,
+    0.606
+   ]
+  },
+  {
+   "lattice_triangles": 18464,
+   "panel_triangles": 291,
+   "normal": [
+    0.705,
+    -0.612,
+    -0.359
+   ],
+   "centre": [
+    -0.481,
+    -0.806,
+    0.254
+   ]
+  },
+  {
+   "lattice_triangles": 18565,
+   "panel_triangles": 290,
+   "normal": [
+    0.705,
+    0.612,
+    -0.359
+   ],
+   "centre": [
+    -0.481,
+    0.806,
+    0.254
+   ]
+  },
+  {
+   "lattice_triangles": 47669,
+   "panel_triangles": 764,
+   "normal": [
+    -0.115,
+    0.0,
+    0.993
+   ],
+   "centre": [
+    1.628,
+    0.0,
+    0.633
+   ]
+  },
+  {
+   "lattice_triangles": 19450,
+   "panel_triangles": 329,
+   "normal": [
+    0.804,
+    -0.158,
+    -0.573
+   ],
+   "centre": [
+    2.09,
+    -0.34,
+    0.245
+   ]
+  },
+  {
+   "lattice_triangles": 19451,
+   "panel_triangles": 332,
+   "normal": [
+    0.805,
+    0.158,
+    -0.572
+   ],
+   "centre": [
+    2.091,
+    0.338,
+    0.246
+   ]
+  }
+ ],
+ "visibility_cull": {
+  "triangles_before": 246628,
+  "seen": 195899,
+  "kept_first_pass": 226717,
+  "check_0": {
+   "rays": 1400000,
+   "rays_on_dropped_triangles": 32,
+   "dropped_triangles_hit": 31,
+   "rate": 2.29e-05
+  },
+  "check_1": {
+   "rays": 1399997,
+   "rays_on_dropped_triangles": 23,
+   "dropped_triangles_hit": 23,
+   "rate": 1.64e-05
+  },
+  "kept": 227129,
+  "kept_by_object": {
+   "wheel_FL": [
+    15885,
+    17002
+   ],
+   "brake_FL": [
+    2629,
+    2843
+   ],
+   "wheel_FR": [
+    15879,
+    17001
+   ],
+   "brake_FR": [
+    2617,
+    2843
+   ],
+   "wheel_RL": [
+    15770,
+    17002
+   ],
+   "brake_RL": [
+    2549,
+    2844
+   ],
+   "wheel_RR": [
+    15778,
+    17001
+   ],
+   "brake_RR": [
+    2586,
+    2843
+   ],
+   "body": [
+    107874,
+    116842
+   ],
+   "grille": [
+    4215,
+    4215
+   ],
+   "canopy_glass": [
+    8924,
+    8924
+   ],
+   "cockpit": [
+    26083,
+    30361
+   ],
+   "steering_wheel": [
+    6292,
+    6859
+   ],
+   "instrument_display": [
+    48,
+    48
+   ]
+  }
+ },
+ "parts": {
+  "untagged": {
+   "triangles": 504,
+   "kept": 504,
+   "twins": 17,
+   "seen_by_cameras": 488,
+   "share_of_view": 0.00368,
+   "area_m2": 0.0335,
+   "kept_area_m2": 0.0335
+  },
+  "FL rim wheel_gold": {
+   "triangles": 7223,
+   "kept": 6339,
+   "twins": 0,
+   "seen_by_cameras": 2790,
+   "share_of_view": 0.00819,
+   "area_m2": 0.8627,
+   "kept_area_m2": 0.7941
+  },
+  "FL inlay trim_black": {
+   "triangles": 537,
+   "kept": 537,
+   "twins": 0,
+   "seen_by_cameras": 191,
+   "share_of_view": 0.00028,
+   "area_m2": 0.0055,
+   "kept_area_m2": 0.0055
+  },
+  "FL hub metal_satin": {
+   "triangles": 1586,
+   "kept": 1368,
+   "twins": 0,
+   "seen_by_cameras": 379,
+   "share_of_view": 0.00039,
+   "area_m2": 0.0601,
+   "kept_area_m2": 0.0584
+  },
+  "FL cap trim_black": {
+   "triangles": 344,
+   "kept": 339,
+   "twins": 0,
+   "seen_by_cameras": 23,
+   "share_of_view": 1e-05,
+   "area_m2": 0.033,
+   "kept_area_m2": 0.0323
+  },
+  "FL disc brake_disc": {
+   "triangles": 1168,
+   "kept": 1158,
+   "twins": 0,
+   "seen_by_cameras": 372,
+   "share_of_view": 0.00188,
+   "area_m2": 0.3841,
+   "kept_area_m2": 0.3828
+  },
+  "FL cal caliper": {
+   "triangles": 2144,
+   "kept": 2038,
+   "twins": 0,
+   "seen_by_cameras": 515,
+   "share_of_view": 0.00131,
+   "area_m2": 0.222,
+   "kept_area_m2": 0.2187
+  },
+  "FL bolts metal_satin": {
+   "triangles": 581,
+   "kept": 473,
+   "twins": 0,
+   "seen_by_cameras": 88,
+   "share_of_view": 0.00014,
+   "area_m2": 0.1228,
+   "kept_area_m2": 0.1126
+  },
+  "FL tyre": {
+   "triangles": 6144,
+   "kept": 6144,
+   "twins": 0,
+   "seen_by_cameras": 2592,
+   "share_of_view": 0.00761,
+   "area_m2": 1.1035,
+   "kept_area_m2": 1.1035
+  },
+  "FL caliper pad": {
+   "triangles": 118,
+   "kept": 118,
+   "twins": 0,
+   "seen_by_cameras": 25,
+   "share_of_view": 0.00016,
+   "area_m2": 0.0059,
+   "kept_area_m2": 0.0059
+  },
+  "FR rim wheel_gold": {
+   "triangles": 7222,
+   "kept": 6324,
+   "twins": 0,
+   "seen_by_cameras": 2737,
+   "share_of_view": 0.00749,
+   "area_m2": 0.8627,
+   "kept_area_m2": 0.7945
+  },
+  "FR inlay trim_black": {
+   "triangles": 537,
+   "kept": 537,
+   "twins": 0,
+   "seen_by_cameras": 187,
+   "share_of_view": 0.00027,
+   "area_m2": 0.0055,
+   "kept_area_m2": 0.0055
+  },
+  "FR hub metal_satin": {
+   "triangles": 1586,
+   "kept": 1380,
+   "twins": 0,
+   "seen_by_cameras": 359,
+   "share_of_view": 0.00035,
+   "area_m2": 0.0601,
+   "kept_area_m2": 0.0586
+  },
+  "FR cap trim_black": {
+   "triangles": 344,
+   "kept": 334,
+   "twins": 0,
+   "seen_by_cameras": 28,
+   "share_of_view": 2e-05,
+   "area_m2": 0.033,
+   "kept_area_m2": 0.0319
+  },
+  "FR disc brake_disc": {
+   "triangles": 1168,
+   "kept": 1160,
+   "twins": 0,
+   "seen_by_cameras": 345,
+   "share_of_view": 0.0018,
+   "area_m2": 0.3841,
+   "kept_area_m2": 0.3831
+  },
+  "FR cal caliper": {
+   "triangles": 2144,
+   "kept": 2044,
+   "twins": 0,
+   "seen_by_cameras": 506,
+   "share_of_view": 0.00127,
+   "area_m2": 0.2218,
+   "kept_area_m2": 0.2196
+  },
+  "FR bolts metal_satin": {
+   "triangles": 581,
+   "kept": 455,
+   "twins": 0,
+   "seen_by_cameras": 99,
+   "share_of_view": 0.00013,
+   "area_m2": 0.1228,
+   "kept_area_m2": 0.1101
+  },
+  "FR tyre": {
+   "triangles": 6144,
+   "kept": 6144,
+   "twins": 0,
+   "seen_by_cameras": 2561,
+   "share_of_view": 0.00714,
+   "area_m2": 1.1035,
+   "kept_area_m2": 1.1035
+  },
+  "FR caliper pad": {
+   "triangles": 118,
+   "kept": 118,
+   "twins": 0,
+   "seen_by_cameras": 26,
+   "share_of_view": 0.00015,
+   "area_m2": 0.0059,
+   "kept_area_m2": 0.0059
+  },
+  "RL rim wheel_gold": {
+   "triangles": 7223,
+   "kept": 6244,
+   "twins": 0,
+   "seen_by_cameras": 2810,
+   "share_of_view": 0.00732,
+   "area_m2": 0.957,
+   "kept_area_m2": 0.8782
+  },
+  "RL inlay trim_black": {
+   "triangles": 537,
+   "kept": 537,
+   "twins": 0,
+   "seen_by_cameras": 195,
+   "share_of_view": 0.00023,
+   "area_m2": 0.0059,
+   "kept_area_m2": 0.0059
+  },
+  "RL hub metal_satin": {
+   "triangles": 1586,
+   "kept": 1358,
+   "twins": 0,
+   "seen_by_cameras": 347,
+   "share_of_view": 0.00037,
+   "area_m2": 0.0549,
+   "kept_area_m2": 0.0534
+  },
+  "RL cap trim_black": {
+   "triangles": 344,
+   "kept": 341,
+   "twins": 0,
+   "seen_by_cameras": 68,
+   "share_of_view": 3e-05,
+   "area_m2": 0.0301,
+   "kept_area_m2": 0.0301
+  },
+  "RL disc brake_disc": {
+   "triangles": 1168,
+   "kept": 1146,
+   "twins": 0,
+   "seen_by_cameras": 330,
+   "share_of_view": 0.00142,
+   "area_m2": 0.3502,
+   "kept_area_m2": 0.3477
+  },
+  "RL cal caliper": {
+   "triangles": 2145,
+   "kept": 2004,
+   "twins": 0,
+   "seen_by_cameras": 456,
+   "share_of_view": 0.00086,
+   "area_m2": 0.2021,
+   "kept_area_m2": 0.1979
+  },
+  "RL bolts metal_satin": {
+   "triangles": 581,
+   "kept": 427,
+   "twins": 0,
+   "seen_by_cameras": 66,
+   "share_of_view": 7e-05,
+   "area_m2": 0.1119,
+   "kept_area_m2": 0.0971
+  },
+  "RL tyre": {
+   "triangles": 6144,
+   "kept": 6144,
+   "twins": 0,
+   "seen_by_cameras": 2794,
+   "share_of_view": 0.0089,
+   "area_m2": 1.2034,
+   "kept_area_m2": 1.2034
+  },
+  "RL caliper pad": {
+   "triangles": 118,
+   "kept": 118,
+   "twins": 0,
+   "seen_by_cameras": 26,
+   "share_of_view": 0.0001,
+   "area_m2": 0.0054,
+   "kept_area_m2": 0.0054
+  },
+  "RR rim wheel_gold": {
+   "triangles": 7223,
+   "kept": 6254,
+   "twins": 0,
+   "seen_by_cameras": 2729,
+   "share_of_view": 0.00651,
+   "area_m2": 0.957,
+   "kept_area_m2": 0.8793
+  },
+  "RR inlay trim_black": {
+   "triangles": 537,
+   "kept": 537,
+   "twins": 0,
+   "seen_by_cameras": 165,
+   "share_of_view": 0.00019,
+   "area_m2": 0.0059,
+   "kept_area_m2": 0.0059
+  },
+  "RR hub metal_satin": {
+   "triangles": 1585,
+   "kept": 1346,
+   "twins": 0,
+   "seen_by_cameras": 304,
+   "share_of_view": 0.00029,
+   "area_m2": 0.0546,
+   "kept_area_m2": 0.053
+  },
+  "RR cap trim_black": {
+   "triangles": 344,
+   "kept": 343,
+   "twins": 0,
+   "seen_by_cameras": 76,
+   "share_of_view": 4e-05,
+   "area_m2": 0.0301,
+   "kept_area_m2": 0.0301
+  },
+  "RR disc brake_disc": {
+   "triangles": 1168,
+   "kept": 1154,
+   "twins": 0,
+   "seen_by_cameras": 309,
+   "share_of_view": 0.00121,
+   "area_m2": 0.3502,
+   "kept_area_m2": 0.3486
+  },
+  "RR cal caliper": {
+   "triangles": 2144,
+   "kept": 2039,
+   "twins": 0,
+   "seen_by_cameras": 424,
+   "share_of_view": 0.00075,
+   "area_m2": 0.2021,
+   "kept_area_m2": 0.1991
+  },
+  "RR bolts metal_satin": {
+   "triangles": 581,
+   "kept": 429,
+   "twins": 0,
+   "seen_by_cameras": 68,
+   "share_of_view": 7e-05,
+   "area_m2": 0.1119,
+   "kept_area_m2": 0.0968
+  },
+  "RR tyre": {
+   "triangles": 6144,
+   "kept": 6144,
+   "twins": 0,
+   "seen_by_cameras": 2741,
+   "share_of_view": 0.00772,
+   "area_m2": 1.2034,
+   "kept_area_m2": 1.2034
+  },
+  "RR caliper pad": {
+   "triangles": 118,
+   "kept": 118,
+   "twins": 0,
+   "seen_by_cameras": 25,
+   "share_of_view": 0.0001,
+   "area_m2": 0.0054,
+   "kept_area_m2": 0.0054
+  },
+  "Object_4 paint": {
+   "triangles": 41430,
+   "kept": 40140,
+   "twins": 7721,
+   "seen_by_cameras": 23462,
+   "share_of_view": 0.34014,
+   "area_m2": 6.1338,
+   "kept_area_m2": 6.1083
+  },
+  "Object_109 paint": {
+   "triangles": 15912,
+   "kept": 15836,
+   "twins": 4138,
+   "seen_by_cameras": 8742,
+   "share_of_view": 0.08698,
+   "area_m2": 2.0885,
+   "kept_area_m2": 2.0865
+  },
+  "Object_86 paint": {
+   "triangles": 2512,
+   "kept": 2394,
+   "twins": 13,
+   "seen_by_cameras": 1576,
+   "share_of_view": 0.0204,
+   "area_m2": 0.6209,
+   "kept_area_m2": 0.601
+  },
+  "Object_5 carbon": {
+   "triangles": 352,
+   "kept": 291,
+   "twins": 291,
+   "seen_by_cameras": 126,
+   "share_of_view": 0.00041,
+   "area_m2": 0.5893,
+   "kept_area_m2": 0.5569
+  },
+  "Object_7 carbon": {
+   "triangles": 56,
+   "kept": 56,
+   "twins": 32,
+   "seen_by_cameras": 52,
+   "share_of_view": 0.00419,
+   "area_m2": 0.3275,
+   "kept_area_m2": 0.3275
+  },
+  "Object_9 carbon": {
+   "triangles": 11470,
+   "kept": 11303,
+   "twins": 2897,
+   "seen_by_cameras": 6825,
+   "share_of_view": 0.04763,
+   "area_m2": 16.5339,
+   "kept_area_m2": 16.4649
+  },
+  "Object_11 matte_black": {
+   "triangles": 4104,
+   "kept": 2659,
+   "twins": 0,
+   "seen_by_cameras": 654,
+   "share_of_view": 0.01648,
+   "area_m2": 4.7406,
+   "kept_area_m2": 4.5529
+  },
+  "Object_12 exhaust": {
+   "triangles": 1592,
+   "kept": 1397,
+   "twins": 0,
+   "seen_by_cameras": 595,
+   "share_of_view": 0.00099,
+   "area_m2": 0.4332,
+   "kept_area_m2": 0.391
+  },
+  "Object_22 trim_black": {
+   "triangles": 480,
+   "kept": 480,
+   "twins": 0,
+   "seen_by_cameras": 56,
+   "share_of_view": 2e-05,
+   "area_m2": 0.0023,
+   "kept_area_m2": 0.0023
+  },
+  "Object_24 light_front": {
+   "triangles": 992,
+   "kept": 992,
+   "twins": 0,
+   "seen_by_cameras": 163,
+   "share_of_view": 0.00014,
+   "area_m2": 0.0063,
+   "kept_area_m2": 0.0063
+  },
+  "Object_25 trim_black": {
+   "triangles": 2561,
+   "kept": 2533,
+   "twins": 0,
+   "seen_by_cameras": 1527,
+   "share_of_view": 0.0051,
+   "area_m2": 0.4447,
+   "kept_area_m2": 0.4442
+  },
+  "Object_26 dark_chrome": {
+   "triangles": 1470,
+   "kept": 1404,
+   "twins": 0,
+   "seen_by_cameras": 278,
+   "share_of_view": 0.00017,
+   "area_m2": 0.0421,
+   "kept_area_m2": 0.0394
+  },
+  "Object_27 trim_black": {
+   "triangles": 482,
+   "kept": 482,
+   "twins": 0,
+   "seen_by_cameras": 149,
+   "share_of_view": 0.00015,
+   "area_m2": 0.0065,
+   "kept_area_m2": 0.0065
+  },
+  "Object_28 lens": {
+   "triangles": 1917,
+   "kept": 1917,
+   "twins": 0,
+   "seen_by_cameras": 0,
+   "share_of_view": 0.0,
+   "area_m2": 0.0659,
+   "kept_area_m2": 0.0659
+  },
+  "Object_29 matte_black": {
+   "triangles": 640,
+   "kept": 635,
+   "twins": 0,
+   "seen_by_cameras": 58,
+   "share_of_view": 3e-05,
+   "area_m2": 0.0115,
+   "kept_area_m2": 0.0114
+  },
+  "Object_30 light_rear": {
+   "triangles": 1645,
+   "kept": 1645,
+   "twins": 0,
+   "seen_by_cameras": 527,
+   "share_of_view": 0.00092,
+   "area_m2": 0.0315,
+   "kept_area_m2": 0.0315
+  },
+  "Object_32 carbon": {
+   "triangles": 1854,
+   "kept": 1027,
+   "twins": 0,
+   "seen_by_cameras": 459,
+   "share_of_view": 0.00519,
+   "area_m2": 1.177,
+   "kept_area_m2": 0.7345
+  },
+  "Object_34 trim_black": {
+   "triangles": 504,
+   "kept": 397,
+   "twins": 0,
+   "seen_by_cameras": 209,
+   "share_of_view": 0.00437,
+   "area_m2": 0.584,
+   "kept_area_m2": 0.4464
+  },
+  "Object_36 dark_chrome": {
+   "triangles": 896,
+   "kept": 881,
+   "twins": 0,
+   "seen_by_cameras": 140,
+   "share_of_view": 7e-05,
+   "area_m2": 0.0459,
+   "kept_area_m2": 0.0421
+  },
+  "Object_73 dark_chrome": {
+   "triangles": 960,
+   "kept": 588,
+   "twins": 0,
+   "seen_by_cameras": 70,
+   "share_of_view": 6e-05,
+   "area_m2": 0.0401,
+   "kept_area_m2": 0.0383
+  },
+  "Object_74 trim_black": {
+   "triangles": 832,
+   "kept": 58,
+   "twins": 0,
+   "seen_by_cameras": 0,
+   "share_of_view": 0.0,
+   "area_m2": 0.001,
+   "kept_area_m2": 0.0001
+  },
+  "Object_83 dark_chrome": {
+   "triangles": 1116,
+   "kept": 0,
+   "twins": 0,
+   "seen_by_cameras": 0,
+   "share_of_view": 0.0,
+   "area_m2": 0.0028,
+   "kept_area_m2": 0.0
+  },
+  "Object_87 dark_chrome": {
+   "triangles": 1004,
+   "kept": 719,
+   "twins": 0,
+   "seen_by_cameras": 128,
+   "share_of_view": 8e-05,
+   "area_m2": 0.0217,
+   "kept_area_m2": 0.0187
+  },
+  "Object_88 trim_black": {
+   "triangles": 218,
+   "kept": 218,
+   "twins": 0,
+   "seen_by_cameras": 1,
+   "share_of_view": 0.0,
+   "area_m2": 0.0012,
+   "kept_area_m2": 0.0012
+  },
+  "Object_67 carbon": {
+   "triangles": 1806,
+   "kept": 1509,
+   "twins": 122,
+   "seen_by_cameras": 725,
+   "share_of_view": 0.00329,
+   "area_m2": 0.1098,
+   "kept_area_m2": 0.0762
+  },
+  "Object_70 carbon": {
+   "triangles": 1806,
+   "kept": 1490,
+   "twins": 84,
+   "seen_by_cameras": 743,
+   "share_of_view": 0.00355,
+   "area_m2": 0.1098,
+   "kept_area_m2": 0.0691
+  },
+  "Object_92 trim_black": {
+   "triangles": 2352,
+   "kept": 2352,
+   "twins": 0,
+   "seen_by_cameras": 2312,
+   "share_of_view": 0.08074,
+   "area_m2": 1.2527,
+   "kept_area_m2": 1.2527
+  },
+  "Object_94 trim_black": {
+   "triangles": 2150,
+   "kept": 2150,
+   "twins": 0,
+   "seen_by_cameras": 2118,
+   "share_of_view": 0.01713,
+   "area_m2": 0.2096,
+   "kept_area_m2": 0.2096
+  },
+  "Object_126 trim_black": {
+   "triangles": 2763,
+   "kept": 2745,
+   "twins": 0,
+   "seen_by_cameras": 1730,
+   "share_of_view": 0.00608,
+   "area_m2": 0.3464,
+   "kept_area_m2": 0.3454
+  },
+  "Object_129 trim_black": {
+   "triangles": 896,
+   "kept": 896,
+   "twins": 0,
+   "seen_by_cameras": 608,
+   "share_of_view": 0.0025,
+   "area_m2": 0.0858,
+   "kept_area_m2": 0.0858
+  },
+  "Object_130 trim_black": {
+   "triangles": 528,
+   "kept": 528,
+   "twins": 0,
+   "seen_by_cameras": 402,
+   "share_of_view": 0.001,
+   "area_m2": 0.0328,
+   "kept_area_m2": 0.0328
+  },
+  "Object_110 carbon": {
+   "triangles": 6406,
+   "kept": 5835,
+   "twins": 2369,
+   "seen_by_cameras": 2804,
+   "share_of_view": 0.02579,
+   "area_m2": 1.6807,
+   "kept_area_m2": 1.5749
+  },
+  "Object_111 accent_bronze": {
+   "triangles": 1888,
+   "kept": 1069,
+   "twins": 0,
+   "seen_by_cameras": 377,
+   "share_of_view": 0.00101,
+   "area_m2": 0.0498,
+   "kept_area_m2": 0.0321
+  },
+  "Object_112 mirror": {
+   "triangles": 884,
+   "kept": 884,
+   "twins": 0,
+   "seen_by_cameras": 381,
+   "share_of_view": 0.00076,
+   "area_m2": 0.0212,
+   "kept_area_m2": 0.0212
+  },
+  "Object_114 dark_chrome": {
+   "triangles": 268,
+   "kept": 268,
+   "twins": 0,
+   "seen_by_cameras": 56,
+   "share_of_view": 3e-05,
+   "area_m2": 0.0035,
+   "kept_area_m2": 0.0035
+  },
+  "grille panels": {
+   "triangles": 4215,
+   "kept": 4215,
+   "twins": 226,
+   "seen_by_cameras": 3333,
+   "share_of_view": 0.0293,
+   "area_m2": 1.7327,
+   "kept_area_m2": 1.7327
+  },
+  "Object_128 glass": {
+   "triangles": 4988,
+   "kept": 4988,
+   "twins": 0,
+   "seen_by_cameras": 0,
+   "share_of_view": 0.0,
+   "area_m2": 2.9475,
+   "kept_area_m2": 2.9475
+  },
+  "Object_125 glass": {
+   "triangles": 3936,
+   "kept": 3936,
+   "twins": 0,
+   "seen_by_cameras": 0,
+   "share_of_view": 0.0,
+   "area_m2": 0.7827,
+   "kept_area_m2": 0.7827
+  },
+  "Object_116 interior": {
+   "triangles": 7427,
+   "kept": 6762,
+   "twins": 0,
+   "seen_by_cameras": 3942,
+   "share_of_view": 0.07719,
+   "area_m2": 9.4267,
+   "kept_area_m2": 8.8679
+  },
+  "Object_117 leather": {
+   "triangles": 10166,
+   "kept": 9289,
+   "twins": 0,
+   "seen_by_cameras": 6623,
+   "share_of_view": 0.09995,
+   "area_m2": 2.893,
+   "kept_area_m2": 2.7137
+  },
+  "Object_113 leather": {
+   "triangles": 2232,
+   "kept": 2103,
+   "twins": 0,
+   "seen_by_cameras": 1348,
+   "share_of_view": 0.01286,
+   "area_m2": 0.7043,
+   "kept_area_m2": 0.6954
+  },
+  "Object_118 trim_black": {
+   "triangles": 1380,
+   "kept": 1285,
+   "twins": 0,
+   "seen_by_cameras": 359,
+   "share_of_view": 0.00672,
+   "area_m2": 0.0811,
+   "kept_area_m2": 0.0805
+  },
+  "Object_119 metal_satin": {
+   "triangles": 2003,
+   "kept": 1330,
+   "twins": 0,
+   "seen_by_cameras": 596,
+   "share_of_view": 0.00223,
+   "area_m2": 0.2047,
+   "kept_area_m2": 0.1449
+  },
+  "Object_120 accent_bronze": {
+   "triangles": 70,
+   "kept": 0,
+   "twins": 0,
+   "seen_by_cameras": 0,
+   "share_of_view": 0.0,
+   "area_m2": 0.0025,
+   "kept_area_m2": 0.0
+  },
+  "Object_121 interior": {
+   "triangles": 1703,
+   "kept": 473,
+   "twins": 0,
+   "seen_by_cameras": 174,
+   "share_of_view": 0.00068,
+   "area_m2": 0.3821,
+   "kept_area_m2": 0.2986
+  },
+  "Object_122 trim_black": {
+   "triangles": 2474,
+   "kept": 2056,
+   "twins": 0,
+   "seen_by_cameras": 407,
+   "share_of_view": 0.00485,
+   "area_m2": 0.0557,
+   "kept_area_m2": 0.0551
+  },
+  "Object_123 accent_bronze": {
+   "triangles": 816,
+   "kept": 814,
+   "twins": 0,
+   "seen_by_cameras": 436,
+   "share_of_view": 0.00106,
+   "area_m2": 0.0436,
+   "kept_area_m2": 0.0436
+  },
+  "Object_132 accent_bronze": {
+   "triangles": 168,
+   "kept": 168,
+   "twins": 0,
+   "seen_by_cameras": 14,
+   "share_of_view": 1e-05,
+   "area_m2": 0.0001,
+   "kept_area_m2": 0.0001
+  },
+  "Object_134 carbon": {
+   "triangles": 1922,
+   "kept": 1803,
+   "twins": 861,
+   "seen_by_cameras": 986,
+   "share_of_view": 0.00226,
+   "area_m2": 0.2573,
+   "kept_area_m2": 0.237
+  },
+  "steering Object_77 trim_black": {
+   "triangles": 816,
+   "kept": 712,
+   "twins": 0,
+   "seen_by_cameras": 307,
+   "share_of_view": 0.00055,
+   "area_m2": 0.0179,
+   "kept_area_m2": 0.0168
+  },
+  "steering Object_78 leather": {
+   "triangles": 1385,
+   "kept": 1385,
+   "twins": 0,
+   "seen_by_cameras": 963,
+   "share_of_view": 0.0037,
+   "area_m2": 0.0556,
+   "kept_area_m2": 0.0556
+  },
+  "steering Object_79 metal_satin": {
+   "triangles": 2754,
+   "kept": 2649,
+   "twins": 0,
+   "seen_by_cameras": 1255,
+   "share_of_view": 0.00279,
+   "area_m2": 0.1027,
+   "kept_area_m2": 0.1013
+  },
+  "steering Object_80 trim_black": {
+   "triangles": 1544,
+   "kept": 1186,
+   "twins": 0,
+   "seen_by_cameras": 404,
+   "share_of_view": 0.00204,
+   "area_m2": 0.031,
+   "kept_area_m2": 0.0224
+  }
+ },
+ "double_sided_materials": [
+  "accent_bronze",
+  "brake_disc",
+  "caliper",
+  "dark_chrome",
+  "exhaust",
+  "glass",
+  "interior",
+  "leather",
+  "matte_black",
+  "metal_satin",
+  "mirror",
+  "trim_black",
+  "wheel_gold"
+ ],
+ "orientation_pass": {
+  "wheel_FL": {
+   "triangles_in": 17002,
+   "parts": 42,
+   "flipped_triangles": 0,
+   "kept": 15885,
+   "twins_added": 0,
+   "triangles_out": 15885
+  },
+  "brake_FL": {
+   "triangles_in": 2843,
+   "parts": 16,
+   "flipped_triangles": 0,
+   "kept": 2629,
+   "twins_added": 0,
+   "triangles_out": 2629
+  },
+  "wheel_FR": {
+   "triangles_in": 17001,
+   "parts": 42,
+   "flipped_triangles": 321,
+   "kept": 15879,
+   "twins_added": 0,
+   "triangles_out": 15879
+  },
+  "brake_FR": {
+   "triangles_in": 2843,
+   "parts": 16,
+   "flipped_triangles": 2725,
+   "kept": 2617,
+   "twins_added": 0,
+   "triangles_out": 2617
+  },
+  "wheel_RL": {
+   "triangles_in": 17002,
+   "parts": 42,
+   "flipped_triangles": 321,
+   "kept": 15770,
+   "twins_added": 0,
+   "triangles_out": 15770
+  },
+  "brake_RL": {
+   "triangles_in": 2844,
+   "parts": 16,
+   "flipped_triangles": 0,
+   "kept": 2549,
+   "twins_added": 0,
+   "triangles_out": 2549
+  },
+  "wheel_RR": {
+   "triangles_in": 17001,
+   "parts": 42,
+   "flipped_triangles": 385,
+   "kept": 15778,
+   "twins_added": 0,
+   "triangles_out": 15778
+  },
+  "brake_RR": {
+   "triangles_in": 2843,
+   "parts": 16,
+   "flipped_triangles": 0,
+   "kept": 2586,
+   "twins_added": 0,
+   "triangles_out": 2586
+  },
+  "body": {
+   "triangles_in": 116842,
+   "parts": 159,
+   "flipped_triangles": 74896,
+   "kept": 107874,
+   "twins_added": 17684,
+   "triangles_out": 125558
+  },
+  "grille": {
+   "triangles_in": 4215,
+   "parts": 9,
+   "flipped_triangles": 0,
+   "kept": 4215,
+   "twins_added": 226,
+   "triangles_out": 4441
+  },
+  "canopy_glass": {
+   "triangles_in": 8924,
+   "parts": 7,
+   "flipped_triangles": 0,
+   "kept": 8924,
+   "twins_added": 0,
+   "triangles_out": 8924
+  },
+  "cockpit": {
+   "triangles_in": 30361,
+   "parts": 82,
+   "flipped_triangles": 29953,
+   "kept": 26083,
+   "twins_added": 861,
+   "triangles_out": 26944
+  },
+  "steering_wheel": {
+   "triangles_in": 6859,
+   "parts": 13,
+   "flipped_triangles": 0,
+   "kept": 6292,
+   "twins_added": 0,
+   "triangles_out": 6292
+  },
+  "instrument_display": {
+   "triangles_in": 48,
+   "parts": 1,
+   "flipped_triangles": 0,
+   "kept": 48,
+   "twins_added": 0,
+   "triangles_out": 48
+  }
+ },
+ "log": [
+  "source triangles 1257686",
+  "removed 5 part(s) from Object_119 (console emblem): [(219, [0.0906, -0.006, -0.0543], [0.2352, 0.0868, 0.0543]), (30, [0.0985, 0.0479, 0.0], [0.1419, 0.0754, 0.0393]), (29, [0.0985, 0.0479, -0.0392], [0.1418, 0.0754, -0.0]), (21, [0.1223, 0.0479, -0.0173], [0.1419, 0.0606, 0.0173]), (3363, [0.0906, -0.0031, -0.0543], [0.2357, 0.0878, 0.0543])]",
+  "src wheel FL centre [ 0.8319 -1.2082  0.3414] R 0.3346 bead r 0.2691 tyre half w 0.1319 rim R 0.279 rim half w 0.1354",
+  "src wheel FR centre [-0.8319 -1.2082  0.3414] R 0.3346 bead r 0.2691 tyre half w 0.1319 rim R 0.279 rim half w 0.1354",
+  "src wheel RL centre [0.8434 1.4694 0.3579] R 0.3504 bead r 0.2821 tyre half w 0.1599 rim R 0.2915 rim half w 0.1638",
+  "src wheel RR centre [-0.8434  1.4694  0.3579] R 0.3504 bead r 0.2821 tyre half w 0.1599 rim R 0.2915 rim half w 0.1638",
+  "scale S 1.027 lateral factor front/rear 1.01306 1.00155 src wheelbase 2.6777 src front/rear centre x 0.8319 0.8434 src arch lips front/rear 0.9685 1.0017 tyre faces front/rear 0.9997 1.0223",
+  "body pitch (deg) 0.3521 front centre -> [1.375  0.8655 0.38  ] rear centre -> [-1.375   0.8675  0.38  ]",
+  "wheel FL assembly scale 1.076 node offset vs designed position (m) [0.0, -0.0155, -0.02]",
+  "wheel FR assembly scale 1.076 node offset vs designed position (m) [-0.0, 0.0155, -0.02]",
+  "wheel RL assembly scale 1.0274 node offset vs designed position (m) [0.0, -0.0175, -0.02]",
+  "wheel RR assembly scale 1.0274 node offset vs designed position (m) [-0.0, 0.0175, -0.02]",
+  "removed 3 part(s) from FL_inlay (wheel-centre emblem): [(320, [0.9483, -1.2346, 0.3149], [0.9493, -1.1818, 0.3676]), (172, [0.9503, -1.2238, 0.3183], [0.9505, -1.1899, 0.3651]), (180, [0.9494, -1.2239, 0.318], [0.9504, -1.1898, 0.3652])]",
+  "removed 2 part(s) from FL_rim (wheel-nut logo + stencil disc): [(372, [0.949, -1.2334, 0.3162], [0.9496, -1.183, 0.3665]), (180, [0.9502, -1.2238, 0.3182], [0.9505, -1.1899, 0.3651])]",
+  "removed 3 part(s) from FL_cal (caliper letter counters): [(173, [0.9091, -1.0564, 0.3233], [0.9121, -1.045, 0.3302]), (141, [0.9092, -1.0505, 0.3397], [0.9114, -1.0444, 0.3449]), (391, [0.9092, -1.0569, 0.3538], [0.9122, -1.0457, 0.3652])]",
+  "caliper pad FL lettering box [ 0.9103 -1.0625  0.2965] [ 0.9129 -1.0415  0.3846] face x 0.9135",
+  "rim FL R 0.3003 flanges y -0.1452 0.1457 bbox y -0.1452 0.1461 src tyre half w (scaled) 0.142",
+  "built wheel FL {'node': [1.375, 0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.2989, 'rim_radius': 0.3003, 'rim_half_width': 0.1454, 'rim_centre_y_in_node': 0.0003, 'tyre_half_width': 0.1494, 'bounds_centre_y_in_node': 0.0003, 'designed_offset': [0.0, -0.0155, -0.02], 'triangles': 19845}",
+  "removed 3 part(s) from FR_inlay (wheel-centre emblem): [(320, [-0.9493, -1.2346, 0.3149], [-0.9483, -1.1818, 0.3676]), (172, [-0.9505, -1.2238, 0.3183], [-0.9503, -1.1899, 0.3651]), (180, [-0.9504, -1.2239, 0.318], [-0.9494, -1.1898, 0.3652])]",
+  "removed 2 part(s) from FR_rim (wheel-nut logo + stencil disc): [(372, [-0.9496, -1.2334, 0.3162], [-0.949, -1.183, 0.3665]), (180, [-0.9505, -1.2238, 0.3182], [-0.9502, -1.1899, 0.3651])]",
+  "removed 3 part(s) from FR_cal (caliper letter counters): [(173, [-0.9121, -1.0564, 0.3523], [-0.9091, -1.045, 0.3592]), (141, [-0.9114, -1.0505, 0.3376], [-0.9092, -1.0444, 0.3428]), (391, [-0.9122, -1.0569, 0.3173], [-0.9092, -1.0457, 0.3287])]",
+  "caliper pad FR lettering box [-0.9129 -1.0625  0.2979] [-0.9103 -1.0415  0.386 ] face x -0.9135",
+  "rim FR R 0.3003 flanges y -0.1457 0.1452 bbox y -0.1461 0.1452 src tyre half w (scaled) 0.142",
+  "built wheel FR {'node': [1.375, -0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.2989, 'rim_radius': 0.3003, 'rim_half_width': 0.1454, 'rim_centre_y_in_node': -0.0003, 'tyre_half_width': 0.1494, 'bounds_centre_y_in_node': -0.0003, 'designed_offset': [-0.0, 0.0155, -0.02], 'triangles': 19844}",
+  "removed 3 part(s) from RL_inlay (wheel-centre emblem): [(320, [0.9832, 1.4431, 0.3316], [0.9843, 1.4958, 0.3843]), (172, [0.9853, 1.4509, 0.3349], [0.9855, 1.485, 0.3818]), (180, [0.9844, 1.4508, 0.3347], [0.9853, 1.4852, 0.3819])]",
+  "removed 2 part(s) from RL_rim (wheel-nut logo + stencil disc): [(372, [0.9839, 1.4443, 0.3329], [0.9846, 1.4946, 0.3832]), (180, [0.9852, 1.4509, 0.3349], [0.9855, 1.4851, 0.3818])]",
+  "removed 3 part(s) from RL_cal (caliper letter counters): [(173, [0.9091, 1.3062, 0.3689], [0.9121, 1.3176, 0.3759]), (141, [0.9092, 1.3056, 0.3543], [0.9114, 1.3117, 0.3595]), (391, [0.9092, 1.3069, 0.334], [0.9122, 1.3181, 0.3454])]",
+  "caliper pad RL lettering box [0.9103 1.3027 0.3146] [0.9129 1.3238 0.4027] face x 0.9135",
+  "rim RL R 0.2995 flanges y -0.1655 0.1705 bbox y -0.1655 0.171 src tyre half w (scaled) 0.1643",
+  "built wheel RL {'node': [-1.375, 0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.344, 'rim_radius': 0.2995, 'rim_half_width': 0.168, 'rim_centre_y_in_node': 0.0025, 'tyre_half_width': 0.172, 'bounds_centre_y_in_node': 0.0025, 'designed_offset': [0.0, -0.0175, -0.02], 'triangles': 19846}",
+  "removed 3 part(s) from RR_inlay (wheel-centre emblem): [(320, [-0.9843, 1.4431, 0.3316], [-0.9832, 1.4958, 0.3843]), (172, [-0.9855, 1.4509, 0.3349], [-0.9853, 1.485, 0.3818]), (180, [-0.9853, 1.4508, 0.3347], [-0.9844, 1.4852, 0.3819])]",
+  "removed 2 part(s) from RR_rim (wheel-nut logo + stencil disc): [(372, [-0.9846, 1.4443, 0.3329], [-0.9839, 1.4946, 0.3832]), (180, [-0.9855, 1.4509, 0.3349], [-0.9852, 1.4851, 0.3818])]",
+  "removed 3 part(s) from RR_cal (caliper letter counters): [(173, [-0.9121, 1.3062, 0.3689], [-0.9091, 1.3176, 0.3759]), (141, [-0.9114, 1.3056, 0.3543], [-0.9092, 1.3117, 0.3595]), (391, [-0.9122, 1.3069, 0.334], [-0.9092, 1.3181, 0.3454])]",
+  "caliper pad RR lettering box [-0.9129  1.3027  0.3146] [-0.9103  1.3238  0.4027] face x -0.9135",
+  "rim RR R 0.2995 flanges y -0.1705 0.1655 bbox y -0.171 0.1655 src tyre half w (scaled) 0.1643",
+  "built wheel RR {'node': [-1.375, -0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.344, 'rim_radius': 0.2995, 'rim_half_width': 0.168, 'rim_centre_y_in_node': -0.0025, 'tyre_half_width': 0.172, 'bounds_centre_y_in_node': -0.0025, 'designed_offset': [-0.0, 0.0175, -0.02], 'triangles': 19844}",
+  "removed 3 part(s) from Object_9 (number plate + emblem shields): [(600, [-0.0219, -1.3576, 0.6183], [0.0221, -1.2979, 0.6555]), (600, [-0.022, 2.206, 0.6431], [0.022, 2.216, 0.7127]), (152, [-0.1509, 2.1523, 0.4825], [0.1509, 2.1647, 0.6336])]",
+  "capped a hole of Object_4 as tail_cap rim vertices 96 size [0.0481 0.0109 0.0766]",
+  "seat centre x 0.399 steering hub [ 0.386 -0.391  0.719] headrest front y 0.39 top z 1.01 eye (src) [0.386 0.19  0.895]",
+  "grille panels [{'lattice_triangles': 43379, 'panel_triangles': 1056, 'normal': [-0.223, -0.0, 0.975], 'centre': [-1.745, 0.0, 0.796]}, {'lattice_triangles': 49255, 'panel_triangles': 794, 'normal': [-0.859, 0.0, -0.512], 'centre': [-1.977, 0.0, 0.468]}, {'lattice_triangles': 10542, 'panel_triangles': 179, 'normal': [0.339, -0.91, 0.238], 'centre': [-0.502, -0.853, 0.606]}, {'lattice_triangles': 10669, 'panel_triangles': 180, 'normal': [0.339, 0.91, 0.238], 'centre': [-0.502, 0.853, 0.606]}, {'lattice_triangles': 18464, 'panel_triangles': 291, 'normal': [0.705, -0.612, -0.359], 'centre': [-0.481, -0.806, 0.254]}, {'lattice_triangles': 18565, 'panel_triangles': 290, 'normal': [0.705, 0.612, -0.359], 'centre': [-0.481, 0.806, 0.254]}, {'lattice_triangles': 47669, 'panel_triangles': 764, 'normal': [-0.115, 0.0, 0.993], 'centre': [1.628, 0.0, 0.633]}, {'lattice_triangles': 19450, 'panel_triangles': 329, 'normal': [0.804, -0.158, -0.573], 'centre': [2.09, -0.34, 0.245]}, {'lattice_triangles': 19451, 'panel_triangles': 332, 'normal': [0.805, 0.158, -0.572], 'centre': [2.091, 0.338, 0.246]}]",
+  "arch clearance [{'object': 'Object_4', 'material': 'src_paint', 'vertices_moved_over_1mm': 5760, 'edges_strained_over_0.5': 452, 'edges_strained_over_1': 0, 'edges_touched': 15582, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 33.4, 'median_move_mm': 5.1, 'over_10mm': 1232, 'over_20mm': 392}, {'object': 'Object_9', 'material': 'src_plastic_black', 'vertices_moved_over_1mm': 800, 'edges_strained_over_0.5': 96, 'edges_strained_over_1': 8, 'edges_touched': 3529, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 36.4, 'median_move_mm': 10.6, 'over_10mm': 417, 'over_20mm': 198}, {'object': 'Object_11', 'material': 'src_black_black', 'vertices_moved_over_1mm': 2, 'edges_strained_over_0.5': 0, 'edges_strained_over_1': 0, 'edges_touched': 5, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 8.9, 'median_move_mm': 8.9, 'over_10mm': 0, 'over_20mm': 0}, {'object': 'Object_24', 'material': 'src_emission_white', 'vertices_moved_over_1mm': 106, 'edges_strained_over_0.5': 0, 'edges_strained_over_1': 0, 'edges_touched': 408, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 3.7, 'median_move_mm': 2.5, 'over_10mm': 0, 'over_20mm': 0}, {'object': 'Object_25', 'material': 'src_plastic_black', 'vertices_moved_over_1mm': 143, 'edges_strained_over_0.5': 33, 'edges_strained_over_1': 0, 'edges_touched': 607, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 17.6, 'median_move_mm': 3.9, 'over_10mm': 40, 'over_20mm': 0}, {'object': 'Object_26', 'material': 'src_metal', 'vertices_moved_over_1mm': 13, 'edges_strained_over_0.5': 0, 'edges_strained_over_1': 0, 'edges_touched': 94, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 1.5, 'median_move_mm': 1.2, 'over_10mm': 0, 'over_20mm': 0}, {'object': 'Object_28', 'material': 'src_glass', 'vertices_moved_over_1mm': 50, 'edges_strained_over_0.5': 0, 'edges_strained_over_1': 0, 'edges_touched': 156, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 4.9, 'median_move_mm': 1.4, 'over_10mm': 0, 'over_20mm': 0}, {'object': 'Object_29', 'material': 'src_black_black', 'vertices_moved_over_1mm': 192, 'edges_strained_over_0.5': 0, 'edges_strained_over_1': 0, 'edges_touched': 481, 'direction_off_the_gradient': 0, 'capped': 0, 'still_closer_than_half_margin': 0, 'max_move_mm': 5.2, 'median_move_mm': 4.2, 'over_10mm': 0, 'over_20mm': 0}]",
+  "steering pad (local) min [-0.691 -0.681  0.187] max [0.681 0.691 0.461] verts 1928",
+  "steering wheel: source column axis (vehicle frame) [ 0.965 -0.005 -0.262] tilt vs the game axis (deg) 10.64 source turn angle (deg) 55.4 signs -1.0 1.0 local scale [0.099 0.099 0.099]",
+  "instrument face: object 80 centre (wheel frame) [ 0.1251 -0.      0.0697] radius 0.0436 removed vertices 44",
+  "triangles before the visibility pass 246628 {'wheel_FL': 17002, 'brake_FL': 2843, 'wheel_FR': 17001, 'brake_FR': 2843, 'wheel_RL': 17002, 'brake_RL': 2844, 'wheel_RR': 17001, 'brake_RR': 2843, 'body': 116842, 'grille': 4215, 'canopy_glass': 8924, 'cockpit': 30361, 'steering_wheel': 6859, 'instrument_display': 48}",
+  "rays that hit the car 5594994",
+  "centre tests 5378063 on 94906 triangles: seen 36461 kept only 7716",
+  "visibility check 0 {'rays': 1400000, 'rays_on_dropped_triangles': 32, 'dropped_triangles_hit': 31, 'rate': 2.29e-05}",
+  "visibility check 1 {'rays': 1399997, 'rays_on_dropped_triangles': 23, 'dropped_triangles_hit': 23, 'rate': 1.64e-05}",
+  "visibility cull {'triangles_before': 246628, 'seen': 195899, 'kept_first_pass': 226717, 'check_0': {'rays': 1400000, 'rays_on_dropped_triangles': 32, 'dropped_triangles_hit': 31, 'rate': 2.29e-05}, 'check_1': {'rays': 1399997, 'rays_on_dropped_triangles': 23, 'dropped_triangles_hit': 23, 'rate': 1.64e-05}, 'kept': 227129, 'kept_by_object': {'wheel_FL': [15885, 17002], 'brake_FL': [2629, 2843], 'wheel_FR': [15879, 17001], 'brake_FR': [2617, 2843], 'wheel_RL': [15770, 17002], 'brake_RL': [2549, 2844], 'wheel_RR': [15778, 17001], 'brake_RR': [2586, 2843], 'body': [107874, 116842], 'grille': [4215, 4215], 'canopy_glass': [8924, 8924], 'cockpit': [26083, 30361], 'steering_wheel': [6292, 6859], 'instrument_display': [48, 48]}}",
+  "rebuilt wheel_FL {'triangles_in': 17002, 'parts': 42, 'flipped_triangles': 0, 'kept': 15885, 'twins_added': 0, 'triangles_out': 15885}",
+  "rebuilt brake_FL {'triangles_in': 2843, 'parts': 16, 'flipped_triangles': 0, 'kept': 2629, 'twins_added': 0, 'triangles_out': 2629}",
+  "rebuilt wheel_FR {'triangles_in': 17001, 'parts': 42, 'flipped_triangles': 321, 'kept': 15879, 'twins_added': 0, 'triangles_out': 15879}",
+  "rebuilt brake_FR {'triangles_in': 2843, 'parts': 16, 'flipped_triangles': 2725, 'kept': 2617, 'twins_added': 0, 'triangles_out': 2617}",
+  "rebuilt wheel_RL {'triangles_in': 17002, 'parts': 42, 'flipped_triangles': 321, 'kept': 15770, 'twins_added': 0, 'triangles_out': 15770}",
+  "rebuilt brake_RL {'triangles_in': 2844, 'parts': 16, 'flipped_triangles': 0, 'kept': 2549, 'twins_added': 0, 'triangles_out': 2549}",
+  "rebuilt wheel_RR {'triangles_in': 17001, 'parts': 42, 'flipped_triangles': 385, 'kept': 15778, 'twins_added': 0, 'triangles_out': 15778}",
+  "rebuilt brake_RR {'triangles_in': 2843, 'parts': 16, 'flipped_triangles': 0, 'kept': 2586, 'twins_added': 0, 'triangles_out': 2586}",
+  "rebuilt body {'triangles_in': 116842, 'parts': 159, 'flipped_triangles': 74896, 'kept': 107874, 'twins_added': 17684, 'triangles_out': 125558}",
+  "rebuilt grille {'triangles_in': 4215, 'parts': 9, 'flipped_triangles': 0, 'kept': 4215, 'twins_added': 226, 'triangles_out': 4441}",
+  "rebuilt canopy_glass {'triangles_in': 8924, 'parts': 7, 'flipped_triangles': 0, 'kept': 8924, 'twins_added': 0, 'triangles_out': 8924}",
+  "rebuilt cockpit {'triangles_in': 30361, 'parts': 82, 'flipped_triangles': 29953, 'kept': 26083, 'twins_added': 861, 'triangles_out': 26944}",
+  "rebuilt steering_wheel {'triangles_in': 6859, 'parts': 13, 'flipped_triangles': 0, 'kept': 6292, 'twins_added': 0, 'triangles_out': 6292}",
+  "rebuilt instrument_display {'triangles_in': 48, 'parts': 1, 'flipped_triangles': 0, 'kept': 48, 'twins_added': 0, 'triangles_out': 48}",
+  "double-sided materials ['accent_bronze', 'brake_disc', 'caliper', 'dark_chrome', 'exhaust', 'glass', 'interior', 'leather', 'matte_black', 'metal_satin', 'mirror', 'trim_black', 'wheel_gold']",
+  "clearance of the fixed bodywork to the tyres {'rest': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 4.6}, 'bump_30mm': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 4.6}, 'bump_60mm': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 2.4}, 'full_lock': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 2.2}, 'bump_35mm_full_lock': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 2.2}, 'bump_48mm_lock_17deg': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 1.5}, 'bump_60mm_lock_8deg': {'vertices_inside': 0, 'deepest_mm': 0.0, 'closest_mm': 1.8}, 'beyond_the_design_bump_60mm_full_lock': {'vertices_inside': 432, 'deepest_mm': 12.4, 'closest_mm': -12.4}, 'beyond_the_design_bump_85mm': {'vertices_inside': 1367, 'deepest_mm': 15.3, 'closest_mm': -15.3}}"
+ ],
+ "bytes": 5838092
+}

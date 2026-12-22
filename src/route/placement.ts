@@ -1,0 +1,338 @@
+/**
+ * Where the trees, shrubs, plants and rocks of the lake route stand (pure maths, seeded): the
+ * route decides the places and hands them to the flora library as batches per chunk; how a
+ * species looks and is drawn is the library's business.
+ *
+ * Rules, in layers:
+ *   trees        by the cover map: birch and broadleaf in their woods, conifers in theirs, thinner
+ *                far from the road where only the mass of the wood shows
+ *   understorey  saplings and shrubs within sight of the road, thickest at the edge of a wood
+ *   verge        ferns, grasses, flowers and tall herbs thick along the kerb and at the foot of
+ *                rock faces, thinning away from the road
+ *   rocks        boulders on the bank at the water's edge, in the woods and on embankments
+ * Nothing stands on the road, on its shoulder, in the strips the roadside kit occupies, on a cut
+ * face, in the tunnel or under the viaduct, or in the water.
+ *
+ * Species are chosen by kind and tag from whatever the library holds, so the planting fills out
+ * as the library grows; a group with no species borrows from its nearest relative.
+ */
+import type { FloraBatch, FloraSpecies } from '../flora';
+import { FLORA_STRIDE } from '../flora';
+import type { CoverMap, CoverSample } from './cover';
+import type { LakeGround, Span } from './ground';
+import { hash01 } from './noise';
+import type { Rect } from './terrain-grid';
+
+/** A strip of ground the roadside kit stands on (dressing `OccupiedStrip`). */
+export interface KeepOut {
+  from: number;
+  to: number;
+  side: 1 | -1;
+  inner: number;
+  outer: number;
+}
+
+export interface PlacementInput {
+  ground: LakeGround;
+  cover: CoverMap;
+  species: readonly FloraSpecies[];
+  /** height of the drawn terrain at a point (trees stand on what is drawn) */
+  surface(x: number, z: number): number;
+  /** distance from the road's centre line at a point, metres (cheap; exact only near the road) */
+  roadGap(x: number, z: number): number;
+  keepOut: readonly KeepOut[];
+  tunnels: readonly Span[];
+  viaducts: readonly Span[];
+  seed: number;
+  /** multiplies every density (quality tiers) */
+  density: number;
+  /** trees are planted out to this distance from the road, metres */
+  treeReach: number;
+}
+
+export interface PlacementStats {
+  trees: number;
+  understorey: number;
+  plants: number;
+  rocks: number;
+  chunks: number;
+  /** groups that had no species of their own and what they borrowed */
+  borrowed: Record<string, string>;
+  bySpecies: Record<string, number>;
+}
+
+export interface PlacementResult {
+  chunks: Map<string, FloraBatch[]>;
+  stats: PlacementStats;
+}
+
+type Group = 'conifer' | 'coniferYoung' | 'broadleaf' | 'birch' | 'sapling' | 'shrub' | 'fern' | 'grass' | 'flower' | 'herb' | 'boulder' | 'stone';
+
+const has = (s: FloraSpecies, ...tags: string[]): boolean => tags.some((t) => s.tags.includes(t));
+
+/** Species for each group of the planting, with fallbacks when the library has none of a group. */
+export function speciesGroups(species: readonly FloraSpecies[]): { groups: Record<Group, FloraSpecies[]>; borrowed: Record<string, string> } {
+  const trees = species.filter((s) => s.kind === 'tree');
+  const g: Record<Group, FloraSpecies[]> = {
+    conifer: trees.filter((s) => has(s, 'conifer') && !has(s, 'young')),
+    coniferYoung: trees.filter((s) => has(s, 'conifer') && has(s, 'young')),
+    broadleaf: trees.filter((s) => has(s, 'broadleaf') && !has(s, 'birch')),
+    birch: trees.filter((s) => has(s, 'birch')),
+    sapling: species.filter((s) => s.kind === 'sapling'),
+    shrub: species.filter((s) => s.kind === 'shrub' && !has(s, 'ivy', 'hanging', 'cliff-face')),
+    fern: species.filter((s) => (s.kind === 'plant' || s.kind === 'grass') && has(s, 'fern')),
+    grass: species.filter((s) => s.kind === 'grass'),
+    flower: species.filter((s) => s.kind === 'plant' && has(s, 'flower')),
+    herb: species.filter((s) => s.kind === 'plant' && !has(s, 'flower', 'fern')),
+    boulder: species.filter((s) => s.kind === 'rock' && (has(s, 'boulder') || s.radius >= 0.9)),
+    stone: species.filter((s) => s.kind === 'rock' && !(has(s, 'boulder') || s.radius >= 0.9)),
+  };
+  const borrowed: Record<string, string> = {};
+  const borrow = (group: Group, ...from: Group[]): void => {
+    if (g[group].length > 0) return;
+    for (const f of from) {
+      if (g[f].length > 0) {
+        g[group] = g[f];
+        borrowed[group] = f;
+        return;
+      }
+    }
+  };
+  borrow('conifer', 'coniferYoung', 'broadleaf', 'birch');
+  borrow('coniferYoung', 'conifer');
+  borrow('broadleaf', 'birch', 'conifer');
+  borrow('birch', 'broadleaf');
+  borrow('sapling', 'coniferYoung');
+  borrow('fern', 'herb', 'grass', 'flower');
+  borrow('grass', 'herb', 'fern');
+  borrow('flower', 'herb', 'grass', 'fern');
+  borrow('herb', 'fern', 'grass', 'flower');
+  borrow('boulder', 'stone');
+  borrow('stone', 'boulder');
+  return { groups: g, borrowed };
+}
+
+class Emitter {
+  private readonly lists = new Map<string, Map<string, { t: number[]; n: number[]; tint: number[] }>>();
+  readonly counts: Record<string, number> = {};
+
+  add(chunk: string, species: string, x: number, y: number, z: number, yaw: number, scale: number, nx: number, ny: number, nz: number, tint: number): void {
+    let c = this.lists.get(chunk);
+    if (!c) this.lists.set(chunk, (c = new Map()));
+    let l = c.get(species);
+    if (!l) c.set(species, (l = { t: [], n: [], tint: [] }));
+    l.t.push(x, y, z, yaw, scale);
+    l.n.push(nx, ny, nz);
+    l.tint.push(tint);
+    this.counts[species] = (this.counts[species] ?? 0) + 1;
+  }
+
+  build(): Map<string, FloraBatch[]> {
+    const out = new Map<string, FloraBatch[]>();
+    for (const [chunk, bySpecies] of this.lists) {
+      const batches: FloraBatch[] = [];
+      for (const [species, l] of bySpecies) {
+        if (l.t.length % FLORA_STRIDE !== 0) throw new Error('placement: malformed batch');
+        batches.push({ species, transforms: Float32Array.from(l.t), normals: Float32Array.from(l.n), tints: Float32Array.from(l.tint) });
+      }
+      out.set(chunk, batches);
+    }
+    return out;
+  }
+}
+
+const TAU = Math.PI * 2;
+
+export function placeFlora(input: PlacementInput): PlacementResult {
+  const { ground, cover, surface, seed } = input;
+  const road = ground.road;
+  const hw = road.halfWidth;
+  const bench = ground.bench;
+  const L = road.length;
+  const level = ground.opts.level;
+  const { groups, borrowed } = speciesGroups(input.species);
+  const out = new Emitter();
+  const stats: PlacementStats = { trees: 0, understorey: 0, plants: 0, rocks: 0, chunks: 0, borrowed, bySpecies: out.counts };
+  const any = input.species.length > 0;
+  if (!any) return { chunks: new Map(), stats };
+
+  const pick = (group: Group, r: number): FloraSpecies | null => {
+    const list = groups[group];
+    return list.length > 0 ? list[Math.min(list.length - 1, Math.floor(r * list.length))]! : null;
+  };
+  const inSpan = (spans: readonly Span[], d: number, margin: number): boolean => {
+    for (const s of spans) for (const shift of road.closed ? [0, L, -L] : [0]) if (d + shift > s.from - margin && d + shift < s.to + margin) return true;
+    return false;
+  };
+  // the kit's strips, by 4 m of road and side, for a quick lookup
+  const BIN = 4;
+  const bins = Math.ceil(L / BIN);
+  const strips: [KeepOut[][], KeepOut[][]] = [Array.from({ length: bins }, () => []), Array.from({ length: bins }, () => [])];
+  for (const k of input.keepOut) {
+    const a = Math.floor(k.from / BIN), b = Math.floor(k.to / BIN);
+    for (let i = a; i <= b; i++) strips[k.side === 1 ? 1 : 0]![((i % bins) + bins) % bins]!.push(k);
+  }
+  const occupied = (d: number, lateral: number, margin: number): boolean => {
+    const a = Math.abs(lateral);
+    for (const k of strips[lateral >= 0 ? 1 : 0]![Math.min(bins - 1, Math.max(0, Math.floor(d / BIN)))]!) if (a > k.inner - margin && a < k.outer + margin) return true;
+    return false;
+  };
+  const sample = { height: 0, gap: 0, distance: 0, lateral: 0, natural: 0 };
+  const cov: CoverSample = { broadleaf: 0, conifer: 0, bare: 0, planted: 0 };
+  const normal = { x: 0, y: 1, z: 0 };
+  const rect: Rect = cover.rect;
+
+  /** Common checks for a spot; fills `sample`. Returns the slope (1 − normal.y) or -1 when nothing may stand there. */
+  const spot = (x: number, z: number, clearance: number, stripMargin: number, maxCut: number, maxFill: number, maxSlope: number): number => {
+    ground.sample(x, z, sample);
+    if (sample.height < level + 0.45) return -1;
+    if (sample.gap < Infinity) {
+      if (sample.gap < clearance) return -1;
+      if (inSpan(input.tunnels, sample.distance, 5) && sample.gap < 16) return -1;
+      if (inSpan(input.viaducts, sample.distance, 3) && sample.gap < hw + 7) return -1;
+      if (occupied(sample.distance, sample.lateral, stripMargin)) return -1;
+      if (sample.natural - sample.height > maxCut || sample.height - sample.natural > maxFill) return -1;
+    }
+    ground.normalAt(x, z, 1.2, normal);
+    const slope = 1 - normal.y;
+    return slope > maxSlope ? -1 : slope;
+  };
+
+  // ------------------------------------------------------------------ trees
+  const CELL = 7;
+  const CHUNK = 128;
+  const nx = Math.ceil((rect.maxX - rect.minX) / CELL), nz = Math.ceil((rect.maxZ - rect.minZ) / CELL);
+  for (let k = 0; k < nz; k++) {
+    for (let i = 0; i < nx; i++) {
+      const x = rect.minX + (i + hash01(i, k, 1, seed)) * CELL, z = rect.minZ + (k + hash01(i, k, 2, seed)) * CELL;
+      cover.sample(x, z, cov);
+      const wood = cov.broadleaf + cov.conifer;
+      if (wood < 0.04) continue;
+      const roll = hash01(i, k, 3, seed);
+      if (roll > wood * input.density * cov.planted) continue;
+      const gap = input.roadGap(x, z);
+      if (gap > input.treeReach) continue;
+      // far from the road only the mass of the wood shows: fewer trees carry it
+      const thin = gap < 70 ? 1 : gap > 220 ? 0.62 : 1 - ((gap - 70) / 150) * 0.38;
+      if (hash01(i, k, 4, seed) > thin) continue;
+      const slope = spot(x, z, hw + 2.9, 0.6, 1.0, 2.2, 0.68);
+      if (slope < 0) continue;
+      const conifer = hash01(i, k, 5, seed) < cov.conifer / wood;
+      let group: Group;
+      if (conifer) group = hash01(i, k, 6, seed) < 0.22 ? 'coniferYoung' : 'conifer';
+      else group = hash01(i, k, 6, seed) < 0.55 ? 'birch' : 'broadleaf';
+      const sp = pick(group, hash01(i, k, 7, seed));
+      if (!sp) continue;
+      const r = hash01(i, k, 8, seed);
+      const scale = 0.82 + 0.46 * r * r + (gap > 60 ? 0.08 : 0);
+      const y = surface(x, z) - 0.12 - slope * sp.radius * 0.5;
+      out.add(`t_${Math.floor((x - rect.minX) / CHUNK)}_${Math.floor((z - rect.minZ) / CHUNK)}`, sp.id, x, y, z, hash01(i, k, 9, seed) * TAU, scale, 0, 1, 0, hash01(i, k, 10, seed));
+      stats.trees++;
+    }
+  }
+
+  // ------------------------------------------------------------------ understorey: saplings and shrubs in sight of the road
+  const frame = { px: 0, py: 0, pz: 0, tx: 1, ty: 0, tz: 0, rx: 0, rz: 1, ux: 0, uy: 1, uz: 0, curvature: 0, distance: 0 };
+  const UNDER_STEP = 3.4;
+  const underRows = Math.round(L / UNDER_STEP);
+  for (let r = 0; r < underRows; r++) {
+    const d = (r + hash01(r, 0, 20, seed) * 0.8) * (L / underRows);
+    road.frameAt(d, frame);
+    for (const side of [-1, 1] as const) {
+      for (let j = 0; j < 7; j++) {
+        // offsets from the paved edge: 2.4 m to about 26 m, more of them near the road
+        const u = (j + hash01(r, j, 21 + side, seed)) / 7;
+        const off = 2.4 + 24 * u * u;
+        const lat = side * (hw + off);
+        // not past the centre of a bend
+        if (frame.curvature * side < 0 && Math.abs(frame.curvature) * (hw + off) > 0.8) continue;
+        const x = frame.px + frame.rx * lat, z = frame.pz + frame.rz * lat;
+        cover.sample(x, z, cov);
+        const wood = cov.broadleaf + cov.conifer;
+        // thickest at the edge of a wood, present under it, sparse in the open
+        const edge = 1 - Math.abs(wood - 0.4) * 2;
+        const chance = (0.1 + 0.3 * Math.max(0, edge) + 0.18 * wood) * input.density;
+        if (hash01(r, j, 23 + side, seed) > chance) continue;
+        const slope = spot(x, z, hw + 2.2, 0.5, 1.2, 3.5, 0.72);
+        if (slope < 0) continue;
+        const wantSapling = wood > 0.3 && hash01(r, j, 25 + side, seed) < 0.42;
+        const sp = pick(wantSapling ? 'sapling' : 'shrub', hash01(r, j, 27 + side, seed)) ?? pick('sapling', hash01(r, j, 27 + side, seed));
+        if (!sp) continue;
+        const scale = (sp.kind === 'tree' ? 0.34 : 0.75) + 0.5 * hash01(r, j, 29 + side, seed);
+        out.add(`u_${Math.floor(d / 64)}`, sp.id, x, surface(x, z) - 0.06 - slope * sp.radius * 0.4 * scale, z, hash01(r, j, 31 + side, seed) * TAU, scale, normal.x * 0.4, 1, normal.z * 0.4, hash01(r, j, 33 + side, seed));
+        stats.understorey++;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ verge: ferns, grasses, flowers, herbs
+  const VERGE_STEP = 1.1;
+  const vergeRows = Math.round(L / VERGE_STEP);
+  for (let r = 0; r < vergeRows; r++) {
+    const d = (r + hash01(r, 0, 40, seed) * 0.9) * (L / vergeRows);
+    if (inSpan(input.tunnels, d, 1) || inSpan(input.viaducts, d, -2)) continue;
+    road.frameAt(d, frame);
+    for (const side of [-1, 1] as const) {
+      for (let j = 0; j < 6; j++) {
+        const u = hash01(r, j, 41 + side, seed);
+        // from just beyond the shoulder to twelve metres out, crowded toward the road
+        const off = ground.opts.shoulderWidth + 0.25 + 11.5 * u * u;
+        if (hash01(r, j, 43 + side, seed) > (j < 2 ? 0.95 : 0.8 - 0.08 * j) * input.density) continue;
+        if (frame.curvature * side < 0 && Math.abs(frame.curvature) * (hw + off) > 0.8) continue;
+        const lat = side * (hw + off);
+        const x = frame.px + frame.rx * lat, z = frame.pz + frame.rz * lat;
+        // (the planted strip is the bench's far edge outward: the kit's gutter and kerb stay clear)
+        const slope = spot(x, z, bench + 0.2, 0.15, 3.5, 6, 0.8);
+        if (slope < 0) continue;
+        cover.sample(x, z, cov);
+        const wood = cov.broadleaf + cov.conifer;
+        const cutFoot = sample.natural - sample.height > 0.4;
+        const k = hash01(r, j, 45 + side, seed);
+        let group: Group;
+        if (cutFoot) group = k < 0.6 ? 'fern' : k < 0.82 ? 'grass' : 'herb';
+        else if (wood > 0.4) group = k < 0.45 ? 'fern' : k < 0.7 ? 'grass' : k < 0.85 ? 'herb' : 'flower';
+        else group = k < 0.48 ? 'grass' : k < 0.84 ? 'flower' : 'herb';
+        const sp = pick(group, hash01(r, j, 47 + side, seed));
+        if (!sp) continue;
+        const scale = 0.8 + 0.55 * hash01(r, j, 49 + side, seed);
+        out.add(`v_${Math.floor(d / 48)}`, sp.id, x, surface(x, z) - 0.03, z, hash01(r, j, 51 + side, seed) * TAU, scale, normal.x, normal.y, normal.z, hash01(r, j, 53 + side, seed));
+        stats.plants++;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ rocks: the bank, the woods, the embankments
+  const ROCK_STEP = 5;
+  const rockRows = Math.round(L / ROCK_STEP);
+  const polar = { rho: 0, theta: 0, s: 0, metric: 1 };
+  for (let r = 0; r < rockRows; r++) {
+    const d = (r + hash01(r, 0, 60, seed)) * (L / rockRows);
+    road.frameAt(d, frame);
+    for (const side of [-1, 1] as const) {
+      for (let j = 0; j < 3; j++) {
+        const off = 3.2 + 34 * hash01(r, j, 61 + side, seed);
+        if (frame.curvature * side < 0 && Math.abs(frame.curvature) * (hw + off) > 0.8) continue;
+        const lat = side * (hw + off);
+        const x = frame.px + frame.rx * lat, z = frame.pz + frame.rz * lat;
+        ground.land.polar(x, z, polar);
+        const onBank = polar.s > 0.3 && polar.s < 7;
+        cover.sample(x, z, cov);
+        const chance = (onBank ? 0.55 : 0.05 + 0.1 * (cov.broadleaf + cov.conifer)) * input.density;
+        if (hash01(r, j, 63 + side, seed) > chance) continue;
+        const slope = spot(x, z, bench + 1.6, 0.9, 1.5, 8, 0.85);
+        if (slope < 0) continue;
+        const big = hash01(r, j, 65 + side, seed) < (onBank ? 0.55 : 0.4);
+        const sp = pick(big ? 'boulder' : 'stone', hash01(r, j, 67 + side, seed));
+        if (!sp) continue;
+        const scale = (big ? 0.7 : 0.8) + 0.8 * hash01(r, j, 69 + side, seed) ** 2;
+        // rocks sit into the ground by a third of their height
+        out.add(`r_${Math.floor(d / 96)}`, sp.id, x, surface(x, z) - sp.height * scale * 0.3, z, hash01(r, j, 71 + side, seed) * TAU, scale, 0, 1, 0, hash01(r, j, 73 + side, seed));
+        stats.rocks++;
+      }
+    }
+  }
+
+  const chunks = out.build();
+  stats.chunks = chunks.size;
+  return { chunks, stats };
+}

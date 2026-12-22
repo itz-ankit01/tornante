@@ -1,0 +1,1 @@
+/Users/lonewolf/Desktop/strada/tools/state/gstack-home/.gstack/render/installs/claude-1063455980/plan-ceo-review/sections/preamble.md

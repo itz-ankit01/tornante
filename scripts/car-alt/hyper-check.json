@@ -1,0 +1,319 @@
+{
+ "glb": "public/assets/car/hyper/strada-hyper.glb",
+ "bytes": 5838092,
+ "asset": {
+  "copyright": "Based on \"Selva Hypercar concept by Max Hordin 2019\" by Max Hordin (https://sketchfab.com/maxhordin), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Modified: see LICENSE.md next to this file.",
+  "generator": "Khronos glTF Blender I/O v5.3.43",
+  "version": "2.0"
+ },
+ "extensions_used": [
+  "KHR_materials_clearcoat",
+  "KHR_materials_emissive_strength"
+ ],
+ "extensions_required": [],
+ "images": 0,
+ "primitives": 51,
+ "materials": {
+  "grille": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  },
+  "paint": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  },
+  "carbon": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  },
+  "matte_black": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "exhaust": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "trim_black": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "light_front": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  },
+  "dark_chrome": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "lens": {
+   "double_sided": false,
+   "alpha": "BLEND"
+  },
+  "light_rear": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  },
+  "accent_bronze": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "mirror": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "caliper": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "metal_satin": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "glass": {
+   "double_sided": true,
+   "alpha": "BLEND"
+  },
+  "screen": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  },
+  "leather": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "interior": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "wheel_gold": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "brake_disc": {
+   "double_sided": true,
+   "alpha": "OPAQUE"
+  },
+  "tyre": {
+   "double_sided": false,
+   "alpha": "OPAQUE"
+  }
+ },
+ "triangles": 245900,
+ "vertices": 183835,
+ "triangles_by_material": {
+  "paint": 66414,
+  "carbon": 29970,
+  "wheel_gold": 25161,
+  "tyre": 24576,
+  "trim_black": 21583,
+  "leather": 13137,
+  "metal_satin": 11215,
+  "glass": 8924,
+  "caliper": 8597,
+  "matte_black": 7235,
+  "interior": 7235,
+  "brake_disc": 4618,
+  "grille": 4441,
+  "dark_chrome": 3860,
+  "accent_bronze": 2051,
+  "lens": 1917,
+  "light_rear": 1645,
+  "exhaust": 1397,
+  "light_front": 992,
+  "mirror": 884,
+  "screen": 48
+ },
+ "primitives_by_node": {
+  "grille": [
+   "grille"
+  ],
+  "body": [
+   "paint",
+   "carbon",
+   "matte_black",
+   "exhaust",
+   "trim_black",
+   "light_front",
+   "dark_chrome",
+   "lens",
+   "light_rear",
+   "accent_bronze",
+   "mirror"
+  ],
+  "brake_FL": [
+   "caliper",
+   "metal_satin"
+  ],
+  "brake_FR": [
+   "caliper",
+   "metal_satin"
+  ],
+  "brake_RL": [
+   "caliper",
+   "metal_satin"
+  ],
+  "brake_RR": [
+   "caliper",
+   "metal_satin"
+  ],
+  "canopy_glass": [
+   "glass"
+  ],
+  "instrument_display": [
+   "screen"
+  ],
+  "steering_wheel": [
+   "trim_black",
+   "leather",
+   "metal_satin"
+  ],
+  "cockpit": [
+   "interior",
+   "leather",
+   "trim_black",
+   "metal_satin",
+   "accent_bronze",
+   "carbon"
+  ],
+  "wheel_FL": [
+   "wheel_gold",
+   "trim_black",
+   "metal_satin",
+   "brake_disc",
+   "tyre"
+  ],
+  "wheel_FR": [
+   "wheel_gold",
+   "trim_black",
+   "metal_satin",
+   "brake_disc",
+   "tyre"
+  ],
+  "wheel_RL": [
+   "wheel_gold",
+   "trim_black",
+   "metal_satin",
+   "brake_disc",
+   "tyre"
+  ],
+  "wheel_RR": [
+   "wheel_gold",
+   "trim_black",
+   "metal_satin",
+   "brake_disc",
+   "tyre"
+  ]
+ },
+ "texcoords_on": [
+  "grille/grille",
+  "instrument_display/screen"
+ ],
+ "index_component_types": [
+  5123
+ ],
+ "contract": {
+  "wheel_FL": {
+   "radius": 0.36,
+   "width": 0.2989,
+   "lateral_centre_offset": 0.0003,
+   "outer_face_from_centreline": 0.9997
+  },
+  "wheel_FR": {
+   "radius": 0.36,
+   "width": 0.2989,
+   "lateral_centre_offset": -0.0003,
+   "outer_face_from_centreline": 0.9997
+  },
+  "wheel_RL": {
+   "radius": 0.36,
+   "width": 0.344,
+   "lateral_centre_offset": 0.0025,
+   "outer_face_from_centreline": 1.0245
+  },
+  "wheel_RR": {
+   "radius": 0.36,
+   "width": 0.344,
+   "lateral_centre_offset": -0.0025,
+   "outer_face_from_centreline": 1.0245
+  },
+  "cockpit_camera_gltf": [
+   -0.064,
+   0.9396,
+   -0.3997
+  ],
+  "steering_wheel_gltf": [
+   0.5332,
+   0.7629,
+   -0.4006
+  ],
+  "length": 4.4358,
+  "width_with_mirrors": 2.072,
+  "height": 1.2501,
+  "lowest_point": 0.0,
+  "ground_clearance": 0.0909,
+  "front_overhang": 0.9195,
+  "rear_overhang": 0.7662,
+  "symmetry_offset": 0.0,
+  "body_width": 2.072
+ },
+ "arch_clearance": {
+  "rest": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 4.6
+  },
+  "bump 30 mm": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 4.6
+  },
+  "bump 60 mm": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 2.5
+  },
+  "full lock": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 2.1
+  },
+  "bump 35 mm, full lock": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 2.1
+  },
+  "bump 48 mm, lock 17 deg": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 1.5
+  },
+  "bump 60 mm, lock 8.6 deg": {
+   "vertices_inside_tyre": 0,
+   "closest_mm": 1.8
+  },
+  "beyond the design: bump 60 mm, full lock": {
+   "vertices_inside_tyre": 467,
+   "closest_mm": -12.5
+  },
+  "beyond the design: bump 85 mm": {
+   "vertices_inside_tyre": 1467,
+   "closest_mm": -15.3
+  }
+ },
+ "winding": {
+  "outside": {
+   "rays_hit": 959999,
+   "first_hit_is_an_undrawn_back_face": 170,
+   "share": 0.000177,
+   "by_material": {
+    "carbon": 103,
+    "paint": 65,
+    "grille": 2
+   }
+  },
+  "driver seat": {
+   "rays_hit": 160000,
+   "first_hit_is_an_undrawn_back_face": 4,
+   "share": 2.5e-05,
+   "by_material": {
+    "carbon": 4
+   }
+  }
+ },
+ "problems": []
+}

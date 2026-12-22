@@ -1,0 +1,19 @@
+{
+  "the_sky_is_on_fire": {
+    "name": "The Sky Is On Fire",
+    "dome": "the_sky_is_on_fire/dome",
+    "hdr": "the_sky_is_on_fire",
+    "vMin": 0.466796875,
+    "range": 8,
+    "sunAzimuthDeg": 24.64,
+    "sunElevationDeg": 3.71,
+    "hasSunDisc": false,
+    "suggestedSun": {
+      "azimuthDeg": 24.6,
+      "elevationDeg": 5,
+      "illuminance": 5500,
+      "color": "#ffb46f",
+      "fogColor": "#ffc5bb"
+    }
+  }
+}

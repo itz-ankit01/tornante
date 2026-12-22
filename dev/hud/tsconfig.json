@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["./*.ts", "../../src/hud/**/*.ts", "../../src/app/types.ts", "../../src/config/brand.ts"],
+  "exclude": ["./vite.config.ts"]
+}

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HUD</title>
+    <link rel="icon" href="data:," />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #0a0b0a;
+      }
+      #backdrop {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        /* a touch of lens softness, as a rendered frame has after anti-aliasing and bloom */
+        filter: blur(0.7px) contrast(1.05) saturate(1.06);
+      }
+      /* a still frame of the real game behind the HUD (the default; see ?bg= in main.ts) */
+      #frame {
+        position: fixed;
+        inset: 0;
+        display: none;
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+      body[data-bg='frame'] #frame {
+        display: block;
+      }
+      body[data-bg='frame'] #backdrop,
+      body[data-bg='frame'] #grain {
+        display: none;
+      }
+      /* the still drifts a little, so the glass has something moving behind it */
+      body[data-bg='frame'][data-drift='on'] #frame {
+        animation: frame-drift 26s ease-in-out infinite alternate;
+        transform-origin: 50% 58%;
+      }
+      @keyframes frame-drift {
+        from {
+          transform: scale(1.012) translate3d(0.3%, 0, 0);
+        }
+        to {
+          transform: scale(1.05) translate3d(-0.4%, -0.5%, 0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        body[data-bg='frame'] #frame {
+          animation: none !important;
+        }
+      }
+      /* film grain over the stand-in scene (the HUD sits above it) */
+      #grain {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        mix-blend-mode: overlay;
+        opacity: 0.2;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Stand-ins for the game's 3D canvas: a frame of the real game, or (?bg=sim) a generated moving scene.
+         See main.ts for the query parameters and dev keys. -->
+    <img id="frame" alt="" draggable="false" />
+    <canvas id="backdrop"></canvas>
+    <div id="grain"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

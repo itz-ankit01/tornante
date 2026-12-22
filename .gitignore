@@ -1,0 +1,45 @@
+# --- Toolchain and runtime state (large, machine-specific; rebuild with the steps in CLAUDE.md) ---
+# Everything under tools/ is ignored except the small wrapper scripts in tools/bin/.
+/tools/*
+!/tools/bin/
+
+# --- Vendored gstack checkout (its own git repo; update with /gstack-upgrade) ---
+/.claude/skills/gstack/
+
+# --- Personal Claude Code settings (MCP approvals) ---
+/.claude/settings.local.json
+
+# --- Reference photos: third-party images, keep them local and never publish them ---
+/reference images/
+
+# --- Web game build output ---
+node_modules/
+dist/
+.vite/
+*.log
+
+# --- Test and script by-products ---
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
+*.blend1
+
+# --- OS ---
+.DS_Store
+
+# --- REA (docs/rea.md): RE samples and outputs, gstack plans, machine-specific MCP config ---
+/work/
+/.gstack/
+/.mcp.json
+
+# --- Captures and downloads made while building (large; kept on the build machine only) ---
+/docs/screens/
+/docs/look/
+/docs/car/*.png
+/docs/car/*.json
+/docs/*.wav
+*.mp4
+/scripts/car3/hdri/
+/dev/*/assets/*.hdr
+/dev/audio/analysis/

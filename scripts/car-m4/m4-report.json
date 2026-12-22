@@ -1,0 +1,3291 @@
+{
+ "source": {
+  "title": "M4_G82_TND (Assetto Corsa car folder as_bmw_m4_g82_manual, model bmw_m4_g82.kn5)",
+  "author": "Aaron_Kingston",
+  "page": "https://archive.org/details/as_bmw_m4_g82_manual_20260504",
+  "licence_tag": "none stated",
+  "triangles": 273869
+ },
+ "frame": "glTF: +X forward, +Y up, +Z right, metres, origin on the ground under mid-wheelbase",
+ "scale": 1.01469,
+ "body_lift": 0.00168,
+ "dimensions": {
+  "length": 4.778,
+  "width_body": 1.8786,
+  "width_with_mirrors": 2.0785,
+  "height": 1.4068,
+  "wheelbase": 2.857,
+  "track_front": 1.5934,
+  "track_rear": 1.5697,
+  "front_overhang": 0.8425,
+  "rear_overhang": 1.0786,
+  "ground_clearance": 0.1208,
+  "lowest_point": 0.0,
+  "lateral_centre": -0.0002
+ },
+ "against_the_real_car": {
+  "length": {
+   "model": 4.778,
+   "real": 4.794,
+   "difference_mm": -16.0,
+   "percent": -0.33
+  },
+  "width": {
+   "model": 1.8786,
+   "real": 1.887,
+   "difference_mm": -8.4,
+   "percent": -0.45
+  },
+  "height": {
+   "model": 1.4068,
+   "real": 1.393,
+   "difference_mm": 13.8,
+   "percent": 0.99
+  },
+  "wheelbase": {
+   "model": 2.857,
+   "real": 2.857,
+   "difference_mm": 0.0,
+   "percent": 0.0
+  },
+  "track_front": {
+   "model": 1.5934,
+   "real": 1.617,
+   "difference_mm": -23.6,
+   "percent": -1.46
+  },
+  "track_rear": {
+   "model": 1.5697,
+   "real": 1.605,
+   "difference_mm": -35.3,
+   "percent": -2.2
+  }
+ },
+ "wheels": {
+  "FL": {
+   "centre": [
+    1.4285,
+    0.7967,
+    0.3376
+   ],
+   "tyre": "275/35 R19",
+   "tyre_radius": 0.33755,
+   "tyre_section_width": 0.277,
+   "tyre_radius_in_source": 0.3517,
+   "rim_flange_radius": 0.2586,
+   "rim_flange_radius_in_source": 0.2791,
+   "rim_width": 0.2663,
+   "rim_width_in_source": 0.3028,
+   "radial_scale": 0.9265,
+   "axial_scale": 0.8795,
+   "brake_disc_diameter": 0.4,
+   "brake_disc_diameter_in_source": 0.4309,
+   "brake_scale": 0.9284,
+   "disc_centre_above_hub_in_source": 0.012,
+   "hub_in_source": [
+    1.4285,
+    0.7157,
+    0.3372
+   ],
+   "moved_outboard": 0.017,
+   "arch_lip_half_width": 0.9392,
+   "arch_lip_radius": 0.3666,
+   "gap_tyre_to_arch_lip": 0.0293
+  },
+  "FR": {
+   "centre": [
+    1.4285,
+    -0.7967,
+    0.3376
+   ],
+   "tyre": "275/35 R19",
+   "tyre_radius": 0.33755,
+   "tyre_section_width": 0.277,
+   "tyre_radius_in_source": 0.3517,
+   "rim_flange_radius": 0.2586,
+   "rim_flange_radius_in_source": 0.2791,
+   "rim_width": 0.2663,
+   "rim_width_in_source": 0.3028,
+   "radial_scale": 0.9265,
+   "axial_scale": 0.8795,
+   "brake_disc_diameter": 0.4,
+   "brake_disc_diameter_in_source": 0.4309,
+   "brake_scale": 0.9284,
+   "disc_centre_above_hub_in_source": 0.012,
+   "hub_in_source": [
+    1.4285,
+    -0.7157,
+    0.3372
+   ],
+   "moved_outboard": 0.017,
+   "arch_lip_half_width": 0.9393,
+   "arch_lip_radius": 0.3666,
+   "gap_tyre_to_arch_lip": 0.0293
+  },
+  "RL": {
+   "centre": [
+    -1.4285,
+    0.7848,
+    0.3395
+   ],
+   "tyre": "285/30 R20",
+   "tyre_radius": 0.3395,
+   "tyre_section_width": 0.293,
+   "tyre_radius_in_source": 0.3549,
+   "rim_flange_radius": 0.2713,
+   "rim_flange_radius_in_source": 0.2915,
+   "rim_width": 0.2917,
+   "rim_width_in_source": 0.3162,
+   "radial_scale": 0.9308,
+   "axial_scale": 0.9226,
+   "brake_disc_diameter": 0.38,
+   "brake_disc_diameter_in_source": 0.4233,
+   "brake_scale": 0.8977,
+   "disc_centre_above_hub_in_source": 0.011,
+   "hub_in_source": [
+    -1.4285,
+    0.7086,
+    0.3398
+   ],
+   "moved_outboard": 0.0135,
+   "arch_lip_half_width": 0.9377,
+   "arch_lip_radius": 0.3755,
+   "gap_tyre_to_arch_lip": 0.0357
+  },
+  "RR": {
+   "centre": [
+    -1.4285,
+    -0.7848,
+    0.3395
+   ],
+   "tyre": "285/30 R20",
+   "tyre_radius": 0.3395,
+   "tyre_section_width": 0.293,
+   "tyre_radius_in_source": 0.3549,
+   "rim_flange_radius": 0.2713,
+   "rim_flange_radius_in_source": 0.2915,
+   "rim_width": 0.2917,
+   "rim_width_in_source": 0.3162,
+   "radial_scale": 0.9308,
+   "axial_scale": 0.9226,
+   "brake_disc_diameter": 0.38,
+   "brake_disc_diameter_in_source": 0.4233,
+   "brake_scale": 0.8977,
+   "disc_centre_above_hub_in_source": 0.011,
+   "hub_in_source": [
+    -1.4285,
+    -0.7086,
+    0.3398
+   ],
+   "moved_outboard": 0.0135,
+   "arch_lip_half_width": 0.9378,
+   "arch_lip_radius": 0.3755,
+   "gap_tyre_to_arch_lip": 0.0357
+  }
+ },
+ "arch_relief": {
+  "FL": {
+   "vertices_moved": 72,
+   "furthest_mm": 11.8,
+   "not_moved_beyond_limit": 0
+  },
+  "FR": {
+   "vertices_moved": 62,
+   "furthest_mm": 11.4,
+   "not_moved_beyond_limit": 0
+  },
+  "RL": {
+   "vertices_moved": 26,
+   "furthest_mm": 1.9,
+   "not_moved_beyond_limit": 0
+  },
+  "RR": {
+   "vertices_moved": 26,
+   "furthest_mm": 1.6,
+   "not_moved_beyond_limit": 0
+  }
+ },
+ "wheel_clearance": {
+  "ride height": {
+   "FL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "FR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   }
+  },
+  "bump 30 mm": {
+   "FL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "FR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   }
+  },
+  "bump 60 mm": {
+   "FL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "FR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   }
+  },
+  "full bump 85 mm": {
+   "FL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "FR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "RR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   }
+  },
+  "full lock 33 deg": {
+   "FL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "FR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   }
+  },
+  "full lock 33 deg, bump 40 mm": {
+   "FL": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   },
+   "FR": {
+    "outer_body_vertices_inside": 0,
+    "outer_body_deepest_mm": 0.0,
+    "liner_vertices_inside": 0,
+    "liner_deepest_mm": 0.0
+   }
+  },
+  "full lock 33 deg, full bump": {
+   "FL": {
+    "outer_body_vertices_inside": 40,
+    "outer_body_deepest_mm": 28.6,
+    "liner_vertices_inside": 14,
+    "liner_deepest_mm": 28.9
+   },
+   "FR": {
+    "outer_body_vertices_inside": 30,
+    "outer_body_deepest_mm": 28.6,
+    "liner_vertices_inside": 14,
+    "liner_deepest_mm": 28.9
+   }
+  }
+ },
+ "cockpit_camera_gltf": [
+  -0.324,
+  1.125,
+  -0.374
+ ],
+ "steering_wheel": {
+  "node": "steering_wheel",
+  "pivot": [
+   0.2172,
+   0.891,
+   -0.374
+  ],
+  "axis": [
+   -0.9248,
+   0.3804,
+   0.0
+  ]
+ },
+ "painted_shell": {
+  "paint_triangles_before": 34118,
+  "moved_to_matte_black": 13783,
+  "of_them_edge_strips": 1471
+ },
+ "emblems": [
+  {
+   "part": "logo_roundel_rear",
+   "centre": [
+    -2.423,
+    -0.0,
+    0.952
+   ],
+   "size": [
+    0.016,
+    0.092,
+    0.09
+   ],
+   "triangles": 30
+  },
+  {
+   "part": "badge_m4_boot",
+   "centre": [
+    -2.379,
+    -0.387,
+    0.945
+   ],
+   "size": [
+    0.026,
+    0.108,
+    0.033
+   ],
+   "triangles": 8
+  },
+  {
+   "part": "badge_sill_L",
+   "centre": [
+    0.115,
+    0.794,
+    0.369
+   ],
+   "size": [
+    0.742,
+    0.028,
+    0.022
+   ],
+   "triangles": 132
+  },
+  {
+   "part": "badge_sill_R",
+   "centre": [
+    0.115,
+    -0.795,
+    0.369
+   ],
+   "size": [
+    0.742,
+    0.028,
+    0.022
+   ],
+   "triangles": 132
+  },
+  {
+   "part": "badge_m_gill_L",
+   "centre": [
+    0.905,
+    0.904,
+    0.688
+   ],
+   "size": [
+    0.064,
+    0.004,
+    0.023
+   ],
+   "triangles": 2
+  },
+  {
+   "part": "badge_m_gill_R",
+   "centre": [
+    0.905,
+    -0.904,
+    0.688
+   ],
+   "size": [
+    0.064,
+    0.004,
+    0.023
+   ],
+   "triangles": 2
+  },
+  {
+   "part": "logo_roundel_front",
+   "centre": [
+    2.194,
+    -0.0,
+    0.703
+   ],
+   "size": [
+    0.061,
+    0.075,
+    0.044
+   ],
+   "triangles": 20
+  },
+  {
+   "part": "badge_m4_grille",
+   "centre": [
+    2.243,
+    0.224,
+    0.637
+   ],
+   "size": [
+    0.008,
+    0.061,
+    0.019
+   ],
+   "triangles": 2
+  },
+  {
+   "part": "badge_m_seat_R",
+   "centre": [
+    -0.479,
+    -0.375,
+    0.993
+   ],
+   "size": [
+    0.0,
+    0.055,
+    0.011
+   ],
+   "triangles": 27
+  },
+  {
+   "part": "badge_m_seat_L",
+   "centre": [
+    -0.52,
+    0.372,
+    0.98
+   ],
+   "size": [
+    0.003,
+    0.055,
+    0.01
+   ],
+   "triangles": 27
+  }
+ ],
+ "triangles": {
+  "body": {
+   "matte_black": 15695,
+   "dark_chrome": 1162,
+   "exhaust": 640,
+   "grille.002": 240,
+   "lens_red": 1360,
+   "lens": 1320,
+   "dark_chrome.001": 13674,
+   "grille.001": 62,
+   "grille": 224,
+   "trim_black": 30500,
+   "light_reverse": 28,
+   "light_brake": 80,
+   "light_indicator": 118,
+   "light_front": 550,
+   "light_front_beam": 530,
+   "light_rear": 550,
+   "carbon": 2324,
+   "plastic_black": 2010,
+   "paint": 20335,
+   "mirror": 248
+  },
+  "canopy_glass": {
+   "glass": 814
+  },
+  "cockpit": {
+   "leather": 4958,
+   "plastic_black.001": 17255,
+   "plastic_black.002": 1703,
+   "interior.002": 180,
+   "plastic_black.003": 692,
+   "leather.003": 1368,
+   "leather.006": 1204,
+   "metal_satin": 10475,
+   "interior": 2620,
+   "leather.001": 5404,
+   "leather.002": 12492,
+   "leather.004": 1294,
+   "grille.005": 124,
+   "grille.004": 74,
+   "grille.003": 198,
+   "plastic_black": 7333,
+   "screen.002": 6,
+   "leather.005": 400,
+   "carbon": 4682,
+   "reflector_red": 136,
+   "plastic_black.005": 1104,
+   "chrome": 5900,
+   "interior.001": 819,
+   "mirror": 26,
+   "screen.001": 4,
+   "screen": 60,
+   "screen.003": 2
+  },
+  "wheel_FL": {
+   "wheel_m_double_spoke": 6575,
+   "wheel_m_double_spoke_face": 690,
+   "brake_disc": 420,
+   "tyre": 6912
+  },
+  "wheel_FR": {
+   "wheel_m_double_spoke": 6575,
+   "wheel_m_double_spoke_face": 690,
+   "brake_disc": 420,
+   "tyre": 6912
+  },
+  "wheel_RL": {
+   "brake_disc": 420,
+   "wheel_m_double_spoke": 6575,
+   "wheel_m_double_spoke_face": 690,
+   "tyre": 6912
+  },
+  "wheel_RR": {
+   "wheel_m_double_spoke": 6565,
+   "wheel_m_double_spoke_face": 690,
+   "brake_disc": 420,
+   "tyre": 6912
+  },
+  "brake_FL": {
+   "plastic_black": 98,
+   "caliper": 146
+  },
+  "brake_FR": {
+   "plastic_black": 98,
+   "caliper": 146
+  },
+  "brake_RL": {
+   "plastic_black": 30,
+   "caliper": 215
+  },
+  "brake_RR": {
+   "plastic_black": 30,
+   "caliper": 215
+  },
+  "steering_wheel": {
+   "plastic_black.003": 384,
+   "plastic_black.001": 6402,
+   "plastic_black.004": 80,
+   "leather.007": 269,
+   "carbon": 853,
+   "plastic_black": 52,
+   "metal_satin": 348,
+   "leather": 2894,
+   "chrome": 2028
+  },
+  "plate_front": {
+   "plate_tornante": 152,
+   "plastic_black": 861
+  },
+  "plate_rear": {
+   "plate_tornante": 152,
+   "plastic_black": 863
+  },
+  "logo_roundel_rear": {
+   "logo_roundel": 30
+  },
+  "badge_m4_boot": {
+   "badge_m": 8
+  },
+  "badge_sill_L": {
+   "badge_m": 132
+  },
+  "badge_sill_R": {
+   "badge_m": 132
+  },
+  "badge_m_gill_L": {
+   "badge_m": 2
+  },
+  "badge_m_gill_R": {
+   "badge_m": 2
+  },
+  "logo_roundel_front": {
+   "logo_roundel": 20
+  },
+  "badge_m4_grille": {
+   "badge_m": 2
+  },
+  "logo_roundel_steering": {
+   "logo_roundel": 20
+  },
+  "badge_m_steering": {
+   "badge_m.001": 30
+  },
+  "badge_m_console": {
+   "badge_m.002": 244
+  },
+  "badge_m_seat_R": {
+   "badge_m.003": 27
+  },
+  "badge_m_seat_L": {
+   "badge_m.003": 27
+  },
+  "badge_caliper_FL": {
+   "badge_caliper": 2
+  },
+  "logo_wheel_cap_FL": {
+   "logo_roundel": 90
+  },
+  "badge_wheel_m_FL": {
+   "badge_wheel_m": 2
+  },
+  "badge_caliper_FR": {
+   "badge_caliper": 2
+  },
+  "logo_wheel_cap_FR": {
+   "logo_roundel": 90
+  },
+  "badge_wheel_m_FR": {
+   "badge_wheel_m": 2
+  },
+  "logo_wheel_cap_RL": {
+   "logo_roundel": 90
+  },
+  "badge_wheel_m_RL": {
+   "badge_wheel_m": 2
+  },
+  "logo_wheel_cap_RR": {
+   "logo_roundel": 90
+  },
+  "badge_wheel_m_RR": {
+   "badge_wheel_m": 2
+  }
+ },
+ "triangles_total": 248719,
+ "vertices_total": 194646,
+ "glb_bytes": 9784660,
+ "image_bytes": 2622815,
+ "images": 39,
+ "materials": {
+  "paint": {
+   "key": "paint",
+   "maps": {
+    "ao": "body_ao"
+   },
+   "alpha": null
+  },
+  "trim_black": {
+   "key": "trim_black",
+   "maps": {
+    "ao": "trim_ao"
+   },
+   "alpha": null
+  },
+  "carbon": {
+   "key": "carbon",
+   "maps": {},
+   "alpha": null
+  },
+  "matte_black": {
+   "key": "matte_black",
+   "maps": {},
+   "alpha": null
+  },
+  "plastic_black": {
+   "key": "plate_frame",
+   "maps": {},
+   "alpha": null
+  },
+  "dark_chrome": {
+   "key": "dark_chrome",
+   "maps": {},
+   "alpha": null
+  },
+  "exhaust": {
+   "key": "exhaust",
+   "maps": {},
+   "alpha": null
+  },
+  "mirror": {
+   "key": "mirror",
+   "maps": {},
+   "alpha": null
+  },
+  "glass": {
+   "key": "glass",
+   "maps": {},
+   "alpha": "blend"
+  },
+  "lens": {
+   "key": "lens",
+   "maps": {},
+   "alpha": "blend"
+  },
+  "lens_red": {
+   "key": "lens_red",
+   "maps": {},
+   "alpha": "blend"
+  },
+  "grille": {
+   "key": "grille_lower",
+   "maps": {
+    "map": "grille_lower"
+   },
+   "alpha": "mask"
+  },
+  "grille.001": {
+   "key": "grille_radiator",
+   "maps": {
+    "map": "grille_radiator"
+   },
+   "alpha": null
+  },
+  "grille.002": {
+   "key": "grille_exhaust",
+   "maps": {
+    "map": "grille_exhaust"
+   },
+   "alpha": null
+  },
+  "dark_chrome.001": {
+   "key": "lamp_housing",
+   "maps": {
+    "map": "lamp"
+   },
+   "alpha": null
+  },
+  "light_front": {
+   "key": "light_front",
+   "maps": {},
+   "alpha": null
+  },
+  "light_front_beam": {
+   "key": "light_front_beam",
+   "maps": {},
+   "alpha": null
+  },
+  "light_rear": {
+   "key": "light_rear",
+   "maps": {
+    "emit_map": "tail_glow"
+   },
+   "alpha": null
+  },
+  "light_brake": {
+   "key": "light_brake",
+   "maps": {},
+   "alpha": null
+  },
+  "light_indicator": {
+   "key": "light_indicator",
+   "maps": {},
+   "alpha": null
+  },
+  "light_reverse": {
+   "key": "light_reverse",
+   "maps": {},
+   "alpha": null
+  },
+  "logo_roundel": {
+   "key": "logo_roundel",
+   "maps": {
+    "map": "logo_roundel"
+   },
+   "alpha": "mask"
+  },
+  "badge_m": {
+   "key": "badge_m",
+   "maps": {
+    "map": "badges"
+   },
+   "alpha": "mask"
+  },
+  "plate_tornante": {
+   "key": "plate",
+   "maps": {
+    "map": "plate"
+   },
+   "alpha": null
+  },
+  "tyre": {
+   "key": "tyre",
+   "maps": {},
+   "alpha": null
+  },
+  "wheel_m_double_spoke": {
+   "key": "wheel",
+   "maps": {
+    "ao": "rim_ao"
+   },
+   "alpha": null
+  },
+  "wheel_m_double_spoke_face": {
+   "key": "wheel_face",
+   "maps": {
+    "ao": "rim_ao"
+   },
+   "alpha": null
+  },
+  "brake_disc": {
+   "key": "disc",
+   "maps": {
+    "map": "disc",
+    "normal": "disc_n"
+   },
+   "alpha": null
+  },
+  "caliper": {
+   "key": "caliper",
+   "maps": {
+    "ao": "caliper_ao"
+   },
+   "alpha": null
+  },
+  "badge_caliper": {
+   "key": "badge_caliper",
+   "maps": {
+    "map": "badge_caliper"
+   },
+   "alpha": "mask"
+  },
+  "badge_wheel_m": {
+   "key": "badge_wheel_m",
+   "maps": {
+    "map": "badge_wheel_m"
+   },
+   "alpha": null
+  },
+  "plastic_black.001": {
+   "key": "cabin_plastic",
+   "maps": {
+    "map": "cabin_plastic"
+   },
+   "alpha": null
+  },
+  "plastic_black.002": {
+   "key": "cabin_plastic2",
+   "maps": {
+    "map": "cabin_plastic2"
+   },
+   "alpha": null
+  },
+  "plastic_black.003": {
+   "key": "cabin_buttons",
+   "maps": {
+    "map": "cabin_buttons"
+   },
+   "alpha": null
+  },
+  "plastic_black.004": {
+   "key": "cabin_buttons_s",
+   "maps": {
+    "map": "cabin_buttons_s"
+   },
+   "alpha": "mask"
+  },
+  "plastic_black.005": {
+   "key": "cabin_symbols",
+   "maps": {
+    "map": "cabin_symbols"
+   },
+   "alpha": null
+  },
+  "leather": {
+   "key": "cabin_leather_top",
+   "maps": {
+    "map": "cabin_leather_top"
+   },
+   "alpha": null
+  },
+  "leather.001": {
+   "key": "cabin_leather_seat1",
+   "maps": {
+    "map": "cabin_leather_seat1"
+   },
+   "alpha": null
+  },
+  "leather.002": {
+   "key": "cabin_leather_colour",
+   "maps": {
+    "map": "cabin_leather_colour"
+   },
+   "alpha": null
+  },
+  "leather.003": {
+   "key": "cabin_leather_seat3",
+   "maps": {
+    "map": "cabin_leather_seat3"
+   },
+   "alpha": null
+  },
+  "leather.004": {
+   "key": "cabin_leather_perf",
+   "maps": {
+    "map": "cabin_leather_perf"
+   },
+   "alpha": null
+  },
+  "leather.005": {
+   "key": "cabin_leather_arm",
+   "maps": {
+    "map": "cabin_metal"
+   },
+   "alpha": null
+  },
+  "leather.006": {
+   "key": "cabin_stitch",
+   "maps": {
+    "map": "cabin_stitch"
+   },
+   "alpha": "mask"
+  },
+  "leather.007": {
+   "key": "cabin_seams",
+   "maps": {
+    "map": "cabin_seams"
+   },
+   "alpha": "mask"
+  },
+  "interior": {
+   "key": "cabin_headliner",
+   "maps": {
+    "map": "cabin_headliner"
+   },
+   "alpha": null
+  },
+  "interior.001": {
+   "key": "cabin_floor",
+   "maps": {
+    "map": "cabin_floor"
+   },
+   "alpha": null
+  },
+  "interior.002": {
+   "key": "cabin_carpet",
+   "maps": {
+    "map": "cabin_carpet"
+   },
+   "alpha": null
+  },
+  "metal_satin": {
+   "key": "cabin_metal",
+   "maps": {
+    "map": "cabin_metal"
+   },
+   "alpha": null
+  },
+  "chrome": {
+   "key": "chrome",
+   "maps": {},
+   "alpha": null
+  },
+  "reflector_red": {
+   "key": "reflector_red",
+   "maps": {},
+   "alpha": null
+  },
+  "screen": {
+   "key": "screen_cluster",
+   "maps": {
+    "emit_map": "screens"
+   },
+   "alpha": null
+  },
+  "screen.001": {
+   "key": "screen_panel",
+   "maps": {
+    "emit_map": "screens"
+   },
+   "alpha": null
+  },
+  "screen.002": {
+   "key": "screen_idrive",
+   "maps": {
+    "emit_map": "screen_idrive"
+   },
+   "alpha": null
+  },
+  "screen.003": {
+   "key": "screen_live",
+   "maps": {},
+   "alpha": null
+  },
+  "grille.003": {
+   "key": "grille_speaker_a",
+   "maps": {
+    "map": "grille_speaker_a"
+   },
+   "alpha": null
+  },
+  "grille.004": {
+   "key": "grille_speaker_b",
+   "maps": {
+    "map": "grille_speaker_b"
+   },
+   "alpha": null
+  },
+  "grille.005": {
+   "key": "grille_speaker_c",
+   "maps": {
+    "map": "grille_speaker_c"
+   },
+   "alpha": null
+  },
+  "badge_m.001": {
+   "key": "badge_m_small",
+   "maps": {
+    "map": "badge_m_small"
+   },
+   "alpha": "mask"
+  },
+  "badge_m.002": {
+   "key": "badge_m_stripes",
+   "maps": {
+    "map": "badge_m_stripes"
+   },
+   "alpha": null
+  },
+  "badge_m.003": {
+   "key": "badge_m_seat",
+   "maps": {
+    "map": "cabin_buttons"
+   },
+   "alpha": null
+  }
+ },
+ "parts": [
+  {
+   "source": "exhaust/misc_a/misc_a",
+   "source_material": "CSR2_Base",
+   "node": "body",
+   "material": "matte_black",
+   "triangles": 80
+  },
+  {
+   "source": "exhaust/misc_a01/misc_a01",
+   "source_material": "exh",
+   "node": "body",
+   "material": "dark_chrome",
+   "triangles": 1162
+  },
+  {
+   "source": "exhaust/misc_a02/misc_a02",
+   "source_material": "intmetal",
+   "node": "body",
+   "material": "exhaust",
+   "triangles": 640
+  },
+  {
+   "source": "exhaust/misc_a03/misc_a03",
+   "source_material": "exhaust_grill",
+   "node": "body",
+   "material": "grille.002",
+   "triangles": 240
+  },
+  {
+   "source": "Glass/Glass_SUB1/Glass_SUB1",
+   "source_material": "WindowDark",
+   "node": "canopy_glass",
+   "material": "glass",
+   "triangles": 334
+  },
+  {
+   "source": "Glass/Glass_SUB2/Glass_SUB2",
+   "source_material": "Window",
+   "node": "canopy_glass",
+   "material": "glass",
+   "triangles": 480
+  },
+  {
+   "source": "Glass/Glass_SUB3/Glass_SUB3",
+   "source_material": "GlassRed",
+   "node": "body",
+   "material": "lens_red",
+   "triangles": 1360
+  },
+  {
+   "source": "Glass/Glass_SUB0/Glass_SUB0_001/Glass_SUB0_001_001/Glass_SUB0_001_001",
+   "source_material": "GlassClear",
+   "node": "body",
+   "material": "lens",
+   "triangles": 540
+  },
+  {
+   "source": "Glass/Glass_SUB0/glassrear2/glassrear2",
+   "source_material": "GlassClear3",
+   "node": "body",
+   "material": "lens",
+   "triangles": 56
+  },
+  {
+   "source": "Glass/Glass_SUB0/glassfront1/glassfront1",
+   "source_material": "GlassClear2",
+   "node": "body",
+   "material": "lens",
+   "triangles": 724
+  },
+  {
+   "source": "GlassInside/GlassInside_SUB1/GlassInside_SUB1",
+   "source_material": "WindowDarkint",
+   "node": "-",
+   "material": "removed",
+   "triangles": 334
+  },
+  {
+   "source": "GlassInside/GlassInside_SUB0/GlassInside_SUB0",
+   "source_material": "Windowint",
+   "node": "-",
+   "material": "removed",
+   "triangles": 400
+  },
+  {
+   "source": "Light_001_001_001/Light_001_001_001_001/Light_001_001_002/Light_001_001_002",
+   "source_material": "CSR2_Light2",
+   "node": "body",
+   "material": "dark_chrome.001",
+   "triangles": 13674
+  },
+  {
+   "source": "Interior/Interior_SUB1_005/Interior_SUB1_005_001/Interior_SUB1_005_001",
+   "source_material": "leathertop",
+   "node": "cockpit",
+   "material": "leather",
+   "triangles": 482
+  },
+  {
+   "source": "Interior/Interior_SUB1_007/Interior_SUB1_007_001/Interior_SUB1_007_001",
+   "source_material": "leathertop",
+   "node": "cockpit",
+   "material": "leather",
+   "triangles": 4
+  },
+  {
+   "source": "Interior/Interior_SUB1_013/Interior_SUB1_013_001/Interior_SUB1_013_001",
+   "source_material": "intplastic",
+   "node": "cockpit",
+   "material": "plastic_black.001",
+   "triangles": 150
+  },
+  {
+   "source": "Grille7/Grille7",
+   "source_material": "CSR2_Grille7",
+   "node": "body",
+   "material": "grille.001",
+   "triangles": 62
+  },
+  {
+   "source": "Grille5/Grille5",
+   "source_material": "CSR2_Grille5",
+   "node": "body",
+   "material": "matte_black",
+   "triangles": 14
+  },
+  {
+   "source": "Grille1/Grille1",
+   "source_material": "CSR2_Grille1",
+   "node": "body",
+   "material": "grille",
+   "triangles": 224
+  },
+  {
+   "source": "Coloured/Coloured",
+   "source_material": "CSR2_Coloured.001",
+   "node": "body",
+   "material": "trim_black",
+   "triangles": 30500
+  },
+  {
+   "source": "Base/Base",
+   "source_material": "CSR2_Base",
+   "node": "body",
+   "material": "matte_black",
+   "triangles": 1664
+  },
+  {
+   "source": "taillights/taillights",
+   "source_material": "CSR2_Light",
+   "node": "-",
+   "material": "removed",
+   "triangles": 550
+  },
+  {
+   "source": "reverselights/reverselights",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_reverse",
+   "triangles": 28
+  },
+  {
+   "source": "brakelights/brakelights",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_brake",
+   "triangles": 70
+  },
+  {
+   "source": "indicator_lr/indicator_lr",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_indicator",
+   "triangles": 32
+  },
+  {
+   "source": "indicator_rr/indicator_rr",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_indicator",
+   "triangles": 32
+  },
+  {
+   "source": "onled/onled",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_front",
+   "triangles": 224
+  },
+  {
+   "source": "onfarust/onfarust_001/onfarust_001_001/onfarust_001_001",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_front_beam",
+   "triangles": 232
+  },
+  {
+   "source": "onfarust/highbeams/group001/group001",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_front_beam",
+   "triangles": 164
+  },
+  {
+   "source": "onfaralt/onfaralt",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_front_beam",
+   "triangles": 134
+  },
+  {
+   "source": "indicator_lf/indicator_lf",
+   "source_material": "CSR2_Light",
+   "node": "-",
+   "material": "removed",
+   "triangles": 127
+  },
+  {
+   "source": "indicator_rf/indicator_rf",
+   "source_material": "CSR2_Light",
+   "node": "-",
+   "material": "removed",
+   "triangles": 127
+  },
+  {
+   "source": "brakelight_m/brakelight_m",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_brake",
+   "triangles": 10
+  },
+  {
+   "source": "platelight/platelight",
+   "source_material": "CSR2_Light",
+   "node": "-",
+   "material": "removed",
+   "triangles": 28
+  },
+  {
+   "source": "indicator_lm/indicator_lm",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_indicator",
+   "triangles": 27
+  },
+  {
+   "source": "indicator_rm/indicator_rm",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_indicator",
+   "triangles": 27
+  },
+  {
+   "source": "taillightson/taillightson",
+   "source_material": "taillightson",
+   "node": "body",
+   "material": "light_rear",
+   "triangles": 550
+  },
+  {
+   "source": "spo/spo",
+   "source_material": "CSR2_Coloured.001",
+   "node": "body",
+   "material": "carbon",
+   "triangles": 688
+  },
+  {
+   "source": "Gball_002/Gball_002",
+   "source_material": "gball",
+   "node": "-",
+   "material": "removed",
+   "triangles": 26
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_006_001/Interior_SUB1_006_001",
+   "source_material": "intplastic2",
+   "node": "cockpit",
+   "material": "plastic_black.002",
+   "triangles": 1703
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_009_001/Interior_SUB1_009_001",
+   "source_material": "carpet",
+   "node": "cockpit",
+   "material": "interior.002",
+   "triangles": 180
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_011_001/Interior_SUB1_011_001",
+   "source_material": "intplastic",
+   "node": "cockpit",
+   "material": "plastic_black.001",
+   "triangles": 420
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_012_001/Interior_SUB1_012_001",
+   "source_material": "CSR2_Interior",
+   "node": "cockpit",
+   "material": "plastic_black.003",
+   "triangles": 174
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB2/Interior_SUB2",
+   "source_material": "leatherseat3",
+   "node": "cockpit",
+   "material": "leather.003",
+   "triangles": 1368
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB4/Interior_SUB4",
+   "source_material": "CSR2_InteriorA_Zone2",
+   "node": "cockpit",
+   "material": "leather.006",
+   "triangles": 716
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_001_001/Interior_SUB1_001_001",
+   "source_material": "intplastic",
+   "node": "cockpit",
+   "material": "plastic_black.001",
+   "triangles": 15000
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_002_001/Interior_SUB1_002_001",
+   "source_material": "intmetal",
+   "node": "cockpit",
+   "material": "metal_satin",
+   "triangles": 3690
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_003_001/Interior_SUB1_003_001",
+   "source_material": "leathertop",
+   "node": "cockpit",
+   "material": "leather",
+   "triangles": 4277
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_004_001/Interior_SUB1_004_001",
+   "source_material": "roofint",
+   "node": "cockpit",
+   "material": "interior",
+   "triangles": 2620
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_010_001/Interior_SUB1_010_001",
+   "source_material": "leatherseat1",
+   "node": "cockpit",
+   "material": "leather.001",
+   "triangles": 5404
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB0_001_001/Interior_SUB0_001_001",
+   "source_material": "leatherseat2",
+   "node": "cockpit",
+   "material": "leather.002",
+   "triangles": 1673
+  },
+  {
+   "source": "COCKPIT_HR/Grille6/Grille6",
+   "source_material": "CSR2_Grille6",
+   "node": "cockpit",
+   "material": "leather.004",
+   "triangles": 1294
+  },
+  {
+   "source": "COCKPIT_HR/Grille4/Grille4",
+   "source_material": "CSR2_Grille4",
+   "node": "cockpit",
+   "material": "grille.005",
+   "triangles": 124
+  },
+  {
+   "source": "COCKPIT_HR/Grille3/Grille3",
+   "source_material": "CSR2_Grille3",
+   "node": "cockpit",
+   "material": "grille.004",
+   "triangles": 74
+  },
+  {
+   "source": "COCKPIT_HR/Grille2/Grille2",
+   "source_material": "CSR2_Grille2",
+   "node": "cockpit",
+   "material": "grille.003",
+   "triangles": 198
+  },
+  {
+   "source": "COCKPIT_HR/InteriorEmissive_SUB0/InteriorEmissive_SUB0",
+   "source_material": "CSR2_Interior",
+   "node": "-",
+   "material": "removed",
+   "triangles": 72
+  },
+  {
+   "source": "COCKPIT_HR/Coloured_002_001/Coloured_002_001",
+   "source_material": "intmetal",
+   "node": "cockpit",
+   "material": "metal_satin",
+   "triangles": 2733
+  },
+  {
+   "source": "COCKPIT_HR/Coloured_003_001/Coloured_003_001",
+   "source_material": "CSR2_Colouredb",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 420
+  },
+  {
+   "source": "COCKPIT_HR/cluster_warning/cluster_warning",
+   "source_material": "cluster_lights",
+   "node": "-",
+   "material": "removed",
+   "triangles": 30
+  },
+  {
+   "source": "COCKPIT_HR/ekran/ekran",
+   "source_material": "ekran",
+   "node": "cockpit",
+   "material": "screen.002",
+   "triangles": 6
+  },
+  {
+   "source": "COCKPIT_HR/ekran2/ekran2",
+   "source_material": "ekran.002",
+   "node": "-",
+   "material": "removed",
+   "triangles": 6
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_002_001.005/Interior_SUB1_002_001.005",
+   "source_material": "leathrs",
+   "node": "cockpit",
+   "material": "leather.005",
+   "triangles": 400
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_20/LED_FUEL_20",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_28/LED_FUEL_28",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_4/LED_FUEL_4",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_8/LED_FUEL_8",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_12/LED_FUEL_12",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_16/LED_FUEL_16",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_24/LED_FUEL_24",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_36/LED_FUEL_36",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_40/LED_FUEL_40",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_44/LED_FUEL_44",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_46/LED_FUEL_46",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_41/LED_FUEL_41",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_37/LED_FUEL_37",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_33/LED_FUEL_33",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_29/LED_FUEL_29",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_25/LED_FUEL_25",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_21/LED_FUEL_21",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_17/LED_FUEL_17",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_13/LED_FUEL_13",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_1/LED_FUEL_1",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_5/LED_FUEL_5",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_9/LED_FUEL_9",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_32/LED_FUEL_32",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_19/LED_FUEL_19",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_27/LED_FUEL_27",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_0/LED_FUEL_0",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_3/LED_FUEL_3",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_7/LED_FUEL_7",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_11/LED_FUEL_11",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_15/LED_FUEL_15",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_23/LED_FUEL_23",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_31/LED_FUEL_31",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_35/LED_FUEL_35",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_39/LED_FUEL_39",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_43/LED_FUEL_43",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_42/LED_FUEL_42",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_22/LED_FUEL_22",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_30/LED_FUEL_30",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_2/LED_FUEL_2",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_6/LED_FUEL_6",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_10/LED_FUEL_10",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_14/LED_FUEL_14",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_18/LED_FUEL_18",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_26/LED_FUEL_26",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_34/LED_FUEL_34",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_38/LED_FUEL_38",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_45/LED_FUEL_45",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_FUEL_47/LED_FUEL_47",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_RPM2_68/LED_RPM2_68",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 400
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_28/LED_WT_28",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_4/LED_WT_4",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_8/LED_WT_8",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_12/LED_WT_12",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_16/LED_WT_16",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_24/LED_WT_24",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_36/LED_WT_36",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_40/LED_WT_40",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_44/LED_WT_44",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_46/LED_WT_46",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_41/LED_WT_41",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_37/LED_WT_37",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_33/LED_WT_33",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_29/LED_WT_29",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_25/LED_WT_25",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_21/LED_WT_21",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_17/LED_WT_17",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_13/LED_WT_13",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_1/LED_WT_1",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_5/LED_WT_5",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_9/LED_WT_9",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_32/LED_WT_32",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_19/LED_WT_19",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_27/LED_WT_27",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_0/LED_WT_0",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_3/LED_WT_3",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_7/LED_WT_7",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_11/LED_WT_11",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_15/LED_WT_15",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_23/LED_WT_23",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_31/LED_WT_31",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_35/LED_WT_35",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_39/LED_WT_39",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_43/LED_WT_43",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_47/LED_WT_47",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_22/LED_WT_22",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_30/LED_WT_30",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_2/LED_WT_2",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_6/LED_WT_6",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_10/LED_WT_10",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_14/LED_WT_14",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_18/LED_WT_18",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_26/LED_WT_26",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_34/LED_WT_34",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_38/LED_WT_38",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_42/LED_WT_42",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_45/LED_WT_45",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/leds/LED_WT_20/LED_WT_20",
+   "source_material": "LEDDASH",
+   "node": "-",
+   "material": "removed",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/Carbon1.001/Carbon1.001",
+   "source_material": "CSR2_Carbon1",
+   "node": "cockpit",
+   "material": "carbon",
+   "triangles": 4585
+  },
+  {
+   "source": "COCKPIT_HR/Carbon1.002/Carbon1.002",
+   "source_material": "CSR2_Carbon1.001",
+   "node": "cockpit",
+   "material": "carbon",
+   "triangles": 97
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_002_001.003/Interior_SUB1_002_001.003",
+   "source_material": "intmetal",
+   "node": "cockpit",
+   "material": "metal_satin",
+   "triangles": 153
+  },
+  {
+   "source": "COCKPIT_HR/plastic.001/plastic.001",
+   "source_material": "intmetal",
+   "node": "cockpit",
+   "material": "metal_satin",
+   "triangles": 613
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80.001/object_mat_m3_g80.001",
+   "source_material": "intplasticsteer",
+   "node": "cockpit",
+   "material": "plastic_black.001",
+   "triangles": 590
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80_002.001/object_mat_m3_g80_002.001",
+   "source_material": "mat_m3_g80.002",
+   "node": "cockpit",
+   "material": "reflector_red",
+   "triangles": 124
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80_020.001/object_mat_m3_g80_020.001",
+   "source_material": "leathertop",
+   "node": "cockpit",
+   "material": "leather",
+   "triangles": 195
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80_030.001/object_mat_m3_g80_030.001",
+   "source_material": "mat_m3_g80.016",
+   "node": "cockpit",
+   "material": "plastic_black.005",
+   "triangles": 8
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80_048.001/object_mat_m3_g80_048.001",
+   "source_material": "mat_m3_g80.025",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 36
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80_090.001/object_mat_m3_g80_090.001",
+   "source_material": "mat_m3_g80.046",
+   "node": "cockpit",
+   "material": "plastic_black.005",
+   "triangles": 1096
+  },
+  {
+   "source": "COCKPIT_HR/object_mat_m3_g80_104.001/object_mat_m3_g80_104.001",
+   "source_material": "chrome.001",
+   "node": "cockpit",
+   "material": "chrome",
+   "triangles": 5900
+  },
+  {
+   "source": "COCKPIT_HR/plastic.003/plastic.003",
+   "source_material": "intplastic",
+   "node": "cockpit",
+   "material": "plastic_black.001",
+   "triangles": 1090
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB3.002/Interior_SUB3.002",
+   "source_material": "CSR2_InteriorA_Zone2",
+   "node": "cockpit",
+   "material": "leather.006",
+   "triangles": 488
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB0_003_001.001/Interior_SUB0_003_001.001",
+   "source_material": "leatherseat2",
+   "node": "cockpit",
+   "material": "leather.002",
+   "triangles": 8293
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1_008_001.001/Interior_SUB1_008_001.001",
+   "source_material": "floor.001",
+   "node": "cockpit",
+   "material": "interior.001",
+   "triangles": 819
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB0_002_001.001/Interior_SUB0_002_001.001",
+   "source_material": "leatherseat2",
+   "node": "cockpit",
+   "material": "leather.002",
+   "triangles": 2526
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel/steeringwheel",
+   "source_material": "interior_diff",
+   "node": "steering_wheel",
+   "material": "plastic_black.003",
+   "triangles": 384
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel01/steeringwheel01",
+   "source_material": "intplastic",
+   "node": "steering_wheel",
+   "material": "plastic_black.001",
+   "triangles": 1613
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel02/steeringwheel02",
+   "source_material": "interior_s",
+   "node": "steering_wheel",
+   "material": "plastic_black.004",
+   "triangles": 78
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel03/steeringwheel03",
+   "source_material": "int_seams__paint_2_",
+   "node": "steering_wheel",
+   "material": "leather.007",
+   "triangles": 100
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel04/steeringwheel04",
+   "source_material": "3erg20_stitchm",
+   "node": "steering_wheel",
+   "material": "leather.007",
+   "triangles": 169
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel05/steeringwheel05",
+   "source_material": "carbon1",
+   "node": "steering_wheel",
+   "material": "carbon",
+   "triangles": 853
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel06/steeringwheel06",
+   "source_material": "dinghyblack",
+   "node": "steering_wheel",
+   "material": "plastic_black",
+   "triangles": 52
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel07/steeringwheel07",
+   "source_material": "intplasticsteer",
+   "node": "steering_wheel",
+   "material": "plastic_black.001",
+   "triangles": 1880
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel08/steeringwheel08",
+   "source_material": "intmetal",
+   "node": "steering_wheel",
+   "material": "metal_satin",
+   "triangles": 348
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel09/steeringwheel09",
+   "source_material": "leathertop",
+   "node": "steering_wheel",
+   "material": "leather",
+   "triangles": 2894
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel10/steeringwheel10",
+   "source_material": "airbag_horn_a",
+   "node": "-",
+   "material": "removed",
+   "triangles": 12
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel11/steeringwheel11",
+   "source_material": "intplastic",
+   "node": "steering_wheel",
+   "material": "plastic_black.001",
+   "triangles": 2909
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel13/steeringwheel13",
+   "source_material": "interior_s",
+   "node": "steering_wheel",
+   "material": "plastic_black.004",
+   "triangles": 2
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel15/steeringwheel15",
+   "source_material": "3erg20_white205",
+   "node": "steering_wheel",
+   "material": "chrome",
+   "triangles": 2028
+  },
+  {
+   "source": "COCKPIT_HR/misc_e01_002_001/misc_e01_002_001",
+   "source_material": "3erg20_black8",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 460
+  },
+  {
+   "source": "COCKPIT_HR/misc_e04/misc_e04",
+   "source_material": "3erg20_red",
+   "node": "cockpit",
+   "material": "reflector_red",
+   "triangles": 12
+  },
+  {
+   "source": "COCKPIT_HR/misc_e07/misc_e07",
+   "source_material": "3erg20_ambient",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 21
+  },
+  {
+   "source": "COCKPIT_HR/misc_e01_002_001.001/misc_e01_002_001.001",
+   "source_material": "3erg20_black8",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 1731
+  },
+  {
+   "source": "COCKPIT_HR/misc_e01_002_001.002/misc_e01_002_001.002",
+   "source_material": "3erg20_black8",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 2264
+  },
+  {
+   "source": "COCKPIT_HR/misc_e01_002_001.003/misc_e01_002_001.003",
+   "source_material": "3erg20_black8",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 102
+  },
+  {
+   "source": "COCKPIT_HR/misc_e01_002_001.004/misc_e01_002_001.004",
+   "source_material": "3erg20_black8",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 1581
+  },
+  {
+   "source": "COCKPIT_HR/misc_e01_002_001.005/misc_e01_002_001.005",
+   "source_material": "3erg20_black8",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 616
+  },
+  {
+   "source": "COCKPIT_HR/misc_c34.001/misc_c34.001_SUB1",
+   "source_material": "intplasticsteer",
+   "node": "cockpit",
+   "material": "plastic_black.001",
+   "triangles": 5
+  },
+  {
+   "source": "COCKPIT_HR/misc_c34.001/misc_c34.001_SUB0",
+   "source_material": "intmetal",
+   "node": "cockpit",
+   "material": "metal_satin",
+   "triangles": 912
+  },
+  {
+   "source": "COCKPIT_HR/Coloured_001_001.002/Coloured_001_001.002",
+   "source_material": "intmetal.001",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 6
+  },
+  {
+   "source": "COCKPIT_HR/Coloured_001_001.003/Coloured_001_001.003",
+   "source_material": "intmetal.001",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 34
+  },
+  {
+   "source": "COCKPIT_HR/Coloured_001_001.001/Coloured_001_001.001",
+   "source_material": "intmetal",
+   "node": "cockpit",
+   "material": "metal_satin",
+   "triangles": 2374
+  },
+  {
+   "source": "COCKPIT_HR/Coloured_001_001.004/Coloured_001_001.004",
+   "source_material": "intmetal.001",
+   "node": "cockpit",
+   "material": "plastic_black",
+   "triangles": 62
+  },
+  {
+   "source": "ind_rf/ind_rf",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_front",
+   "triangles": 109
+  },
+  {
+   "source": "ind_lf/ind_lf",
+   "source_material": "CSR2_Light",
+   "node": "body",
+   "material": "light_front",
+   "triangles": 217
+  },
+  {
+   "source": "musk11/musk11",
+   "source_material": "CSR2_Coloured",
+   "node": "body",
+   "material": "plastic_black",
+   "triangles": 906
+  },
+  {
+   "source": "numplateplint/numplateplint_001/numplate/numplate_001/numplate_001_001/numplate_001_001",
+   "source_material": "EXT_PLATE_plastic",
+   "node": "plate_rear",
+   "material": "plate_tornante",
+   "triangles": 152
+  },
+  {
+   "source": "numplateplint/numplateplint_001/numplate/numplate-1/numplate-1",
+   "source_material": "lpframe",
+   "node": "plate_rear",
+   "material": "plastic_black",
+   "triangles": 3584
+  },
+  {
+   "source": "numplateplint01/numplateplint_002/numplate_002/numplate-2/numplate-2",
+   "source_material": "EXT_PLATE_plastic",
+   "node": "plate_front",
+   "material": "plate_tornante",
+   "triangles": 152
+  },
+  {
+   "source": "numplateplint01/numplateplint_002/numplate_002/numplate-3/numplate-3",
+   "source_material": "lpframe",
+   "node": "plate_front",
+   "material": "plastic_black",
+   "triangles": 3584
+  },
+  {
+   "source": "Coloured_004/Coloured_004_001/Coloured_004_001",
+   "source_material": "CSR2_Coloured.002",
+   "node": "body",
+   "material": "matte_black",
+   "triangles": 154
+  },
+  {
+   "source": "wipersm4/WIPER4/WIPER1/g_Wiper_Brush_L/g_Wiper_Brush_L",
+   "source_material": "Plastic",
+   "node": "body",
+   "material": "plastic_black",
+   "triangles": 166
+  },
+  {
+   "source": "wipersm4/WIPER4/g_Wiper_Arm01_L/g_Wiper_Arm01_L",
+   "source_material": "Plastic",
+   "node": "body",
+   "material": "plastic_black",
+   "triangles": 396
+  },
+  {
+   "source": "wipersm4/WIPER2/g_Wiper_Arm01_R/g_Wiper_Arm01_R",
+   "source_material": "Plastic",
+   "node": "body",
+   "material": "plastic_black",
+   "triangles": 404
+  },
+  {
+   "source": "wipersm4/WIPER2/WIPER3/g_Wiper_Brush_R/g_Wiper_Brush_R",
+   "source_material": "Plastic",
+   "node": "body",
+   "material": "plastic_black",
+   "triangles": 138
+  },
+  {
+   "source": "Paint.001/Paint.001",
+   "source_material": "CSR2_CarPaint",
+   "node": "body",
+   "material": "paint",
+   "triangles": 20335
+  },
+  {
+   "source": "Carbon2.001/Carbon2.001",
+   "source_material": "CSR2_Carbon2",
+   "node": "body",
+   "material": "carbon",
+   "triangles": 656
+  },
+  {
+   "source": "Engine_SUB0/Engine_SUB0",
+   "source_material": "CSR2_Engine",
+   "node": "-",
+   "material": "removed",
+   "triangles": 34592
+  },
+  {
+   "source": "bumper_r01.001/bumper_r01.001",
+   "source_material": "CSR2_Carbon3",
+   "node": "body",
+   "material": "carbon",
+   "triangles": 980
+  },
+  {
+   "source": "Paint.001/Paint.001",
+   "source_material": "CSR2_CarPaint (hidden by its shading map)",
+   "node": "body",
+   "material": "matte_black",
+   "triangles": 13783
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "logo_roundel_rear",
+   "material": "logo_roundel",
+   "triangles": 30
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "badge_m4_boot",
+   "material": "badge_m",
+   "triangles": 8
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "badge_sill_L",
+   "material": "badge_m",
+   "triangles": 132
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "badge_sill_R",
+   "material": "badge_m",
+   "triangles": 132
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "badge_m_gill_L",
+   "material": "badge_m",
+   "triangles": 2
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "badge_m_gill_R",
+   "material": "badge_m",
+   "triangles": 2
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "logo_roundel_front",
+   "material": "logo_roundel",
+   "triangles": 20
+  },
+  {
+   "source": "Badge/Badge",
+   "source_material": "CSR2_Badge",
+   "node": "badge_m4_grille",
+   "material": "badge_m",
+   "triangles": 2
+  },
+  {
+   "source": "ayna/ayna",
+   "source_material": "ayna",
+   "node": "cockpit",
+   "material": "mirror",
+   "triangles": 26
+  },
+  {
+   "source": "ayna/ayna",
+   "source_material": "ayna",
+   "node": "body",
+   "material": "mirror",
+   "triangles": 124
+  },
+  {
+   "source": "ayna/ayna",
+   "source_material": "ayna",
+   "node": "body",
+   "material": "mirror",
+   "triangles": 124
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel14/steeringwheel14",
+   "source_material": "3erg20_logo1",
+   "node": "logo_roundel_steering",
+   "material": "logo_roundel",
+   "triangles": 20
+  },
+  {
+   "source": "COCKPIT_HR/STEER_HR/steeringwheel12/steeringwheel12",
+   "source_material": "3erg20_logo2_alpha1",
+   "node": "badge_m_steering",
+   "material": "badge_m.001",
+   "triangles": 30
+  },
+  {
+   "source": "COCKPIT_HR/misc_c31.001/misc_c31.001",
+   "source_material": "m4",
+   "node": "badge_m_console",
+   "material": "badge_m.002",
+   "triangles": 244
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1/Interior_SUB1",
+   "source_material": "interior",
+   "node": "badge_m_seat_R",
+   "material": "badge_m.003",
+   "triangles": 27
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1/Interior_SUB1",
+   "source_material": "interior",
+   "node": "cockpit",
+   "material": "plastic_black.003",
+   "triangles": 518
+  },
+  {
+   "source": "COCKPIT_HR/Interior_SUB1.001/Interior_SUB1.001",
+   "source_material": "interior",
+   "node": "badge_m_seat_L",
+   "material": "badge_m.003",
+   "triangles": 27
+  },
+  {
+   "source": "COCKPIT_HR/intemissiveon/intemissiveon",
+   "source_material": "09 - Default",
+   "node": "cockpit",
+   "material": "screen.001",
+   "triangles": 4
+  },
+  {
+   "source": "COCKPIT_HR/intemissiveon/intemissiveon",
+   "source_material": "09 - Default",
+   "node": "cockpit",
+   "material": "screen",
+   "triangles": 60
+  },
+  {
+   "source": "SUSP_LF/CaliperLF/CaliperLF_SUB0/CaliperLF_SUB0",
+   "source_material": "CSR2_Calliper_Textured",
+   "node": "brake_FL",
+   "material": "plastic_black",
+   "triangles": 98
+  },
+  {
+   "source": "SUSP_LF/CaliperLF/CaliperLF_SUB1/CaliperLF_SUB1",
+   "source_material": "CSR2_Calliper_Color",
+   "node": "brake_FL",
+   "material": "caliper",
+   "triangles": 146
+  },
+  {
+   "source": "SUSP_LF/CaliperLF/CaliperLF_SUB2/CaliperLF_SUB2",
+   "source_material": "CSR2_CalliperBadge",
+   "node": "badge_caliper_FL",
+   "material": "badge_caliper",
+   "triangles": 2
+  },
+  {
+   "source": "WHEEL_LF/RIM_LF/WheelLF/WheelLF_SUB1/WheelLF_SUB1",
+   "source_material": "CSR2_Wheel1A_Tire",
+   "node": "wheel_FL",
+   "material": "replaced by a generated tyre",
+   "triangles": 1180
+  },
+  {
+   "source": "WHEEL_LF/RIM_LF/WheelLF/WheelLF_SUB0_003/WheelLF_SUB0_003_001/WheelLF_SUB0_003_001",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 162
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.008/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.008",
+   "source_material": "rim2",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke_face",
+   "triangles": 690
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.003/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.003",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 5711
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.007/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.007",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 168
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.011/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.011",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 40
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.012/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.012",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "logo_wheel_cap_FL",
+   "material": "logo_roundel",
+   "triangles": 90
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.012/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.012",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "badge_wheel_m_FL",
+   "material": "badge_wheel_m",
+   "triangles": 2
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.012/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.012",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 104
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.014/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.014",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.015/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.015",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 80
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.016/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.016",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "WHEEL_LF/rimlf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.004/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.004",
+   "source_material": "rim1",
+   "node": "wheel_FL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 220
+  },
+  {
+   "source": "DISC_LF/DiscLF/DiscLF",
+   "source_material": "disc",
+   "node": "wheel_FL",
+   "material": "brake_disc",
+   "triangles": 420
+  },
+  {
+   "source": "generated",
+   "source_material": "tyre 275/35 R19",
+   "node": "wheel_FL",
+   "material": "tyre",
+   "triangles": 6912
+  },
+  {
+   "source": "SUSP_RF/CaliperRF/CaliperRF_SUB0/CaliperRF_SUB0",
+   "source_material": "CSR2_Calliper_Textured",
+   "node": "brake_FR",
+   "material": "plastic_black",
+   "triangles": 98
+  },
+  {
+   "source": "SUSP_RF/CaliperRF/CaliperRF_SUB1/CaliperRF_SUB1",
+   "source_material": "CSR2_Calliper_Color",
+   "node": "brake_FR",
+   "material": "caliper",
+   "triangles": 146
+  },
+  {
+   "source": "SUSP_RF/CaliperRF/CaliperRF_SUB2/CaliperRF_SUB2",
+   "source_material": "CSR2_CalliperBadge",
+   "node": "badge_caliper_FR",
+   "material": "badge_caliper",
+   "triangles": 2
+  },
+  {
+   "source": "WHEEL_RF/RIM_RF/WheelRF/WheelRF_SUB1/WheelRF_SUB1",
+   "source_material": "CSR2_Wheel1A_Tire",
+   "node": "wheel_FR",
+   "material": "replaced by a generated tyre",
+   "triangles": 1180
+  },
+  {
+   "source": "WHEEL_RF/RIM_RF/WheelRF/WheelRF_SUB0_002/WheelRF_SUB0_002_001/WheelRF_SUB0_002_001",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 162
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.027/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.027",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 5711
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.026/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.026",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 220
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.025/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.025",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 168
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.024/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.024",
+   "source_material": "rim2",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke_face",
+   "triangles": 690
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.023/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.023",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 40
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.022/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.022",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "logo_wheel_cap_FR",
+   "material": "logo_roundel",
+   "triangles": 90
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.022/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.022",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "badge_wheel_m_FR",
+   "material": "badge_wheel_m",
+   "triangles": 2
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.022/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.022",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 104
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.021/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.021",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.020/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.020",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 80
+  },
+  {
+   "source": "WHEEL_RF/rimrf/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.019/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.019",
+   "source_material": "rim1",
+   "node": "wheel_FR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "DISC_RF/DiscRF/DiscRF",
+   "source_material": "disc",
+   "node": "wheel_FR",
+   "material": "brake_disc",
+   "triangles": 420
+  },
+  {
+   "source": "generated",
+   "source_material": "tyre 275/35 R19",
+   "node": "wheel_FR",
+   "material": "tyre",
+   "triangles": 6912
+  },
+  {
+   "source": "SUSP_LR/CaliperLR/CaliperLR_SUB1/CaliperLR_SUB1",
+   "source_material": "CSR2_Calliper_Textured",
+   "node": "brake_RL",
+   "material": "plastic_black",
+   "triangles": 30
+  },
+  {
+   "source": "SUSP_LR/CaliperLR/CaliperLR_SUB0/CaliperLR_SUB0",
+   "source_material": "CSR2_Calliper_Color",
+   "node": "brake_RL",
+   "material": "caliper",
+   "triangles": 215
+  },
+  {
+   "source": "DISC_LR/DiscLR/DiscLR",
+   "source_material": "disc",
+   "node": "wheel_RL",
+   "material": "brake_disc",
+   "triangles": 420
+  },
+  {
+   "source": "WHEEL_LR/RIM_LR/WheelLR/WheelLR_SUB1/WheelLR_SUB1",
+   "source_material": "CSR2_Wheel1A_Tire",
+   "node": "wheel_RL",
+   "material": "replaced by a generated tyre",
+   "triangles": 1180
+  },
+  {
+   "source": "WHEEL_LR/RIM_LR/WheelLR/WheelLR_SUB0_003/WheelLR_SUB0_003_001/WheelLR_SUB0_003_001",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 162
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.018/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.018",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 5711
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.017/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.017",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 220
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.013/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.013",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 168
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.010/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.010",
+   "source_material": "rim2",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke_face",
+   "triangles": 690
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.009/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.009",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 40
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.006/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.006",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "logo_wheel_cap_RL",
+   "material": "logo_roundel",
+   "triangles": 90
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.006/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.006",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "badge_wheel_m_RL",
+   "material": "badge_wheel_m",
+   "triangles": 2
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.006/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.006",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 104
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.005/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.005",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.002/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.002",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 80
+  },
+  {
+   "source": "WHEEL_LR/rimlr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.001/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.001",
+   "source_material": "rim1",
+   "node": "wheel_RL",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "generated",
+   "source_material": "tyre 285/30 R20",
+   "node": "wheel_RL",
+   "material": "tyre",
+   "triangles": 6912
+  },
+  {
+   "source": "SUSP_RR/CaliperRR/CaliperRR_SUB1/CaliperRR_SUB1",
+   "source_material": "CSR2_Calliper_Textured",
+   "node": "brake_RR",
+   "material": "plastic_black",
+   "triangles": 30
+  },
+  {
+   "source": "SUSP_RR/CaliperRR/CaliperRR_SUB0/CaliperRR_SUB0",
+   "source_material": "CSR2_Calliper_Color",
+   "node": "brake_RR",
+   "material": "caliper",
+   "triangles": 215
+  },
+  {
+   "source": "WHEEL_RR/RIM_RR/WheelRR/WheelRR_SUB1/WheelRR_SUB1",
+   "source_material": "CSR2_Wheel1A_Tire",
+   "node": "wheel_RR",
+   "material": "replaced by a generated tyre",
+   "triangles": 1180
+  },
+  {
+   "source": "WHEEL_RR/RIM_RR/WheelRR/WheelRR_SUB0_002/WheelRR_SUB0_002_001/WheelRR_SUB0_002_001",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 152
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.036/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.036",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.035/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.035",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 80
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.034/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.034",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 45
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.033/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.033",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "logo_wheel_cap_RR",
+   "material": "logo_roundel",
+   "triangles": 90
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.033/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.033",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "badge_wheel_m_RR",
+   "material": "badge_wheel_m",
+   "triangles": 2
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.033/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.033",
+   "source_material": "CSR2_Wheel1A_Rim",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 104
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.032/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.032",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 40
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.031/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.031",
+   "source_material": "rim2",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke_face",
+   "triangles": 690
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.030/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.030",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 168
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.029/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.029",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 220
+  },
+  {
+   "source": "WHEEL_RR/rimrr/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.028/Combined3DWheel_3DWheel_Front_L_Instance1_Src4.028",
+   "source_material": "rim1",
+   "node": "wheel_RR",
+   "material": "wheel_m_double_spoke",
+   "triangles": 5711
+  },
+  {
+   "source": "DISC_RR/DiscRR/DiscRR",
+   "source_material": "disc",
+   "node": "wheel_RR",
+   "material": "brake_disc",
+   "triangles": 420
+  },
+  {
+   "source": "generated",
+   "source_material": "tyre 285/30 R20",
+   "node": "wheel_RR",
+   "material": "tyre",
+   "triangles": 6912
+  },
+  {
+   "source": "generated",
+   "source_material": "live instrument screen",
+   "node": "cockpit",
+   "material": "screen.003",
+   "triangles": 2
+  }
+ ],
+ "log": [
+  "source work/car-m4/src/as_bmw_m4_g82_manual.zip kn5 version 6 nodes 713 materials 85 textures 102",
+  "source triangles 273869 ; drawn meshes 285 with 266869 triangles",
+  "wheelbase in the file 2.81564 scale 1.01469 mid-wheelbase x 0.02178 centreline y -7e-05 body lift 0.00168",
+  "arch lips (half width, m): front 0.9392 rear 0.9377 -> tracks 1.5934 1.5744 (real 1.617 1.605 )",
+  "steering wheel pivot [0.2172 0.374  0.891 ] column axis towards the driver [-0.9248 -0.      0.3804] rake 22.36 deg",
+  "painted shell: {\"paint_triangles_before\": 34118, \"moved_to_matte_black\": 13783, \"of_them_edge_strips\": 1471}",
+  "exterior emblems: [('logo_roundel_rear', [-2.423, -0.0, 0.952], [0.016, 0.092, 0.09]), ('badge_m4_boot', [-2.379, -0.387, 0.945], [0.026, 0.108, 0.033]), ('badge_sill_L', [0.115, 0.794, 0.369], [0.742, 0.028, 0.022]), ('badge_sill_R', [0.115, -0.795, 0.369], [0.742, 0.028, 0.022]), ('badge_m_gill_L', [0.905, 0.904, 0.688], [0.064, 0.004, 0.023]), ('badge_m_gill_R', [0.905, -0.904, 0.688], [0.064, 0.004, 0.023]), ('logo_roundel_front', [2.194, -0.0, 0.703], [0.061, 0.075, 0.044]), ('badge_m4_grille', [2.243, 0.224, 0.637], [0.008, 0.061, 0.019])]",
+  "lit panels: 2 pieces; the cluster is 60 triangles, 0.008 m from the display node",
+  "tyre half widths {'F': 0.1385, 'R': 0.1489} -> tracks {'F': 1.5934, 'R': 1.5697}",
+  "wheels {\"FL\": {\"centre\": [1.4285, 0.7967, 0.3376], \"tyre\": \"275/35 R19\", \"tyre_radius\": 0.33755, \"tyre_section_width\": 0.277, \"tyre_radius_in_source\": 0.3517, \"rim_flange_radius\": 0.2586, \"rim_flange_radius_in_source\": 0.2791, \"rim_width\": 0.2663, \"rim_width_in_source\": 0.3028, \"radial_scale\": 0.9265, \"axial_scale\": 0.8795, \"brake_disc_diameter\": 0.4, \"brake_disc_diameter_in_source\": 0.4309, \"brake_scale\": 0.9284, \"disc_centre_above_hub_in_source\": 0.012, \"hub_in_source\": [1.4285, 0.7157, 0.3372], \"moved_outboard\": 0.017, \"arch_lip_half_width\": 0.9392, \"arch_lip_radius\": 0.3666, \"gap_tyre_to_arch_lip\": 0.0293}, \"FR\": {\"centre\": [1.4285, -0.7967, 0.3376], \"tyre\": \"275/35 R19\", \"tyre_radius\": 0.33755, \"tyre_section_width\": 0.277, \"tyre_radius_in_source\": 0.3517, \"rim_flange_radius\": 0.2586, \"rim_flange_radius_in_source\": 0.2791, \"rim_width\": 0.2663, \"rim_width_in_source\": 0.3028, \"radial_scale\": 0.9265, \"axial_scale\": 0.8795, \"brake_disc_diameter\": 0.4, \"brake_disc_diameter_in_source\": 0.4309, \"brake_scale\": 0.9284, \"disc_centre_above_hub_in_source\": 0.012, \"hub_in_source\": [1.4285, -0.7157, 0.3372], \"moved_outboard\": 0.017, \"arch_lip_half_width\": 0.9393, \"arch_lip_radius\": 0.3666, \"gap_tyre_to_arch_lip\": 0.0293}, \"RL\": {\"centre\": [-1.4285, 0.7848, 0.3395], \"tyre\": \"285/30 R20\", \"tyre_radius\": 0.3395, \"tyre_section_width\": 0.293, \"tyre_radius_in_source\": 0.3549, \"rim_flange_radius\": 0.2713, \"rim_flange_radius_in_source\": 0.2915, \"rim_width\": 0.2917, \"rim_width_in_source\": 0.3162, \"radial_scale\": 0.9308, \"axial_scale\": 0.9226, \"brake_disc_diameter\": 0.38, \"brake_disc_diameter_in_source\": 0.4233, \"brake_scale\": 0.8977, \"disc_centre_above_hub_in_source\": 0.011, \"hub_in_source\": [-1.4285, 0.7086, 0.3398], \"moved_outboard\": 0.0135, \"arch_lip_half_width\": 0.9377, \"arch_lip_radius\": 0.3755, \"gap_tyre_to_arch_lip\": 0.0357}, \"RR\": {\"centre\": [-1.4285, -0.7848, 0.3395], \"tyre\": \"285/30 R20\", \"tyre_radius\": 0.3395, \"tyre_section_width\": 0.293, \"tyre_radius_in_source\": 0.3549, \"rim_flange_radius\": 0.2713, \"rim_flange_radius_in_source\": 0.2915, \"rim_width\": 0.2917, \"rim_width_in_source\": 0.3162, \"radial_scale\": 0.9308, \"axial_scale\": 0.9226, \"brake_disc_diameter\": 0.38, \"brake_disc_diameter_in_source\": 0.4233, \"brake_scale\": 0.8977, \"disc_centre_above_hub_in_source\": 0.011, \"hub_in_source\": [-1.4285, -0.7086, 0.3398], \"moved_outboard\": 0.0135, \"arch_lip_half_width\": 0.9378, \"arch_lip_radius\": 0.3755, \"gap_tyre_to_arch_lip\": 0.0357}}",
+  "arch relief (bump travel 0.085 m, margin 0.003 m): {\"FL\": {\"vertices_moved\": 72, \"furthest_mm\": 11.8, \"not_moved_beyond_limit\": 0}, \"FR\": {\"vertices_moved\": 62, \"furthest_mm\": 11.4, \"not_moved_beyond_limit\": 0}, \"RL\": {\"vertices_moved\": 26, \"furthest_mm\": 1.9, \"not_moved_beyond_limit\": 0}, \"RR\": {\"vertices_moved\": 26, \"furthest_mm\": 1.6, \"not_moved_beyond_limit\": 0}}",
+  "driver: headrest face x -0.514 seat top z 1.235 eye [-0.324  0.374  1.125] steering hub ahead by 0.541 headliner above the eye at 1.279",
+  "live screen: centre [0.4977 0.3819 0.9323] size 0.0639 x 0.0255 faces [-0.954  0.001  0.299] u grows to the right: True",
+  "simplified plate_front__plate_frame 3584 -> 861 triangles",
+  "simplified plate_rear__plate_frame 3584 -> 863 triangles",
+  "triangles 248719 vertices 194646 meshes 108 materials 60",
+  "dimensions {\"length\": 4.778, \"width_body\": 1.8786, \"width_with_mirrors\": 2.0785, \"height\": 1.4068, \"wheelbase\": 2.857, \"track_front\": 1.5934, \"track_rear\": 1.5697, \"front_overhang\": 0.8425, \"rear_overhang\": 1.0786, \"ground_clearance\": 0.1208, \"lowest_point\": 0.0, \"lateral_centre\": -0.0002}",
+  "against the real car {\"length\": {\"model\": 4.778, \"real\": 4.794, \"difference_mm\": -16.0, \"percent\": -0.33}, \"width\": {\"model\": 1.8786, \"real\": 1.887, \"difference_mm\": -8.4, \"percent\": -0.45}, \"height\": {\"model\": 1.4068, \"real\": 1.393, \"difference_mm\": 13.8, \"percent\": 0.99}, \"wheelbase\": {\"model\": 2.857, \"real\": 2.857, \"difference_mm\": 0.0, \"percent\": 0.0}, \"track_front\": {\"model\": 1.5934, \"real\": 1.617, \"difference_mm\": -23.6, \"percent\": -1.46}, \"track_rear\": {\"model\": 1.5697, \"real\": 1.605, \"difference_mm\": -35.3, \"percent\": -2.2}}",
+  "wheel clearance {\"ride height\": {\"FL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"FR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}}, \"bump 30 mm\": {\"FL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"FR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}}, \"bump 60 mm\": {\"FL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"FR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}}, \"full bump 85 mm\": {\"FL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"FR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"RR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}}, \"full lock 33 deg\": {\"FL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"FR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}}, \"full lock 33 deg, bump 40 mm\": {\"FL\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}, \"FR\": {\"outer_body_vertices_inside\": 0, \"outer_body_deepest_mm\": 0.0, \"liner_vertices_inside\": 0, \"liner_deepest_mm\": 0.0}}, \"full lock 33 deg, full bump\": {\"FL\": {\"outer_body_vertices_inside\": 40, \"outer_body_deepest_mm\": 28.6, \"liner_vertices_inside\": 14, \"liner_deepest_mm\": 28.9}, \"FR\": {\"outer_body_vertices_inside\": 30, \"outer_body_deepest_mm\": 28.6, \"liner_vertices_inside\": 14, \"liner_deepest_mm\": 28.9}}}",
+  "exported public/assets/car/m4/strada-m4.glb 9784660 bytes; images 39 2622815 bytes; geometry 7057417 bytes; extensions ['KHR_materials_clearcoat', 'KHR_materials_emissive_strength'] None"
+ ]
+}

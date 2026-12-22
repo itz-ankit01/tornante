@@ -1,0 +1,433 @@
+{
+ "source": {
+  "title": "Selva Hypercar concept by Max Hordin 2019",
+  "author": "Max Hordin",
+  "url": "https://sketchfab.com/3d-models/selva-hypercar-concept-by-max-hordin-2019-e426a6e57b364b3fa6c29775c72cac05",
+  "licence": "CC-BY-4.0",
+  "triangles": 1257686
+ },
+ "frame": "glTF: +X forward, +Y up, +Z right, metres, origin on the ground under mid-wheelbase",
+ "scale": {
+  "uniform": 1.027,
+  "lateral_factor_front_axle": 0.99494,
+  "lateral_factor_rear_axle": 0.98131,
+  "pitch_deg": 0.3521,
+  "ride_lift": 0.008
+ },
+ "wheelbase": 2.75,
+ "track": 1.7,
+ "tyre_radius": 0.36,
+ "length": 4.4355,
+ "width_over_tyres_and_mirrors": 2.0572,
+ "height": 1.2381,
+ "lowest_point": 0.0,
+ "body_min_z_ride_height": 0.0797,
+ "front_overhang": 0.9194,
+ "rear_overhang": 0.7661,
+ "cockpit_camera_gltf": [
+  -0.064,
+  0.9276,
+  -0.392
+ ],
+ "steering_wheel_hub_gltf": [
+  0.5332,
+  0.7509,
+  -0.3932
+ ],
+ "wheels": {
+  "FL": {
+   "node": [
+    1.375,
+    0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.3081,
+   "rim_radius": 0.3003,
+   "rim_half_width": 0.145,
+   "rim_centre_y_in_node": -0.0001,
+   "bounds_centre_y_in_node": -0.0001,
+   "designed_offset": [
+    0.0,
+    0.0,
+    -0.008
+   ],
+   "triangles": 32448
+  },
+  "FR": {
+   "node": [
+    1.375,
+    -0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.3081,
+   "rim_radius": 0.3003,
+   "rim_half_width": 0.145,
+   "rim_centre_y_in_node": 0.0001,
+   "bounds_centre_y_in_node": 0.0001,
+   "designed_offset": [
+    -0.0,
+    0.0,
+    -0.008
+   ],
+   "triangles": 32449
+  },
+  "RL": {
+   "node": [
+    -1.375,
+    0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.3531,
+   "rim_radius": 0.2995,
+   "rim_half_width": 0.1675,
+   "rim_centre_y_in_node": 0.0021,
+   "bounds_centre_y_in_node": 0.0021,
+   "designed_offset": [
+    0.0,
+    -0.0,
+    -0.008
+   ],
+   "triangles": 32448
+  },
+  "RR": {
+   "node": [
+    -1.375,
+    -0.85,
+    0.36
+   ],
+   "tyre_radius": 0.36,
+   "width": 0.3531,
+   "rim_radius": 0.2995,
+   "rim_half_width": 0.1675,
+   "rim_centre_y_in_node": -0.0021,
+   "bounds_centre_y_in_node": -0.0021,
+   "designed_offset": [
+    -0.0,
+    -0.0,
+    -0.008
+   ],
+   "triangles": 32447
+  }
+ },
+ "triangles": {
+  "wheel_FL": 27325,
+  "brake_FL": 5519,
+  "wheel_FR": 27351,
+  "brake_FR": 5517,
+  "wheel_RL": 27515,
+  "brake_RL": 5479,
+  "wheel_RR": 27761,
+  "brake_RR": 5506,
+  "body": 246705,
+  "canopy_glass": 8924,
+  "cockpit": 42398,
+  "steering_wheel": 8282
+ },
+ "triangles_total": 438282,
+ "removed_parts": {
+  "body": [
+   [
+    600,
+    [
+     -0.0219,
+     -1.3576,
+     0.6183
+    ],
+    [
+     0.0221,
+     -1.2979,
+     0.6555
+    ]
+   ],
+   [
+    600,
+    [
+     -0.022,
+     2.206,
+     0.6431
+    ],
+    [
+     0.022,
+     2.216,
+     0.7127
+    ]
+   ],
+   [
+    152,
+    [
+     -0.1509,
+     2.1523,
+     0.4825
+    ],
+    [
+     0.1509,
+     2.1647,
+     0.6336
+    ]
+   ]
+  ],
+  "console": [
+   [
+    219,
+    [
+     0.0906,
+     -0.006,
+     -0.0543
+    ],
+    [
+     0.2352,
+     0.0868,
+     0.0543
+    ]
+   ],
+   [
+    30,
+    [
+     0.0985,
+     0.0479,
+     0.0
+    ],
+    [
+     0.1419,
+     0.0754,
+     0.0393
+    ]
+   ],
+   [
+    29,
+    [
+     0.0985,
+     0.0479,
+     -0.0392
+    ],
+    [
+     0.1418,
+     0.0754,
+     -0.0
+    ]
+   ],
+   [
+    21,
+    [
+     0.1223,
+     0.0479,
+     -0.0173
+    ],
+    [
+     0.1419,
+     0.0606,
+     0.0173
+    ]
+   ],
+   [
+    3363,
+    [
+     0.0906,
+     -0.0031,
+     -0.0543
+    ],
+    [
+     0.2357,
+     0.0878,
+     0.0543
+    ]
+   ]
+  ]
+ },
+ "part_triangles": {
+  "Object_4 paint": 41430,
+  "Object_109 paint": 15912,
+  "Object_86 paint": 2512,
+  "Object_5 carbon": 352,
+  "Object_7 carbon": 56,
+  "Object_9 carbon": 25810,
+  "Object_11 matte_black": 7330,
+  "Object_12 exhaust": 3184,
+  "Object_22 trim_black": 1920,
+  "Object_24 light_front": 992,
+  "Object_25 trim_black": 5125,
+  "Object_26 dark_chrome": 3528,
+  "Object_27 trim_black": 1928,
+  "Object_28 lens": 6392,
+  "Object_29 matte_black": 640,
+  "Object_30 light_rear": 4704,
+  "Object_32 carbon": 3092,
+  "Object_34 trim_black": 504,
+  "Object_36 dark_chrome": 896,
+  "Object_73 dark_chrome": 1440,
+  "Object_74 trim_black": 832,
+  "Object_83 dark_chrome": 1116,
+  "Object_87 dark_chrome": 2010,
+  "Object_88 trim_black": 728,
+  "Object_67 carbon": 1806,
+  "Object_70 carbon": 1806,
+  "Object_92 trim_black": 2352,
+  "Object_94 trim_black": 3224,
+  "Object_126 trim_black": 4606,
+  "Object_129 trim_black": 896,
+  "Object_130 trim_black": 1890,
+  "Object_110 carbon": 13213,
+  "Object_111 accent_bronze": 3776,
+  "Object_112 mirror": 884,
+  "Object_114 dark_chrome": 896,
+  "grille": 62946,
+  "Object_128 glass": 4988,
+  "Object_125 glass": 3936,
+  "Object_116 interior": 9998,
+  "Object_117 leather": 12877,
+  "Object_113 leather": 2678,
+  "Object_118 trim_black": 2300,
+  "Object_119 metal_satin": 2002,
+  "Object_120 accent_bronze": 70,
+  "Object_121 interior": 1703,
+  "Object_122 trim_black": 2969,
+  "Object_123 accent_bronze": 1634,
+  "Object_132 accent_bronze": 560,
+  "Object_134 carbon": 2562
+ },
+ "orientation_pass": {
+  "wheel_FL": {
+   "triangles": 26995,
+   "parts": 42,
+   "flipped_triangles": 0,
+   "seen_triangles": 14805,
+   "twins_added": 330
+  },
+  "brake_FL": {
+   "triangles": 5453,
+   "parts": 16,
+   "flipped_triangles": 0,
+   "seen_triangles": 1580,
+   "twins_added": 66
+  },
+  "wheel_FR": {
+   "triangles": 26996,
+   "parts": 42,
+   "flipped_triangles": 879,
+   "seen_triangles": 14252,
+   "twins_added": 355
+  },
+  "brake_FR": {
+   "triangles": 5453,
+   "parts": 16,
+   "flipped_triangles": 5177,
+   "seen_triangles": 1503,
+   "twins_added": 64
+  },
+  "wheel_RL": {
+   "triangles": 26995,
+   "parts": 42,
+   "flipped_triangles": 879,
+   "seen_triangles": 14253,
+   "twins_added": 520
+  },
+  "brake_RL": {
+   "triangles": 5453,
+   "parts": 16,
+   "flipped_triangles": 0,
+   "seen_triangles": 1392,
+   "twins_added": 26
+  },
+  "wheel_RR": {
+   "triangles": 26995,
+   "parts": 42,
+   "flipped_triangles": 877,
+   "seen_triangles": 14019,
+   "twins_added": 766
+  },
+  "brake_RR": {
+   "triangles": 5452,
+   "parts": 16,
+   "flipped_triangles": 0,
+   "seen_triangles": 1400,
+   "twins_added": 54
+  },
+  "body": {
+   "triangles": 230824,
+   "parts": 170,
+   "flipped_triangles": 86677,
+   "seen_triangles": 83825,
+   "twins_added": 15881
+  },
+  "canopy_glass": {
+   "triangles": 8924,
+   "parts": 7,
+   "flipped_triangles": 0,
+   "seen_triangles": 0,
+   "twins_added": 0
+  },
+  "cockpit": {
+   "triangles": 39353,
+   "parts": 82,
+   "flipped_triangles": 38213,
+   "seen_triangles": 17797,
+   "twins_added": 3045
+  },
+  "steering_wheel": {
+   "triangles": 8282,
+   "parts": 14,
+   "flipped_triangles": 0,
+   "seen_triangles": 3565,
+   "twins_added": 0
+  }
+ },
+ "log": [
+  "source triangles 1257686",
+  "removed 5 part(s) from Object_119 (console emblem): [(219, [0.0906, -0.006, -0.0543], [0.2352, 0.0868, 0.0543]), (30, [0.0985, 0.0479, 0.0], [0.1419, 0.0754, 0.0393]), (29, [0.0985, 0.0479, -0.0392], [0.1418, 0.0754, -0.0]), (21, [0.1223, 0.0479, -0.0173], [0.1419, 0.0606, 0.0173]), (3363, [0.0906, -0.0031, -0.0543], [0.2357, 0.0878, 0.0543])]",
+  "src wheel FL centre [ 0.8319 -1.2082  0.3414] R 0.3346 bead r 0.2691 tyre half w 0.1319 rim R 0.279 rim half w 0.1354",
+  "src wheel FR centre [-0.8319 -1.2082  0.3414] R 0.3346 bead r 0.2691 tyre half w 0.1319 rim R 0.279 rim half w 0.1354",
+  "src wheel RL centre [0.8434 1.4694 0.3579] R 0.3504 bead r 0.2821 tyre half w 0.1599 rim R 0.2915 rim half w 0.1638",
+  "src wheel RR centre [-0.8434  1.4694  0.3579] R 0.3504 bead r 0.2821 tyre half w 0.1599 rim R 0.2915 rim half w 0.1638",
+  "scale S 1.027 lateral factor front/rear 0.99494 0.98131 src wheelbase 2.6777 src front/rear centre x 0.8319 0.8434",
+  "body pitch (deg) 0.3521 front centre -> [1.375 0.85  0.368] rear centre -> [-1.375  0.85   0.368]",
+  "wheel FL assembly scale 1.076 node offset vs designed position (m) [0.0, 0.0, -0.008]",
+  "wheel FR assembly scale 1.076 node offset vs designed position (m) [-0.0, 0.0, -0.008]",
+  "wheel RL assembly scale 1.0274 node offset vs designed position (m) [0.0, -0.0, -0.008]",
+  "wheel RR assembly scale 1.0274 node offset vs designed position (m) [-0.0, -0.0, -0.008]",
+  "removed 3 part(s) from FL_inlay (wheel-centre emblem): [(320, [0.9483, -1.2346, 0.3149], [0.9493, -1.1818, 0.3676]), (172, [0.9503, -1.2238, 0.3183], [0.9505, -1.1899, 0.3651]), (180, [0.9494, -1.2239, 0.318], [0.9504, -1.1898, 0.3652])]",
+  "removed 2 part(s) from FL_rim (wheel-nut logo + stencil disc): [(372, [0.949, -1.2334, 0.3162], [0.9496, -1.183, 0.3665]), (180, [0.9502, -1.2238, 0.3182], [0.9505, -1.1899, 0.3651])]",
+  "removed 3 part(s) from FL_cal (caliper letter counters): [(173, [0.9091, -1.0564, 0.3233], [0.9121, -1.045, 0.3302]), (141, [0.9092, -1.0505, 0.3397], [0.9114, -1.0444, 0.3449]), (391, [0.9092, -1.0569, 0.3538], [0.9122, -1.0457, 0.3652])]",
+  "caliper pad FL lettering box [ 0.9103 -1.0625  0.2965] [ 0.9129 -1.0415  0.3846] face x 0.9135",
+  "rim FL R 0.3003 flanges y -0.1451 0.145 bbox y -0.1451 0.1461 src tyre half w (scaled) 0.142",
+  "built wheel FL {'node': [1.375, 0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.3081, 'rim_radius': 0.3003, 'rim_half_width': 0.145, 'rim_centre_y_in_node': -0.0001, 'bounds_centre_y_in_node': -0.0001, 'designed_offset': [0.0, 0.0, -0.008], 'triangles': 32448}",
+  "removed 3 part(s) from FR_inlay (wheel-centre emblem): [(320, [-0.9493, -1.2346, 0.3149], [-0.9483, -1.1818, 0.3676]), (172, [-0.9505, -1.2238, 0.3183], [-0.9503, -1.1899, 0.3651]), (180, [-0.9504, -1.2239, 0.318], [-0.9494, -1.1898, 0.3652])]",
+  "removed 2 part(s) from FR_rim (wheel-nut logo + stencil disc): [(372, [-0.9496, -1.2334, 0.3162], [-0.949, -1.183, 0.3665]), (180, [-0.9505, -1.2238, 0.3182], [-0.9502, -1.1899, 0.3651])]",
+  "removed 3 part(s) from FR_cal (caliper letter counters): [(173, [-0.9121, -1.0564, 0.3523], [-0.9091, -1.045, 0.3592]), (141, [-0.9114, -1.0505, 0.3376], [-0.9092, -1.0444, 0.3428]), (391, [-0.9122, -1.0569, 0.3173], [-0.9092, -1.0457, 0.3287])]",
+  "caliper pad FR lettering box [-0.9129 -1.0625  0.2979] [-0.9103 -1.0415  0.386 ] face x -0.9135",
+  "rim FR R 0.3003 flanges y -0.145 0.1451 bbox y -0.1461 0.1451 src tyre half w (scaled) 0.142",
+  "built wheel FR {'node': [1.375, -0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.3081, 'rim_radius': 0.3003, 'rim_half_width': 0.145, 'rim_centre_y_in_node': 0.0001, 'bounds_centre_y_in_node': 0.0001, 'designed_offset': [-0.0, 0.0, -0.008], 'triangles': 32449}",
+  "removed 3 part(s) from RL_inlay (wheel-centre emblem): [(320, [0.9832, 1.4431, 0.3316], [0.9843, 1.4958, 0.3843]), (172, [0.9853, 1.4509, 0.3349], [0.9855, 1.485, 0.3818]), (180, [0.9844, 1.4508, 0.3347], [0.9853, 1.4852, 0.3819])]",
+  "removed 2 part(s) from RL_rim (wheel-nut logo + stencil disc): [(372, [0.9839, 1.4443, 0.3329], [0.9846, 1.4946, 0.3832]), (180, [0.9852, 1.4509, 0.3349], [0.9855, 1.4851, 0.3818])]",
+  "removed 3 part(s) from RL_cal (caliper letter counters): [(173, [0.9091, 1.3062, 0.3689], [0.9121, 1.3176, 0.3759]), (141, [0.9092, 1.3056, 0.3543], [0.9114, 1.3117, 0.3595]), (391, [0.9092, 1.3069, 0.334], [0.9122, 1.3181, 0.3454])]",
+  "caliper pad RL lettering box [0.9103 1.3027 0.3146] [0.9129 1.3238 0.4027] face x 0.9135",
+  "rim RL R 0.2995 flanges y -0.1655 0.1696 bbox y -0.1655 0.171 src tyre half w (scaled) 0.1643",
+  "built wheel RL {'node': [-1.375, 0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.3531, 'rim_radius': 0.2995, 'rim_half_width': 0.1675, 'rim_centre_y_in_node': 0.0021, 'bounds_centre_y_in_node': 0.0021, 'designed_offset': [0.0, -0.0, -0.008], 'triangles': 32448}",
+  "removed 3 part(s) from RR_inlay (wheel-centre emblem): [(320, [-0.9843, 1.4431, 0.3316], [-0.9832, 1.4958, 0.3843]), (172, [-0.9855, 1.4509, 0.3349], [-0.9853, 1.485, 0.3818]), (180, [-0.9853, 1.4508, 0.3347], [-0.9844, 1.4852, 0.3819])]",
+  "removed 2 part(s) from RR_rim (wheel-nut logo + stencil disc): [(372, [-0.9846, 1.4443, 0.3329], [-0.9839, 1.4946, 0.3832]), (180, [-0.9855, 1.4509, 0.3349], [-0.9852, 1.4851, 0.3818])]",
+  "removed 3 part(s) from RR_cal (caliper letter counters): [(173, [-0.9121, 1.3062, 0.3689], [-0.9091, 1.3176, 0.3759]), (141, [-0.9114, 1.3056, 0.3543], [-0.9092, 1.3117, 0.3595]), (391, [-0.9122, 1.3069, 0.334], [-0.9092, 1.3181, 0.3454])]",
+  "caliper pad RR lettering box [-0.9129  1.3027  0.3146] [-0.9103  1.3238  0.4027] face x -0.9135",
+  "rim RR R 0.2995 flanges y -0.1696 0.1655 bbox y -0.171 0.1655 src tyre half w (scaled) 0.1643",
+  "built wheel RR {'node': [-1.375, -0.85, 0.36], 'tyre_radius': 0.36, 'width': 0.3531, 'rim_radius': 0.2995, 'rim_half_width': 0.1675, 'rim_centre_y_in_node': -0.0021, 'bounds_centre_y_in_node': -0.0021, 'designed_offset': [-0.0, -0.0, -0.008], 'triangles': 32447}",
+  "removed 3 part(s) from Object_9 (number plate + emblem shields): [(600, [-0.0219, -1.3576, 0.6183], [0.0221, -1.2979, 0.6555]), (600, [-0.022, 2.206, 0.6431], [0.022, 2.216, 0.7127]), (152, [-0.1509, 2.1523, 0.4825], [0.1509, 2.1647, 0.6336])]",
+  "capped a hole of Object_4 as tail_cap rim vertices 96 size [0.0481 0.0109 0.0766]",
+  "seat centre x 0.399 steering hub [ 0.386 -0.391  0.719] headrest front y 0.39 top z 1.01 eye (src) [0.386 0.19  0.895]",
+  "steering pad (local) min [-0.691 -0.681  0.187] max [0.681 0.691 0.461] verts 1928",
+  "steering wheel: source column axis (vehicle frame) [ 0.965 -0.005 -0.262] tilt vs the game axis (deg) 10.64 source turn angle (deg) 55.4 signs -1.0 1.0 local scale [0.099 0.099 0.099]",
+  "orientation wheel_FL {'triangles': 26995, 'parts': 42, 'flipped_triangles': 0, 'seen_triangles': 14805, 'twins_added': 330}",
+  "orientation brake_FL {'triangles': 5453, 'parts': 16, 'flipped_triangles': 0, 'seen_triangles': 1580, 'twins_added': 66}",
+  "orientation wheel_FR {'triangles': 26996, 'parts': 42, 'flipped_triangles': 879, 'seen_triangles': 14252, 'twins_added': 355}",
+  "orientation brake_FR {'triangles': 5453, 'parts': 16, 'flipped_triangles': 5177, 'seen_triangles': 1503, 'twins_added': 64}",
+  "orientation wheel_RL {'triangles': 26995, 'parts': 42, 'flipped_triangles': 879, 'seen_triangles': 14253, 'twins_added': 520}",
+  "orientation brake_RL {'triangles': 5453, 'parts': 16, 'flipped_triangles': 0, 'seen_triangles': 1392, 'twins_added': 26}",
+  "orientation wheel_RR {'triangles': 26995, 'parts': 42, 'flipped_triangles': 877, 'seen_triangles': 14019, 'twins_added': 766}",
+  "orientation brake_RR {'triangles': 5452, 'parts': 16, 'flipped_triangles': 0, 'seen_triangles': 1400, 'twins_added': 54}",
+  "orientation body {'triangles': 230824, 'parts': 170, 'flipped_triangles': 86677, 'seen_triangles': 83825, 'twins_added': 15881}",
+  "orientation canopy_glass {'triangles': 8924, 'parts': 7, 'flipped_triangles': 0, 'seen_triangles': 0, 'twins_added': 0}",
+  "orientation cockpit {'triangles': 39353, 'parts': 82, 'flipped_triangles': 38213, 'seen_triangles': 17797, 'twins_added': 3045}",
+  "orientation steering_wheel {'triangles': 8282, 'parts': 14, 'flipped_triangles': 0, 'seen_triangles': 3565, 'twins_added': 0}"
+ ],
+ "bytes": 10218000
+}

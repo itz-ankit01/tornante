@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flora viewer</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0d10; color: #e8e6e0; font: 12px/1.4 -apple-system, Helvetica, Arial, sans-serif; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #hud { position: fixed; left: 10px; bottom: 8px; white-space: pre; text-shadow: 0 1px 2px #000; pointer-events: none; }
+      #labels { position: fixed; inset: 0; pointer-events: none; }
+      #labels div { position: absolute; transform: translate(-50%, 0); background: rgba(0, 0, 0, 0.55); padding: 1px 6px; border-radius: 3px; white-space: nowrap; }
+      #labels b { color: #ffd24a; font-weight: 600; }
+      #nav { position: fixed; right: 10px; top: 8px; text-align: right; }
+      #nav a { color: #9fc3ff; margin-left: 8px; }
+      body.shot #nav { display: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div id="hud"></div>
+    <div id="nav"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

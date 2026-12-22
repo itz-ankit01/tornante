@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roadside kit · dev</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0b0d0a; overflow: hidden; }
+      canvas { display: block; width: 100vw; height: 100vh; }
+      #hud { position: fixed; left: 8px; top: 8px; font: 12px/1.35 ui-monospace, Menlo, monospace; color: #e8ecd8; background: rgba(0,0,0,.45); padding: 6px 8px; border-radius: 4px; white-space: pre; pointer-events: none; }
+      body.shot #hud { display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="hud">loading…</div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

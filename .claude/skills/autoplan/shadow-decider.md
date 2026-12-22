@@ -1,0 +1,1 @@
+/Users/lonewolf/Desktop/strada/.claude/skills/gstack/autoplan/shadow-decider.md

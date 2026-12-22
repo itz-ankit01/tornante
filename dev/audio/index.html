@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Audio bench</title>
+    <link rel="icon" href="data:," />
+    <style>
+      :root {
+        --bg: #0d0f0e;
+        --panel: #151917;
+        --line: #26302b;
+        --fg: #dfe6dc;
+        --dim: #8c978e;
+        --accent: #d9b35a;
+        --good: #7fcf8c;
+        --warn: #e58a5a;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--fg); font: 13px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+      header { display: flex; align-items: baseline; gap: 14px; padding: 16px 20px 10px; border-bottom: 1px solid var(--line); }
+      header h1 { margin: 0; font-size: 17px; font-weight: 600; letter-spacing: 0.02em; }
+      header .sub { color: var(--dim); }
+      main { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 14px; padding: 14px 20px 28px; align-items: start; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+      section + section { margin-top: 14px; }
+      h2 { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); }
+      .row { display: grid; grid-template-columns: 92px 1fr 74px; align-items: center; gap: 8px; margin: 5px 0; }
+      .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); }
+      select, button { font: inherit; color: var(--fg); background: #1d2320; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+      button { cursor: pointer; }
+      button:hover { border-color: var(--accent); }
+      button.primary { background: var(--accent); color: #17130a; border-color: var(--accent); font-weight: 600; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      .buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .checks { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; color: var(--dim); }
+      .checks label { display: flex; gap: 6px; align-items: center; }
+      #status { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.7; white-space: pre-line; color: var(--dim); min-height: 8.5em; }
+      [hidden] { display: none !important; }
+      #status b { color: var(--fg); font-weight: 500; }
+      canvas { display: block; width: 100%; background: #0a0c0b; border-radius: 6px; }
+      #spectrum { height: 220px; }
+      #meters { height: 34px; margin-top: 8px; }
+      #report { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre-wrap; color: var(--fg); margin: 10px 0; }
+      #spectrogram { height: auto; image-rendering: pixelated; margin-top: 8px; }
+      audio { width: 100%; margin-top: 8px; }
+      .hint { color: var(--dim); margin: 6px 0 0; }
+      a { color: var(--accent); }
+      @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="title">Audio bench</h1>
+      <span class="sub">engine, tyres, wind, impacts, forest, UI — all synthesised</span>
+    </header>
+    <main>
+      <div>
+        <section>
+          <h2>Transport</h2>
+          <div class="buttons">
+            <button id="start" class="primary">Start audio</button>
+            <button id="suspend">Suspend</button>
+            <button id="cycle-drive">Drive cycle</button>
+            <button id="cycle-cruise">Cruise</button>
+            <button id="cycle-passby">Pass-by</button>
+            <button id="cycle-events">Events</button>
+            <button id="cycle-stop">Stop cycle</button>
+          </div>
+          <p class="hint">Sliders are live. A cycle takes over the sliders for 11 s. Hold <b>W</b> to rev, <b>S</b> to brake in “virtual drive”. Offline previews use the engine chosen below.</p>
+          <div class="checks">
+            <label><input type="checkbox" id="virtual" /> virtual drive (W / S)</label>
+            <label><input type="checkbox" id="paused" /> paused (car out, menus in)</label>
+            <label><input type="checkbox" id="mute" /> mute</label>
+            <label><input type="checkbox" id="ground" checked /> on ground</label>
+            <label><input type="checkbox" id="forest" checked /> forest</label>
+            <label><input type="checkbox" id="limiter" /> rev limiter cutting</label>
+          </div>
+        </section>
+        <section>
+          <h2>Car</h2>
+          <div class="row"><label for="voice">engine</label><select id="voice"></select><output></output></div>
+          <div id="sliders"></div>
+          <div class="row"><label for="camera">camera</label><select id="camera"><option value="tpv">chase (tpv)</option><option value="fpv">cockpit (fpv)</option><option value="roadside">roadside</option></select><output></output></div>
+          <div class="row"><label for="surface">surface</label><select id="surface"><option>asphalt</option><option>wet</option><option>leaves</option><option>grass</option><option>gravel</option></select><output></output></div>
+          <div class="buttons">
+            <button id="gear-down">Gear −</button>
+            <button id="gear-up">Gear +</button>
+            <button id="impact-1">Impact light</button>
+            <button id="impact-2">medium</button>
+            <button id="impact-3">heavy</button>
+            <select id="impact-side" title="which side of the car is hit"><option value="0">centre</option><option value="-1">left</option><option value="1">right</option></select>
+            <button id="ui-click">UI click</button>
+            <button id="ui-confirm">confirm</button>
+            <button id="ui-back">back</button>
+          </div>
+        </section>
+        <section>
+          <h2>Mixer</h2>
+          <div id="mixer"></div>
+        </section>
+        <section>
+          <h2>Status</h2>
+          <div id="status">not started</div>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h2>Output</h2>
+          <canvas id="spectrum" width="1200" height="440"></canvas>
+          <canvas id="meters" width="1200" height="68"></canvas>
+        </section>
+        <section>
+          <h2>Offline preview (OfflineAudioContext)</h2>
+          <div class="buttons">
+            <button data-render="cruise:tpv:auto">Cruise · exterior</button>
+            <button data-render="drive:tpv:auto">Drive · exterior</button>
+            <button data-render="drive:fpv:auto">Drive · cockpit</button>
+            <button data-render="drive:tpv:fallback">Drive · oscillator engine</button>
+            <button data-render="passby:roadside:auto">Pass-by · roadside</button>
+            <button data-render="events:tpv:auto">Events</button>
+          </div>
+          <div id="report">Render a cycle faster than real time through the real graph, then inspect levels, loudness and the spectrogram.</div>
+          <audio id="player" controls hidden></audio>
+          <canvas id="spectrogram" width="1260" height="554" hidden></canvas>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

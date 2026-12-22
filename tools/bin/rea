@@ -1,0 +1,131 @@
+#!/bin/sh
+# strada/tools/bin/rea - project-local REA CLI (rea-agents 7.2.0). See docs/rea.md.
+# Runs strada's Node 24.24.0 with strada's REA entry script and keeps all REA
+# runtime state inside strada/tools/rea. The env below must stay identical to
+# mcpServers.rea.env in strada/.mcp.json.
+set -eu
+
+# Locate strada from this file, following symlinks.
+self=$0
+while [ -L "$self" ]; do
+  target=$(readlink "$self")
+  case $target in
+    /*) self=$target ;;
+    *) self=$(dirname -- "$self")/$target ;;
+  esac
+done
+STRADA_ROOT=$(CDPATH= cd -- "$(dirname -- "$self")/../.." && pwd -P)
+
+NODE=$STRADA_ROOT/tools/node/bin/node
+REA_ENTRY=$STRADA_ROOT/tools/rea/node_modules/rea-agents/scripts/rea.mjs
+REA_STATE=$STRADA_ROOT/tools/rea
+
+if [ ! -x "$NODE" ]; then
+  echo "rea (strada): Node runtime not found: $NODE" >&2
+  exit 127
+fi
+if [ ! -f "$REA_ENTRY" ]; then
+  echo "rea (strada): REA entry script not found: $REA_ENTRY" >&2
+  exit 127
+fi
+
+# --- Guard -------------------------------------------------------------------
+# setup, update (and its --update alias), uninstall and mcp add/remove write
+# user-level state (~/.claude.json, ~/.claude/skills, other agents' configs,
+# npm prefixes) or rewrite strada/.mcp.json. They are refused wherever they
+# appear in argv, including after REA's global flags. Only two forms pass:
+#   * a real --help or -h (REA then prints help and runs nothing);
+#   * `setup --dry-run`, with --dry-run directly after setup as REA's command.
+# REA takes --help/-h from anywhere in argv, but a valued output flag
+# (--format, --filter-output, --columns, --token-limit, --token-offset) first
+# takes the next token as its value, so `--filter-output --help` is not help.
+# REA's command is the first token left after its global flags and those
+# flag/value pairs. There is no override: run setup/update/uninstall by hand
+# outside strada only if the owner decides to, never through this wrapper.
+refuse='' other=0 mcp=0 help=0 nodry=0 dryok=0
+cmd='' want=0 aftercmd=0
+for arg in ${1+"$@"}; do
+  # Guarded words count anywhere, even as option values.
+  case $arg in
+    setup) refuse=${refuse:-setup} ;;
+    update|--update|--update=*) refuse=${refuse:-update}; other=1 ;;
+    uninstall) refuse=${refuse:-uninstall}; other=1 ;;
+    mcp) mcp=1 ;;
+    add|remove)
+      if [ "$mcp" = 1 ]; then refuse=${refuse:-"mcp $arg"}; other=1; fi ;;
+    --no-dry-run|--dry-run=*) nodry=1 ;;
+  esac
+  # --dry-run must be the token right after REA's command word `setup`.
+  if [ "$aftercmd" = 1 ]; then
+    aftercmd=0
+    if [ "$cmd" = setup ] && [ "$arg" = --dry-run ]; then dryok=1; fi
+  fi
+  if [ "$want" = 1 ]; then
+    want=0            # value of the preceding valued output flag
+    continue
+  fi
+  case $arg in
+    --format|--filter-output|--columns|--token-limit|--token-offset) want=1 ;;
+    --help|-h) help=1 ;;
+    --json|--full-output|--token-count|--no-retain|--llms|--llms-full|--mcp|--schema|--incur-update-check|--version|--timings|--no-timings|--timings=*) ;;
+    *)
+      if [ -z "$cmd" ]; then cmd=$arg; aftercmd=1; fi ;;
+  esac
+done
+if [ -n "$refuse" ]; then
+  allowed=0
+  if [ "$help" = 1 ]; then allowed=1; fi
+  if [ "$refuse" = setup ] && [ "$other" = 0 ] && [ "$dryok" = 1 ] && [ "$nodry" = 0 ]; then
+    allowed=1
+  fi
+  if [ "$allowed" != 1 ]; then
+    echo "rea (strada): refusing '$refuse': it writes outside $STRADA_ROOT or rewrites its .mcp.json." >&2
+    echo "rea (strada): REA is registered in $STRADA_ROOT/.mcp.json; to update REA follow docs/rea.md." >&2
+    echo "rea (strada): allowed: '<command> --help' and 'setup --dry-run'. A search term such as" >&2
+    echo "rea (strada): 'setup' or 'update' must not be a separate argument." >&2
+    exit 2
+  fi
+fi
+
+# --- Runtime state: everything under strada/tools/rea -------------------------
+# TMPDIR must exist before REA starts (it feeds mkdtemp). Keep it short and
+# free of dot-prefixed path elements, or Ghidra falls back to /tmp.
+(umask 077 && mkdir -p "$REA_STATE/home" "$REA_STATE/config" "$REA_STATE/data" \
+  "$REA_STATE/tmp" "$REA_STATE/cache/swift-module-cache" "$REA_STATE/cache/kuna" \
+  "$REA_STATE/cache/cutter-bridge" "$REA_STATE/state/agent-env-sandboxes")
+
+# The audit says never to set these; drop any inherited values.
+unset REA_BROWSER_NO_SANDBOX HOPPER_TARGET_PATH REA_MCP_TOOL_CATALOG_PROFILE CLAUDE_CONFIG_DIR
+
+# Same values as strada/.mcp.json -> mcpServers.rea.env
+HOME=$REA_STATE/home
+XDG_CONFIG_HOME=$REA_STATE/config
+XDG_CACHE_HOME=$REA_STATE/cache
+XDG_STATE_HOME=$REA_STATE/state
+XDG_DATA_HOME=$REA_STATE/data
+TMPDIR=$REA_STATE/tmp
+PATH=$STRADA_ROOT/tools/node/bin:/usr/bin:/bin:/usr/sbin:/sbin
+JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home
+GHIDRA_INSTALL_DIR=$STRADA_ROOT/tools/ghidra/ghidra_12.2_PUBLIC
+REA_DARWIN_MODULE_CACHE_PATH=$REA_STATE/cache/swift-module-cache
+REA_KUNA_CACHE_DIR=$REA_STATE/cache/kuna
+REA_CUTTER_BRIDGE_DIR=$REA_STATE/cache/cutter-bridge
+AGENT_ENV_LOCAL_SANDBOX_DIR=$REA_STATE/state/agent-env-sandboxes
+# xcrun (REA's Swift helper compile) keeps its lookup cache in the macOS user
+# temp dir and ignores TMPDIR; xcrun_db (absolute path) moves it into strada.
+xcrun_db=$REA_STATE/cache/xcrun_db
+REA_CLI_RETAINED_EVIDENCE_BYTES=${REA_CLI_RETAINED_EVIDENCE_BYTES:-0}
+REA_MCP_TOOL_FAMILIES=session,application,artifact,native,direct,enhanced,managed,android,apktool,flutter,uefi,electron
+REA_LOG_LEVEL=${REA_LOG_LEVEL:-error}
+NO_UPDATE_NOTIFIER=1
+npm_config_update_notifier=false
+npm_config_cache=$STRADA_ROOT/tools/cache/npm
+export HOME XDG_CONFIG_HOME XDG_CACHE_HOME XDG_STATE_HOME XDG_DATA_HOME TMPDIR PATH
+export JAVA_HOME GHIDRA_INSTALL_DIR REA_DARWIN_MODULE_CACHE_PATH REA_KUNA_CACHE_DIR
+export REA_CUTTER_BRIDGE_DIR AGENT_ENV_LOCAL_SANDBOX_DIR xcrun_db REA_CLI_RETAINED_EVIDENCE_BYTES
+export REA_MCP_TOOL_FAMILIES REA_LOG_LEVEL NO_UPDATE_NOTIFIER npm_config_update_notifier
+export npm_config_cache
+
+# exec: node replaces this shell, so signals reach it directly.
+# ${1+"$@"} because macOS /bin/sh (bash 3.2) rejects an empty "$@" under set -u.
+exec "$NODE" "$REA_ENTRY" ${1+"$@"}

@@ -1,0 +1,1 @@
+/Users/lonewolf/Desktop/strada/.claude/skills/gstack/qa/templates/qa-report-template.md

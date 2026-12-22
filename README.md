@@ -1,0 +1,43 @@
+# Tornante
+
+A calm, photoreal scenic drive in the browser: a BMW M4 Competition on a 5.3 km loop round a
+mountain lake. Three.js (WebGPU, with a WebGL2 fallback) and Rapier physics.
+
+## Run it
+
+Needs Node 22.12 or newer and Chrome (or another browser with WebGPU).
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # static site in dist/, can be hosted anywhere
+```
+
+Address options: `?tier=low|medium|high|ultra`, `?renderer=webgl2`, `?scene=forest`,
+`?mood=day|golden|dusk`, `?car=m4|coupe|hyper`, `?autopilot=1`, `?hud=0`.
+
+## Controls
+
+| Key | Does |
+|---|---|
+| W A S D or arrows | Drive, brake / reverse, steer |
+| Space | Handbrake |
+| 1–8 | Camera views: chase, cockpit, bonnet, left, right, front, top, roadside |
+| C / hold B | Next view / look back |
+| Z X | Gears |
+| G | Drive mode |
+| L | Headlights |
+| P | Autopilot |
+| T | Time trial |
+| N | Route map |
+| R | Reset the car |
+| M | Sound |
+| Esc | Pause menu (steering sensitivity, sound, quality) |
+
+## Checks
+
+```bash
+npm run typecheck
+npm test
+npm run e2e        # Playwright in Chrome, WebGPU and WebGL2
+```

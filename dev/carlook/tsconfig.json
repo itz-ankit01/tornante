@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "three": ["../../node_modules/@types/three/build/three.webgpu.d.ts"]
+    }
+  },
+  "include": ["./main.ts", "../../src/car/model.ts"]
+}
