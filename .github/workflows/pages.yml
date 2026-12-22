@@ -1,9 +1,9 @@
-# Builds the game and publishes it with GitHub Pages on every push to main.
+# Builds the game and publishes it with GitHub Pages. Run by hand only: this repository is
+# private and GitHub Pages needs a paid plan for that. Today the game is published with
+# scripts/deploy-play.sh to the public repository itz-ankit01/tornante-play instead.
 name: Deploy the game
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

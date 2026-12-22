@@ -3,6 +3,12 @@
 A calm, photoreal scenic drive in the browser: a BMW M4 Competition on a 5.3 km loop round a
 mountain lake. Three.js (WebGPU, with a WebGL2 fallback) and Rapier physics.
 
+## Play it
+
+https://itz-ankit01.github.io/tornante-play/ (Chrome or another browser with WebGPU).
+To publish a new version: `sh scripts/deploy-play.sh` (builds without source maps and pushes the
+built game to the public repository itz-ankit01/tornante-play; this repository stays private).
+
 ## Run it
 
 Needs Node 22.12 or newer and Chrome (or another browser with WebGPU).
