@@ -95,6 +95,14 @@ export interface MirrorSettings {
   readonly every: number;
 }
 
+/** Falling rain and the drops on the windscreen (render/rain.ts), in a mood with rain. */
+export interface RainSettings {
+  /** streaks drawn round the camera (one instanced draw; a downpour shows all of them) */
+  readonly streaks: number;
+  /** drops on the windscreen in the cockpit view */
+  readonly screenDrops: boolean;
+}
+
 export interface BloomSettings {
   readonly resolutionScale: number;
   readonly strength: number;
@@ -156,6 +164,7 @@ export interface QualityTier {
    * size in pixels and how often it is rendered. null: the mirrors reflect the environment.
    */
   readonly mirrors: MirrorSettings | null;
+  readonly rain: RainSettings;
   /** null = no bloom */
   readonly bloom: BloomSettings | null;
   readonly environment: { readonly pmremSize: number };
@@ -195,6 +204,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     reflections: null,
     headlights: { beams: 1 },
     mirrors: null,
+    rain: { streaks: 7000, screenDrops: true },
     bloom: { ...BLOOM, resolutionScale: 0.35 },
     environment: { pmremSize: 128 },
     world: { treeDensity: 0.6, lodDistanceScale: 0.6, groundCoverDensity: 0.4, drawDistance: 350, anisotropy: 2, largeTextures: false },
@@ -217,6 +227,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     reflections: null,
     headlights: { beams: 1 },
     mirrors: { width: 320, height: 128, every: 2 },
+    rain: { streaks: 14000, screenDrops: true },
     bloom: BLOOM,
     environment: { pmremSize: 256 },
     world: { treeDensity: 0.8, lodDistanceScale: 0.8, groundCoverDensity: 0.7, drawDistance: 500, anisotropy: 4, largeTextures: false },
@@ -245,6 +256,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     reflections: { resolutionScale: 0.5, steps: 16, refineSteps: 8, maxDistance: 60, maxRoughness: 0.36 },
     headlights: { beams: 2 },
     mirrors: { width: 400, height: 160, every: 2 },
+    rain: { streaks: 20000, screenDrops: true },
     bloom: BLOOM,
     environment: { pmremSize: 256 },
     world: { treeDensity: 1, lodDistanceScale: 1, groundCoverDensity: 1, drawDistance: 700, anisotropy: 8, largeTextures: true },
@@ -264,6 +276,7 @@ export const QUALITY_TIERS: Readonly<Record<QualityTierName, QualityTier>> = fre
     reflections: { resolutionScale: 0.75, steps: 28, refineSteps: 8, maxDistance: 90, maxRoughness: 0.46 },
     headlights: { beams: 2 },
     mirrors: { width: 480, height: 192, every: 1 },
+    rain: { streaks: 24000, screenDrops: true },
     bloom: BLOOM,
     environment: { pmremSize: 512 },
     world: { treeDensity: 1.25, lodDistanceScale: 1.4, groundCoverDensity: 1.3, drawDistance: 1000, anisotropy: 16, largeTextures: true },

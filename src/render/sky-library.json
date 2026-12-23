@@ -92,16 +92,51 @@
     "suggestedSun": {
       "azimuthDeg": 87.82,
       "elevationDeg": 45.39,
-      "illuminance": 3500,
-      "color": "#fff8f0",
-      "fogColor": "#c8ccd0"
+      "illuminance": 2200,
+      "color": "#eef2f6",
+      "fogColor": "#a3abb3"
     },
-    "suggestedDomeExposure": 0.3,
+    "suggestedDomeExposure": 0.1,
     "suggestedGrade": {
-      "exposure": 0.2,
-      "contrast": 1.08,
-      "saturation": 1.06,
-      "warmth": 0.04
+      "exposure": 0.55,
+      "contrast": 1.09,
+      "saturation": 0.9,
+      "warmth": -0.08
+    },
+    "suggestedLook": {
+      "autoBalance": 0.25,
+      "vibrance": 1,
+      "interiorStops": 0.5
+    }
+  },
+  "qwantani_moonrise_puresky": {
+    "name": "Qwantani Moonrise (Pure Sky)",
+    "dome": "qwantani_moonrise_puresky/dome",
+    "hdr": "qwantani_moonrise_puresky",
+    "vMin": 0.466796875,
+    "range": 8,
+    "sunAzimuthDeg": 53.94,
+    "sunElevationDeg": 13.8,
+    "hasSunDisc": true,
+    "suggestedSun": {
+      "azimuthDeg": 53.94,
+      "elevationDeg": 13.8,
+      "illuminance": 630,
+      "color": "#c6d3ef",
+      "fogColor": "#8aa0bd"
+    },
+    "suggestedEnvironment": 0.0255,
+    "suggestedDomeExposure": -4.05,
+    "suggestedGrade": {
+      "exposure": 3.4,
+      "contrast": 1.04,
+      "saturation": 0.72,
+      "warmth": -0.22
+    },
+    "suggestedLook": {
+      "autoBalance": 0,
+      "vibrance": 1,
+      "interiorStops": 0.35
     }
   }
 }

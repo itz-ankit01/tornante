@@ -8,6 +8,10 @@
  *                       environment alone. Mirror-smooth water belongs only where it is 1: with the
  *                       environment alone a puddle mirrors the open sky wherever it lies (a white
  *                       cut-out on a road through a wood).
+ *   skyLight            the sky's light on the land against an evening or day sky (1): about 0.03 at
+ *                       night (SceneData.environment.intensity × how open the sky is). A material
+ *                       that lights itself with a stand-in for daylight (a cabin's fill) scales it
+ *                       by this, so it does not glow as if by day at night. Set by the render context.
  *
  * `markWetSurface(material)` asks for the reflection of a wet surface (asphalt after rain): its
  * screen-space reflection covers its whole roughness range instead of handing back to the
@@ -19,6 +23,7 @@ import { uniform } from 'three/tsl';
 
 export const RENDER_HINTS = {
   screenReflections: uniform(1),
+  skyLight: uniform(1),
 };
 
 /** userData key read by the scene pass (gbuffer.ts) */

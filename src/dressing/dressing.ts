@@ -55,7 +55,7 @@ const BUCKET_TEXTURES: Record<BucketName, readonly DressingTextureGroup[]> = {
   steelNear: [], steelFar: [], sheet: [],
   rockNear: ['rockA', 'rockB'], rockFar: ['rockA', 'rockB'],
   drystone: ['drystone'], retaining: ['retaining'], ashlar: ['ashlar'], concrete: ['concrete'],
-  gravel: ['gravel', 'scree'], litter: ['litter'], foliage: ['foliage'], wood: ['branches'], glow: [],
+  gravel: ['gravel', 'scree', 'litter'], litter: ['litter'], foliage: ['foliage'], wood: ['branches'], glow: [],
 };
 
 type Range = 'near' | 'far' | 'all' | 'clutter';
@@ -63,7 +63,9 @@ const BUCKET_RANGE: Record<BucketName, Range> = {
   steelNear: 'near', steelFar: 'far', sheet: 'all',
   rockNear: 'near', rockFar: 'far',
   drystone: 'all', retaining: 'all', ashlar: 'all', concrete: 'all',
-  gravel: 'clutter', litter: 'clutter', foliage: 'clutter', wood: 'clutter', glow: 'all',
+  // (the gravel bucket is the verge strip, the shoulders and the aprons: ground, not clutter; it
+  // would show its chunk's edge popping in at the clutter range)
+  gravel: 'all', litter: 'clutter', foliage: 'clutter', wood: 'clutter', glow: 'all',
 };
 
 /** Brightness of the tunnel lamps' light at the reference sun (see materials/sheet.ts SUN_REFERENCE). */
@@ -223,7 +225,9 @@ export function tunnelEnclosure(plan: Pick<DressingPlan, 'tunnels' | 'length' | 
  */
 export const LEAF_TINT: Readonly<Record<DressingScene, readonly [number, number, number]>> = {
   forest: [1.7, 1.25, 0.72],
-  mountain: [1, 1, 1],
+  // (leaves that have lain a while in a gutter are a dull brown; the scan's own colour reads as a
+  // rusty line along the kerb from the driving seat)
+  mountain: [0.78, 0.72, 0.66],
   open: [1.12, 1.03, 0.9],
 };
 
@@ -273,7 +277,7 @@ export async function buildDressing(ctx: DressingContext): Promise<DressingHandl
     retaining: () => createMasonryMaterial(need(tex.retaining, 'retaining'), { name: 'retaining', tint: [0.95, 0.95, 0.93], moss: 1, normal: 1.15, joints: 0.3 }),
     ashlar: () => createMasonryMaterial(need(tex.ashlar, 'ashlar'), { name: 'ashlar', tint: [1.0, 0.97, 0.92], moss: 0.75, normal: 1.45, jointSpacing: 0.46, joints: 0.6 }),
     concrete: () => createConcreteMaterial(need(tex.concrete, 'concrete'), lamp),
-    gravel: () => createGravelMaterial(need(tex.gravel, 'gravel'), need(tex.scree, 'scree')),
+    gravel: () => createGravelMaterial(need(tex.gravel, 'gravel'), need(tex.scree, 'scree'), tex.litter),
     litter: () => createLitterMaterial(need(tex.litter, 'litter'), leafTint),
     foliage: () => createFoliageMaterial(need(tex.foliage, 'foliage'), tex.foliageNormal, leafTint),
     wood: () => createWoodMaterial(need(tex.branches, 'branches')),

@@ -27,7 +27,7 @@
 import './styles.css';
 import { createRenderContext, FrameClock, type StradaRenderContext } from './render';
 import { buildWorld, createAssetLoader, type StradaWorld, type WorldAssetLoader } from './world';
-import { CAR_ASSET_ID, createAutopilot, createCar, loadCarSpec, type RoadAutopilot, type StradaCar } from './car';
+import { CAR_ASSET_ID, createAutopilot, createCar, loadCarSpec, type RoadAutopilot, setRoadGrip, type StradaCar, wetAsphaltGrip } from './car';
 import { CAMERA_VIEW_LABEL, createCameraDirector, fitCamerasToCar, isCameraView, type StradaCameraDirector, viewListener } from './camera';
 import { createInput, type StradaInput } from './input';
 import { createHud, type HudDriveState, type HudV2 } from './hud';
@@ -58,7 +58,7 @@ import {
 } from './app/boot';
 import type { Action, Controls, FrameStats, QualityTierName } from './app/types';
 import { SCENE_AUTUMN } from './config/scene-autumn';
-import { LAKE_DEFAULT_MOOD, LAKE_SCENES, type LakeMood, lakeSky, parseLakeMood } from './config/scene-lake';
+import { isLakeMood, LAKE_DEFAULT_MOOD, LAKE_MOOD_LABELS, LAKE_MOOD_NAMES, LAKE_SCENES, type LakeMood, lakeSky, lakeWeather, parseLakeMood } from './config/scene-lake';
 import { buildLakeWorld, CORRIDOR, LAKE_VIEW_DISTANCE, type LakeWorld } from './route';
 import { createTraffic, parseTrafficOption, preloadTraffic, type Traffic } from './traffic';
 import { nextTier, QUALITY_TIERS, readStoredTier, storeTier } from './config/quality';
@@ -128,11 +128,23 @@ const DIAGNOSTICS_ENABLED = import.meta.env.DEV || import.meta.env.MODE === 'e2e
 const QUERY = new URLSearchParams(window.location.search);
 /** The lake route (src/route) is the scene the game opens with; `?scene=forest` selects the beech forest (src/world) */
 const SCENE_ID: 'lake' | 'forest' = (QUERY.get('scene') ?? '').trim().toLowerCase() === 'forest' ? 'forest' : 'lake';
+/** where the player's time of day is kept (the pause menu's Time of day row) */
+const MOOD_STORAGE_KEY = 'game.mood';
 /**
- * `?mood=day|golden|dusk` (config/scene-lake.ts). Without it the default mood is used, except while
- * that mood's own sky is not in the sky library yet: then the evening, which has its sky, is shown.
+ * `?mood=dusk|day|golden|rain|night` (config/scene-lake.ts); without it the time of day the player
+ * last picked in the pause menu, else the default (the evening). A mood whose own sky is not in the
+ * sky library is shown as the evening, which has its sky.
  */
-const LAKE_MOOD: LakeMood = QUERY.has('mood') ? parseLakeMood(QUERY.get('mood')) : lakeSky(LAKE_DEFAULT_MOOD).placeholder ? 'dusk' : LAKE_DEFAULT_MOOD;
+const LAKE_MOOD: LakeMood = ((): LakeMood => {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(MOOD_STORAGE_KEY);
+  } catch {
+    stored = null; // storage blocked
+  }
+  const asked = QUERY.has('mood') ? parseLakeMood(QUERY.get('mood')) : isLakeMood(stored) ? stored : LAKE_DEFAULT_MOOD;
+  return lakeSky(asked).placeholder ? 'dusk' : asked;
+})();
 const SCENE_BASE = SCENE_ID === 'lake' ? LAKE_SCENES[LAKE_MOOD] : SCENE_AUTUMN;
 /** the scene; dev builds accept `?sunAz=&sunEl=` for look tuning */
 const SCENE = DIAGNOSTICS_ENABLED ? applySceneOverrides(SCENE_BASE, window.location.search) : SCENE_BASE;
@@ -419,7 +431,7 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
   else void carLoad.files.then((files) => (files.spec === null ? prefetchBuiltInCar() : undefined));
 
   const [render, physics] = await Promise.all([
-    createRenderContext(canvas, { forceWebGL: options.forceWebGL, tier: options.tier, scene: SCENE, assets }),
+    createRenderContext(canvas, { forceWebGL: options.forceWebGL, tier: options.tier, scene: SCENE, assets, ...(SCENE_ID === 'lake' ? { weather: lakeWeather(LAKE_MOOD) } : {}) }),
     createPhysics(),
   ]);
   render.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
@@ -434,6 +446,8 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
   show('car');
   const road = world.road;
   const startDistance = road.wrap(resume?.distance ?? options.spawnDistance ?? SCENE.road.spawnDistance);
+  // a wet road (the rain) keeps only part of its grip, for the player's car and the autopilot alike
+  setRoadGrip(wetAsphaltGrip(SCENE.wetness ?? 0));
   // the car the address asked for; the built-in car, with one warning, when its files cannot be loaded
   const { car, status: carStatus } = await startCar<StradaCar>(carLoad, {
     create: (spec, look) => createCar({ scene: render.scene, physics, road, assets, spawnDistance: startDistance, spec, look }),
@@ -448,7 +462,7 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
       ? null
       : await createTraffic({
           scene: render.scene, physics, road, tier: options.worldTier, baseUrl: import.meta.env.BASE_URL, player: car.spec, spawnDistance: startDistance,
-          halfWidth: road.halfWidth, shoulder: SCENE.road.shoulderWidth, crownDrop: CORRIDOR.crownDrop, enclosureAt: (d) => (world as LakeWorld).enclosureAt(d), vehicles: trafficVehicles,
+          halfWidth: road.halfWidth, shoulder: SCENE.road.shoulderWidth, crownDrop: CORRIDOR.crownDrop, enclosureAt: (d) => (world as LakeWorld).enclosureAt(d), groundAt: (x, z) => (world as LakeWorld).heightAt(x, z), vehicles: trafficVehicles,
         }).catch((error: unknown) => {
           console.warn('[strada] traffic left out:', error);
           return null;
@@ -678,8 +692,13 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
         break;
       case 'setUnits':
         break; // the HUD has switched its readouts and remembers the choice
+      case 'setMood':
+        changeMood(command.mood);
+        break;
     }
   });
+  // the time of day: the lake's moods (the forest has one)
+  if (SCENE_ID === 'lake') hud.setMoods(LAKE_MOOD_NAMES.map((mood) => [mood, LAKE_MOOD_LABELS[mood]] as const), LAKE_MOOD);
   hud.setMuted(sound.settings.muted);
   hud.setVolume(sound.settings.volume);
 
@@ -702,6 +721,27 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
     },
     confirm: () => play.confirm(),
   });
+
+  /**
+   * A new time of day: the choice is kept, and the drive reloads where it is (the sky, the light and
+   * the world's lamps and wet surfaces are built for one mood), as after a graphics reset.
+   */
+  const changeMood = (mood: string): void => {
+    if (!isLakeMood(mood) || mood === LAKE_MOOD || stopped) return;
+    try {
+      localStorage.setItem(MOOD_STORAGE_KEY, mood);
+    } catch {
+      // storage blocked: the address carries the choice for this reload
+    }
+    hud.flash(`${LAKE_MOOD_LABELS[mood]}\u2026`);
+    stopped = true;
+    stopGameKeys();
+    sound.setHeld(true);
+    saveResume(sessionStore(), { distance: tracker.distance, camera: cameras.mode, autopilot: autopilot.engaged, view: cameras.view }, Date.now());
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('mood') || localStore() === null) url.searchParams.set('mood', mood);
+    window.location.replace(url.toString());
+  };
 
   const changeTier = async (next: QualityTierName): Promise<void> => {
     if (tierChanging || stopped) return;
@@ -894,9 +934,12 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
       // the modes (lap, splits, summary) and a stuck autopilot's recovery
       if (play.update({ dt: simDt, distance: fix.distance, lateral: fix.lateral, halfWidth: roadHere.halfWidth, speedMps: state.speedMps, x: state.position.x, z: state.position.z })) resetCar('stuck');
 
+      // rain does not fall in a tunnel
+      if (SCENE_ID === 'lake') render.setShelter((world as LakeWorld).enclosureAt(fix.distance));
       const directed = cameras.update(car.visualState(), car.cockpitAnchor, held ? 0 : frameDt);
       // look harness: a free camera overrides the director (which keeps running) until cleared
       const camera = look?.camera ?? directed;
+      car.damage.view(camera.position); // damage: smoke drawn in front of or behind the car's glass
       traffic?.frame(alpha, simDt, camera, render.headlights);
       world.update(frameDt, camera.position);
       render.setFocus(look?.focus ?? state.position);
@@ -918,7 +961,7 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
       hud.update(stats); // the HUD throttles its own DOM writes (speed 50 ms, perf 250 ms)
       car.hudDrive(drive);
       drive.autopilot = autopilot.engaged;
-      drive.damage01 = play.damage01;
+      drive.damage01 = Math.max(play.damage01, car.damage.total01); // the meter agrees with the dents on screen
       drive.routeDistance = fix.distance;
       hud.updateDrive(drive);
       // the car's sound, heard from where the camera is

@@ -38,6 +38,24 @@ export const SURFACES: Readonly<Record<SurfaceId, SurfaceTuning>> = Object.freez
   leaves: { id: 'leaves', grip: 0.56, peakScale: 1.6, slideRatio: 0.94, rolling: 0.11, rollingCrawl: 0.035, rollingSpeed: 12 },
 });
 
+/**
+ * The weather on the road: the share of its dry grip the asphalt keeps (1 dry). One factor for the
+ * whole drive, set from the scene before the car is made (main.ts: the rain's wet road); leaf litter
+ * is not changed. Read by vehicle.ts each step.
+ */
+export const ROAD_WEATHER: { asphaltGrip: number } = { asphaltGrip: 1 };
+
+/** Wet asphalt keeps about three quarters of its dry grip when soaked (tyre-test figures 0.7-0.8). */
+export function wetAsphaltGrip(wetness: number): number {
+  const w = Number.isFinite(wetness) ? Math.min(1, Math.max(0, wetness)) : 0;
+  return 1 - 0.26 * w;
+}
+
+/** Sets ROAD_WEATHER.asphaltGrip (clamped to 0.3 … 1). */
+export function setRoadGrip(factor: number): void {
+  ROAD_WEATHER.asphaltGrip = Number.isFinite(factor) ? Math.min(1, Math.max(0.3, factor)) : 1;
+}
+
 /** Rolling resistance coefficient of a surface at a speed (m/s). */
 export function rollingAt(surface: SurfaceTuning, speed: number): number {
   const t = Math.min(1, Math.abs(speed) / surface.rollingSpeed);

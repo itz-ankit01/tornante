@@ -481,6 +481,32 @@ describe('plan on a hillside with a viaduct and a tunnel', () => {
     }
   });
 
+  it('lines every bare paved edge with a verge strip, and none over a kerb, a gravel strip or a structure', () => {
+    const verges = plan.shoulders.filter((s) => s.kind === 'verge');
+    const gravel = plan.shoulders.filter((s) => s.kind !== 'verge');
+    expect(verges.length).toBeGreaterThan(0);
+    const structures = [...plan.viaducts, ...plan.tunnels];
+    for (const v of verges) {
+      expect(v.offset).toBeLessThan(plan.halfWidth);
+      expect(v.offset + v.width).toBeGreaterThan(plan.halfWidth + 0.4);
+      for (let d = v.from + 0.5; d < v.to - 0.5; d += 1) {
+        expect(covered(structures, d, plan), `verge in a structure at ${d}`).toBe(false);
+        expect(covered(plan.kerbs.filter((k) => k.side === v.side), d, plan), `verge on a kerb at ${d}`).toBe(false);
+        expect(covered(gravel.filter((g) => g.side === v.side).map((g) => ({ from: g.from + 2.5, to: g.to - 2.5 })), d, plan), `verge on gravel at ${d}`).toBe(false);
+      }
+    }
+    // every metre of open edge is kerb, gravel or verge (bar short gaps under 6 m)
+    for (const side of [1, -1] as const) {
+      let open = 0, lined = 0;
+      for (let d = 0.5; d < plan.length; d += 1) {
+        if (covered(structures, d, plan)) continue;
+        open++;
+        if ([...plan.kerbs, ...plan.shoulders].some((s) => s.side === side && covered([s], d, plan))) lined++;
+      }
+      expect(lined / open).toBeGreaterThan(0.97);
+    }
+  });
+
   it('keeps leaf drifts off the drain grates', () => {
     expect(plan.drains.length).toBeGreaterThan(5);
     for (const g of plan.drains) {

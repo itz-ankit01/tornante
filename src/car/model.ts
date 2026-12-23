@@ -112,7 +112,7 @@ import {
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { AssetLoader } from '../app/types';
 import { WHEEL_IDS } from './config';
-import { rearViewReflection } from '../render';
+import { RENDER_HINTS, rearViewReflection } from '../render';
 
 // =================================================================================================
 // Public names and defaults
@@ -329,6 +329,8 @@ function cellLine(x: FloatNode, w: number): FloatNode {
  */
 export const CAR_PART_MATRIX_KEY = 'stradaPartMatrix';
 export const CAR_PART_INFO_KEY = 'stradaPartInfo';
+/** `mesh.userData` key: the part of the car a mesh belongs to ('body', 'wheel', 'brake', 'cabin', 'glass', 'other') */
+export const CAR_PART_ZONE_KEY = 'stradaPartZone';
 const PART_MATRIX = CAR_PART_MATRIX_KEY;
 const PART_INFO = CAR_PART_INFO_KEY;
 const IDENTITY = /*@__PURE__*/ new Matrix4();
@@ -353,7 +355,7 @@ const partNormal: Vec3Node = /*@__PURE__*/ safeNormalize(partNormalRaw, vec3(0, 
  * Uses screen-space derivatives of the view position, so it needs no tangents or texture
  * coordinates. Call it only from a `normalNode` (there `normalView` is the geometric normal).
  */
-function bumpNormal(dHdx: FloatNode, dHdy: FloatNode): Vec3Node {
+export function bumpNormal(dHdx: FloatNode, dHdy: FloatNode): Vec3Node {
   const sx = positionView.dFdx();
   const sy = positionView.dFdy();
   const r1 = cross(sy, normalView);
@@ -369,7 +371,7 @@ function bumpNormal(dHdx: FloatNode, dHdy: FloatNode): Vec3Node {
  * Same, from a height field (metres). Slopes are limited to `maxSlope` (rise over run), which
  * keeps the hard edge of a raised letter or a groove from turning into a speckle of wild normals.
  */
-function bumpFromHeight(height: FloatNode, maxSlope = 1.2): Vec3Node {
+export function bumpFromHeight(height: FloatNode, maxSlope = 1.2): Vec3Node {
   const limit = length(positionView.dFdx()).add(length(positionView.dFdy())).mul(0.5 * maxSlope);
   return bumpNormal(clamp(height.dFdx(), limit.negate(), limit), clamp(height.dFdy(), limit.negate(), limit));
 }
@@ -1695,7 +1697,9 @@ export function createCarMaterials(options: CarLookOptions = {}): CarMaterials {
     const tint = authored.rgb.add(max(float(CABIN.albedoFloor).sub(luminance(authored.rgb)), 0));
     copy.colorNode = vec4(tint, authored.a);
     // more of it from above than from below, so shapes still turn
-    const strength = mix(u.power.mul(u.emissiveScale).mul(CABIN.fill), float(CABIN.insideFill), u.cameraInside);
+    // the inside fill stands in for daylight bounced round the cabin: at night there is next to none
+    // (RENDER_HINTS.skyLight is 1 in every mood but night)
+    const strength = mix(u.power.mul(u.emissiveScale).mul(CABIN.fill), float(CABIN.insideFill).mul(max(RENDER_HINTS.skyLight, 0.12)), u.cameraInside);
     const below = mix(float(CABIN.fillBelow), float(CABIN.insideFillBelow), u.cameraInside);
     const fill = tint.mul(strength).mul(mix(below, float(1), partNormal.y.mul(0.5).add(0.5)));
     copy.emissiveNode = copy.emissiveNode === null ? fill : (copy.emissiveNode as Vec3Node).add(fill);
@@ -1839,6 +1843,8 @@ export function createCarMaterials(options: CarLookOptions = {}): CarMaterials {
       const { zone, frame } = zoneOf(mesh, root, zones);
       const toPart = new Matrix4().copy(frame.matrixWorld).invert().multiply(mesh.matrixWorld);
       mesh.userData[PART_MATRIX] = toPart;
+      // which part of the car the mesh belongs to (damage-look.ts dents the body and the glass only)
+      mesh.userData[CAR_PART_ZONE_KEY] = zone;
 
       let entry: LibraryEntry | null = null;
       let badgeMaterial = false;

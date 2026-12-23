@@ -21,8 +21,8 @@ export const MASONRY_KIND = { wall: 0, ring: 1, dressed: 2, soffit: 3, under: 4 
  */
 export const ROCK_KIND = { face: 0, loose: 1, tunnel: 2 } as const;
 
-/** `aData.w` of the gravel material: (across 0 inner … 1 outer, end fade 0..1, scree 0..1, kind). */
-export const GRAVEL_KIND = { shoulder: 0, apron: 1, soil: 2 } as const;
+/** `aData.w` of the gravel material: (across 0 inner … 1 outer, end fade 0..1, scree 0..1, kind). A verge strip carries its width in metres where the others carry scree. */
+export const GRAVEL_KIND = { shoulder: 0, apron: 1, soil: 2, verge: 3 } as const;
 
 /** `aData.w` of the wood material: (tone, radius m, lichen 0..1, kind). */
 export const WOOD_KIND = { bark: 0, heartwood: 1 } as const;

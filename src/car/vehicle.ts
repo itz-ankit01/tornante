@@ -25,7 +25,7 @@ import { type AxleSetup, type CarSetup, type ColliderSetup, deriveSetup } from '
 import { type CarSpec, HYPERCAR_SPEC } from './spec';
 import type { SteeringSettings } from '../input';
 import { SteeringController, ackermann, carSteeringSettings } from './steering';
-import { ASSISTS, CHASSIS_CONTACT, CHASSIS_DEFAULTS, type ChassisContactTuning, EDGE_BLEND, GRAVITY, rollingAt, SURFACES, type SurfaceId, TYRE } from './tuning';
+import { ASSISTS, CHASSIS_CONTACT, CHASSIS_DEFAULTS, type ChassisContactTuning, EDGE_BLEND, GRAVITY, ROAD_WEATHER, rollingAt, SURFACES, type SurfaceId, TYRE } from './tuning';
 import { type TyreInput, createTyreOutput, loadSensitivity, tyreForce } from './tyre';
 
 export type { ImpactEvent } from './impact';
@@ -794,6 +794,8 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
     // 8. friction of each tyre on its surface
     const asphalt = SURFACES.asphalt;
     const leaves = SURFACES.leaves;
+    // a wet road keeps only part of its grip (tuning.ts ROAD_WEATHER, set from the scene)
+    const asphaltGrip = asphalt.grip * ROAD_WEATHER.asphaltGrip;
     let leafShare = 0;
     for (let i = 0; i < 4; i++) {
       const k = work[i]!;
@@ -801,7 +803,7 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
       const mix = k.contact ? k.mix : 0;
       leafShare += mix;
       telemetry.wheelSurface[i as 0] = mix > 0.5 ? 'leaves' : 'asphalt';
-      const surfaceGrip = lerp(asphalt.grip, leaves.grip, mix);
+      const surfaceGrip = lerp(asphaltGrip, leaves.grip, mix);
       const peakScale = lerp(asphalt.peakScale, leaves.peakScale, mix);
       const mu = setup.gripY * w.axle.grip * surfaceGrip * loadSensitivity(k.load, w.staticLoad);
       k.muY = mu;
@@ -812,7 +814,7 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
       k.rolling = lerp(rollingAt(asphalt, speed), rollingAt(leaves, speed), mix);
     }
 
-    surfaceGrip += (lerp(asphalt.grip, leaves.grip, leafShare / 4) - surfaceGrip) * (1 - Math.exp(-dt / 0.25));
+    surfaceGrip += (lerp(asphaltGrip, leaves.grip, leafShare / 4) - surfaceGrip) * (1 - Math.exp(-dt / 0.25));
 
     // 9. assists: slip of each wheel against the road before this step's forces
     const out0 = drivetrainPreview;
@@ -879,7 +881,7 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
         rearSlip: Math.atan2(rearSide, Math.max(Math.abs(speed), 3)),
         rearPeakSlip: Math.atan((rearL.peakTan + rearR.peakTan) / 2),
         frontSlip: Math.max(telemetry.wheelSlip[0], telemetry.wheelSlip[1]),
-        gripAccel: gripAccel * lerp(asphalt.grip, leaves.grip, leafShare / 4),
+        gripAccel: gripAccel * lerp(asphaltGrip, leaves.grip, leafShare / 4),
         wheelbase: setup.wheelbase,
         track: setup.track,
         characteristicSpeed: setup.characteristicSpeed,

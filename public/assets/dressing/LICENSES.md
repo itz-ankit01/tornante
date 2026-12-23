@@ -25,7 +25,7 @@ no third-party artwork.
 | dry_decay_leaves | Poly Haven | https://polyhaven.com/a/dry_decay_leaves | heaps of fallen leaves against kerbs, rails and walls | CC0 1.0 |
 | Foliage001 | ambientCG | https://ambientcg.com/view?id=Foliage001 | grass blades (composed into atlas/foliage_*.webp) | CC0 1.0 |
 | Foliage002 | ambientCG | https://ambientcg.com/view?id=Foliage002 | dry grass seed heads (composed into atlas/foliage_*.webp) | CC0 1.0 |
-| gravel_floor_02 | Poly Haven | https://polyhaven.com/a/gravel_floor_02 | gravel shoulder strips | CC0 1.0 |
+| Gravel040 | ambientCG | https://ambientcg.com/a/Gravel040 | gravel shoulder strips and the verge strip (packed by scripts/dressing/pack_road.py; replaced gravel_floor_02 on 2026-12-23) | CC0 1.0 |
 | large_sandstone_blocks_01 | Poly Haven | https://polyhaven.com/a/large_sandstone_blocks_01 | viaduct, tunnel portal | CC0 1.0 |
 | LeafSet011 | ambientCG | https://ambientcg.com/view?id=LeafSet011 | dry beech-like leaves (composed into atlas/foliage_*.webp) | CC0 1.0 |
 | LeafSet017 | ambientCG | https://ambientcg.com/view?id=LeafSet017 | ivy leaves (composed into atlas/foliage_*.webp) | CC0 1.0 |

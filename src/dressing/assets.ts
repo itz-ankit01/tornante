@@ -24,7 +24,7 @@ export const DRESSING_SETS = {
   retaining: { id: 'castle_wall_slates', tile: 2.5, aoh: true },
   ashlar: { id: 'large_sandstone_blocks_01', tile: 3.0, aoh: true },
   concrete: { id: 'dirty_concrete', tile: 3.0, aoh: false },
-  gravel: { id: 'gravel_floor_02', tile: 2.0, aoh: true },
+  gravel: { id: 'gravel_040', tile: 1.8, aoh: true },
   scree: { id: 'rocky_trail', tile: 2.0, aoh: true },
   litter: { id: 'dry_decay_leaves', tile: 2.0, aoh: true },
   /** the scanned branches' own unwrap (no tiling) */

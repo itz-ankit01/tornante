@@ -72,6 +72,40 @@ export interface CoverInput {
   treeReach: number;
 }
 
+/** What `CoverMap.groundField` needs to know about the ground. */
+export interface GroundFieldInput {
+  /** metres between the raster's points */
+  cell: number;
+  /** height of the drawn ground at a point */
+  surface(x: number, z: number): number;
+  /** distance from the road's centre line at a point, metres (large when far) */
+  roadGap(x: number, z: number): number;
+  /** water level */
+  level: number;
+  /** distance from the centre line where the kit's verge strip ends: cover starts here */
+  bench: number;
+  /** 0 … 1 at a point under the villages' houses */
+  insertCore(x: number, z: number): number;
+  /** other ground kept clear, 0 … 1 at a point */
+  masks?: readonly ((x: number, z: number) => number)[];
+  road: { frameAt(distance: number, out: { px: number; py: number; pz: number; tx: number; ty: number; tz: number; rx: number; rz: number; ux: number; uy: number; uz: number; curvature: number; distance: number }): unknown };
+  /** the strips the roadside kit stands on (from, to, side, inner and outer distance from the centre line) */
+  keepOut: readonly { from: number; to: number; side: 1 | -1; inner: number; outer: number }[];
+  /** stretches kept clear out to `halfWidth` either side (the tunnel's mouths, the viaduct) */
+  spans: readonly { from: number; to: number; margin: number; halfWidth: number }[];
+}
+
+/** The flora library's FloraGround, as built here (kept structural so the route does not import flora types). */
+export interface GroundFieldRaster {
+  minX: number;
+  minZ: number;
+  cell: number;
+  nx: number;
+  nz: number;
+  heights: Float32Array;
+  mask: Uint8Array;
+}
+
 export class CoverMap {
   readonly rect: Rect;
   readonly nx: number;
@@ -141,6 +175,83 @@ export class CoverMap {
         this.data[o + 2] = Math.round(clamp(bare, 0, 1) * 255);
       }
     }
+  }
+
+  /**
+   * The raster the flora library grows its ground cover on (FloraGround): the drawn ground's
+   * height every `cell` metres over this map's rectangle, and where grass, ferns and flowers may
+   * grow: not in the water, not on steep or cut faces, not on the road, its shoulder or the kit's
+   * strips, not in the tunnel's mouths or on the viaduct, not in the villages; how wooded and how
+   * coniferous the ground is, and how near the road's edge.
+   */
+  groundField(input: GroundFieldInput): GroundFieldRaster {
+    const cell = input.cell;
+    const minX = this.rect.minX, minZ = this.rect.minZ;
+    const nx = Math.max(3, Math.floor((this.rect.maxX - minX) / cell) + 1), nz = Math.max(3, Math.floor((this.rect.maxZ - minZ) / cell) + 1);
+    const heights = new Float32Array(nx * nz);
+    const allowed = new Float32Array(nx * nz);
+    const mask = new Uint8Array(nx * nz * 4);
+    const cov: CoverSample = { broadleaf: 0, conifer: 0, bare: 0, planted: 0 };
+    const { bench, level } = input;
+    for (let k = 0; k < nz; k++) {
+      const z = minZ + k * cell;
+      for (let i = 0; i < nx; i++) {
+        const x = minX + i * cell;
+        const o = k * nx + i;
+        const h = input.surface(x, z);
+        heights[o] = h;
+        const gap = input.roadGap(x, z);
+        // (the GPU blends the mask between raster points, so cover can reach a little inside this
+        // ramp: at most a few tufts over the shoulder's outer edge, as verge grass does; never the road)
+        let a = smoothstep(level + 0.15, level + 0.55, h) * smoothstep(bench + 0.4, bench + 1.2, gap);
+        if (a > 0) a *= 1 - clamp(input.insertCore(x, z), 0, 1);
+        for (const m of input.masks ?? []) if (a > 0) a *= 1 - clamp(m(x, z), 0, 1);
+        allowed[o] = a;
+        this.sample(x, z, cov);
+        const wood = clamp(cov.broadleaf + cov.conifer, 0, 1);
+        mask[o * 4 + 1] = Math.round(wood * 255);
+        mask[o * 4 + 2] = Math.round((wood > 0.01 ? cov.conifer / (cov.broadleaf + cov.conifer) : 0) * 255);
+        mask[o * 4 + 3] = Math.round((1 - smoothstep(bench, bench + 14, gap)) * 255);
+      }
+    }
+    // nothing on steep ground: cut faces, rock and the banks of the gullies
+    for (let k = 0; k < nz; k++) {
+      for (let i = 0; i < nx; i++) {
+        const o = k * nx + i;
+        if (allowed[o] === 0) continue;
+        const il = Math.max(0, i - 1), ir = Math.min(nx - 1, i + 1), kd = Math.max(0, k - 1), ku = Math.min(nz - 1, k + 1);
+        const dx = (heights[k * nx + ir]! - heights[k * nx + il]!) / ((ir - il) * cell);
+        const dz = (heights[ku * nx + i]! - heights[kd * nx + i]!) / ((ku - kd) * cell);
+        const slope = 1 - 1 / Math.sqrt(1 + dx * dx + dz * dz);
+        allowed[o] = allowed[o]! * smoothstep(0.62, 0.42, slope);
+      }
+    }
+    // the strips the roadside kit stands on, the tunnel's mouths and the viaduct, painted along the road
+    const frame = { px: 0, py: 0, pz: 0, tx: 1, ty: 0, tz: 0, rx: 0, rz: 1, ux: 0, uy: 1, uz: 0, curvature: 0, distance: 0 };
+    const clear = (d: number, side: 1 | -1, inner: number, outer: number): void => {
+      input.road.frameAt(d, frame);
+      for (let lat = Math.max(0, inner); lat <= outer; lat += cell * 0.5) {
+        const x = frame.px + frame.rx * lat * side, z = frame.pz + frame.rz * lat * side;
+        const i = Math.round((x - minX) / cell), k = Math.round((z - minZ) / cell);
+        if (i < 0 || k < 0 || i >= nx || k >= nz) continue;
+        allowed[k * nx + i] = 0;
+      }
+    };
+    for (const s of input.keepOut) {
+      for (let d = s.from; d <= s.to; d += cell * 0.5) clear(d, s.side, s.inner - 0.4, s.outer + 0.4);
+    }
+    for (const s of input.spans) {
+      for (let d = s.from - s.margin; d <= s.to + s.margin; d += cell * 0.5) { clear(d, 1, 0, s.halfWidth); clear(d, -1, 0, s.halfWidth); }
+    }
+    for (let k = 0; k < nz; k++) {
+      for (let i = 0; i < nx; i++) {
+        const o = k * nx + i;
+        // (the raster's border grows nothing, so nothing is drawn past its edge)
+        const border = i === 0 || k === 0 || i === nx - 1 || k === nz - 1;
+        mask[o * 4] = border ? 0 : Math.round(clamp(allowed[o]!, 0, 1) * 255);
+      }
+    }
+    return { minX, minZ, cell, nx, nz, heights, mask };
   }
 
   /** Bilinear sample at a world point (zeros outside the map). */

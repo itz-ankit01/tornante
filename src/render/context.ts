@@ -10,6 +10,10 @@
  *   setHeadlights(on) / headlights
  *   createLamps(specs)        many small emissive lamps that glow through the bloom
  *   setSkyVisibility(0..1)    how much of the sky reaches the car (a tunnel, a closed canopy)
+ *   setShelter(0..1)          how enclosed the camera is (a tunnel): the rain stops falling there
+ *
+ * Weather the scene's data does not carry comes in `RenderContextOptions.weather`: rain (rain.ts)
+ * and whether the headlights are on from the start (night, rain).
  */
 import { Box3, Matrix4, type Mesh, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, Scene, SRGBColorSpace, Vector2, Vector3, WebGPURenderer } from 'three/webgpu';
 import type { AssetLoader, QualityTierName, RenderBackend, RenderContext, SceneData, Vec3 } from '../app/types';
@@ -39,6 +43,8 @@ import { createContactShadow, type ContactShadow } from './contact';
 import type { VehicleLink } from './headlights';
 import { createLampField, type LampField, type LampSpec } from './lamps';
 import { RearView } from './rear-view';
+import { RENDER_HINTS } from './surface-hints';
+import { createRain, type Rain } from './rain';
 
 export interface RenderContextOptions {
   forceWebGL: boolean;
@@ -47,6 +53,18 @@ export interface RenderContextOptions {
   assets: AssetLoader;
   /** overrides the tone curve of the scene's look (diagnostics, look development) */
   toneCurve?: ToneCurve;
+  /** what the scene's data does not say about the weather (config/scene-lake.ts lakeWeather) */
+  weather?: RenderWeather;
+}
+
+/** The weather of a scene beyond its data. */
+export interface RenderWeather {
+  /** rain falling: 0 none … 1 a downpour (streaks round the camera, drops on the windscreen) */
+  readonly rain?: number;
+  /** the car's headlights are on from the start (default: on under a dome sky with the sun below 14°) */
+  readonly headlights?: boolean;
+  /** strength of the dipped beams, 1 = as tuned for the evening (night: the beams carry the road) */
+  readonly beams?: number;
 }
 
 /** Extra, non-contract surface used by the dev sandbox and diagnostics. */
@@ -64,6 +82,8 @@ export interface RenderContextDiagnostics {
   readonly contact: ContactShadow;
   /** the mirrors' rear view (renders made, and whether the mirrors show it now) */
   readonly rearView: RearView;
+  /** the rain, in a mood with rain (else null) */
+  readonly rain: Rain | null;
   /** the pipeline in use (rebuilt on a tier change): glow, reflection and occlusion tunables */
   readonly build: PipelineBuild;
   /** the camera every pass renders with (a copy of the camera passed to setCamera) */
@@ -108,6 +128,8 @@ export interface RenderContextExtras {
   setInteriorView(inside: boolean | null): void;
   /** 1 while the camera counts as being in the cabin, else 0 */
   readonly interiorView: number;
+  /** how enclosed the camera is, 0 open … 1 a tunnel: rain does not fall where it is enclosed */
+  setShelter(enclosed: number): void;
 }
 
 /**
@@ -301,6 +323,8 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
 
   let tierName: QualityTierName = opts.tier === 'auto' ? AUTO_PROVISIONAL_TIER : opts.tier;
   let tier: QualityTier = QUALITY_TIERS[tierName];
+  const rainAmount = opts.weather?.rain ?? 0;
+  const rain: Rain | null = Number.isFinite(rainAmount) && rainAmount > 0 ? createRain(rainAmount, tier.rain) : null;
   /** the tier was (or will be) chosen by the benchmark, not by the player */
   let autoTier = opts.tier === 'auto';
 
@@ -343,6 +367,8 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
       : {}),
   });
   let skyVisibility = 1;
+  // materials that stand in for daylight read how strong the sky's light is (surface-hints.ts)
+  RENDER_HINTS.skyLight.value = Math.max(0, sceneData.environment.intensity);
 
   // --- resolution --------------------------------------------------------------------------
   let cssWidth = Math.max(1, canvas.clientWidth || canvas.width || 1);
@@ -381,13 +407,15 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
       environment: environment.texture,
       shaftModeOverride: shaftModeFor(t),
       extinction: fogRig.uniforms.density,
+      rain,
     });
 
   rig.configure(tier);
   const rearView = new RearView(renderer, scene);
   rearView.configure(tier.mirrors);
-  // at dusk the lamps are on; under a high sun they are not
-  rig.setHeadlights(hasDome && sceneData.sun.elevationDeg < 14);
+  // at dusk, at night and in the rain the lamps are on; under a high sun they are not
+  rig.setHeadlights(opts.weather?.headlights ?? (hasDome && sceneData.sun.elevationDeg < 14));
+  rig.setHeadlightStrength(Math.max(0, opts.weather?.beams ?? 1));
   applyDrawDistance(tier);
   await rig.prepareShaftShadow(renderer, renderCamera);
   let build: PipelineBuild = createBuild(tier);
@@ -414,6 +442,10 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
   const lampPosition = new Vector3();
   const lampDirection = new Vector3();
   const drawingSize = new Vector2();
+  /** the dipped beams as the rain sees them */
+  const rainBeam = { position: new Vector3(), direction: new Vector3(1, 0, 0), strength: 0 };
+  /** the car as the rain sees it (no rain inside it) */
+  const rainCar = { matrixWorld: new Matrix4(), min: new Vector3(), max: new Vector3() };
   /** the exposure the grade was built with, before the cabin's extra stops */
   const baseExposure = gradeUniforms.exposure.value;
   let interiorOverride: boolean | null = null;
@@ -501,6 +533,29 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
         field.update(renderCamera, height);
       }
     }
+    if (rain !== null) {
+      const beamsOn = rig.headlights?.source(rainBeam.position, rainBeam.direction) === true && rig.headlightsAreOn;
+      if (beamsOn) rainBeam.strength = rig.headlights?.lights.reduce((sum, light) => sum + light.intensity, 0) ?? 0;
+      const sky = fogRig.uniforms.ambient.value;
+      const vehicle = rig.vehicleLink;
+      if (vehicle !== null) {
+        // the car's box in its own frame (+X forward, +Y up, +Z right), a few centimetres larger
+        const x0 = (vehicle.centerOffset ?? 0) - vehicle.length / 2;
+        const y0 = vehicle.groundOffset ?? 0;
+        rainCar.min.set(x0 - 0.05, y0, -vehicle.width / 2 - 0.05);
+        rainCar.max.set(x0 + vehicle.length + 0.05, y0 + vehicle.height + 0.05, vehicle.width / 2 + 0.05);
+        rainCar.matrixWorld = vehicle.object.matrixWorld;
+      }
+      rain.update({
+        camera: renderCamera,
+        dt,
+        sky: { r: sky.r * skyVisibility, g: sky.g * skyVisibility, b: sky.b * skyVisibility },
+        beams: beamsOn ? rainBeam : null,
+        interior,
+        bufferHeight: renderer.getDrawingBufferSize(drawingSize).y,
+        car: vehicle !== null ? rainCar : null,
+      });
+    }
     // the mirrors' view behind the car, while the camera is in the cabin (before the frame's own passes)
     rearView.update(rig.vehicleLink, interior === 1, renderCamera.far, () => rig.freezeShadows());
     build.update();
@@ -522,6 +577,7 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
     tier = custom;
     rig.configure(custom);
     rearView.configure(custom.mirrors);
+    rain?.configure(custom.rain);
     applyDrawDistance(custom);
     const controllerOptions = renderScaleOptionsFor(custom);
     scaleController.setBounds(controllerOptions.min, controllerOptions.max);
@@ -711,9 +767,13 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
     setSkyVisibility(visibility: number): void {
       skyVisibility = Math.min(1, Math.max(0, Number.isFinite(visibility) ? visibility : 1));
       scene.environmentIntensity = skyVisibility;
+      RENDER_HINTS.skyLight.value = Math.max(0, sceneData.environment.intensity) * skyVisibility;
     },
     setInteriorView(inside: boolean | null): void {
       interiorOverride = inside;
+    },
+    setShelter(enclosed: number): void {
+      rain?.setOpen(1 - (Number.isFinite(enclosed) ? Math.min(1, Math.max(0, enclosed)) : 0));
     },
     get interiorView() {
       return interior;
@@ -734,6 +794,7 @@ export async function createRenderContext(canvas: HTMLCanvasElement, opts: Rende
       dome,
       contact,
       rearView,
+      rain,
       get build() {
         return build;
       },

@@ -59,7 +59,7 @@ const USAGE = `Usage: node dev/cargame/capture.mjs [options]
 
   --car <id>            ${CAR_IDS.join(' | ')} (default ${DEFAULT_CAR_ID})
   --scene <name>        lake (default) or forest
-  --mood <name>         day | golden | dusk: the lake's mood (adds ?mood=; default: the game's own choice)
+  --mood <name>         dusk | day | golden | rain | night: the lake's mood (adds ?mood=; default: the game's own choice)
   --tier <name>         ${TIER_NAMES.join(' | ')} (default high)
   --renderer <name>     webgpu (default) or webgl2
   --port <n>            port for the server (default ${DEFAULT_PORT}; 4173 is refused)
@@ -115,7 +115,7 @@ export function readOptions(argv) {
     scene: scene[0],
     tier: tier[0],
     renderer: renderer[0],
-    mood: args.values.mood === undefined ? null : parseList(args.values.mood, ['day', 'golden', 'dusk'], 'mood')[0],
+    mood: args.values.mood === undefined ? null : parseList(args.values.mood, ['dusk', 'day', 'golden', 'rain', 'night'], 'mood')[0],
     port,
     tag,
     out: path.resolve(ROOT, args.values.out ?? `test-results/cargame/${tag}`),

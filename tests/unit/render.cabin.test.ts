@@ -49,7 +49,14 @@ describe('sky library: the moods’ own skies and their suggestions', () => {
       expect(sun!.elevationDeg, key).toBeGreaterThanOrEqual(2);
       expect(sun!.color, key).toMatch(/^#[0-9a-f]{6}$/);
       expect(sun!.fogColor, key).toMatch(/^#[0-9a-f]{6}$/);
-      expect(Math.abs(info.suggestedDomeExposure ?? 0), key).toBeLessThanOrEqual(3);
+      // a sky that lights the land less (night) shows its dome darker by the same factor; beyond
+      // that the dome sits within three stops of its light
+      const environment = info.suggestedEnvironment ?? 1;
+      expect(environment, key).toBeGreaterThan(0);
+      expect(environment, key).toBeLessThanOrEqual(1);
+      expect(Math.abs((info.suggestedDomeExposure ?? 0) - Math.log2(environment)), key).toBeLessThanOrEqual(3);
+      // the visible dome's exposure (with the dome look's own stops) stays inside SkyDome's clamp
+      expect(Math.abs((info.suggestedDomeExposure ?? 0) + DOME_LOOK.domeStops), key).toBeLessThanOrEqual(6);
       const grade = info.suggestedGrade;
       expect(grade, key).toBeDefined();
       // the values pass the grade's own clamps unchanged

@@ -326,6 +326,9 @@ export function createHud(root: HTMLElement, options: HudOptions = {}): HudV2 {
     steering(next: HudSteering): void {
       emit({ type: 'setSteering', steering: { sensitivity: next.sensitivity, returnSpeed: next.returnSpeed, assist: next.assist } });
     },
+    mood(next: string): void {
+      emit({ type: 'setMood', mood: next });
+    },
   });
 
   const keyOptions = { displayKey };
@@ -666,6 +669,10 @@ export function createHud(root: HTMLElement, options: HudOptions = {}): HudV2 {
 
     setMode(next: HudMode): void {
       pause.setMode(next);
+    },
+
+    setMoods(options: readonly (readonly [value: string, label: string])[], current: string): void {
+      pause.setMoods(options, current);
     },
 
     setSteering(next: HudSteering): void {

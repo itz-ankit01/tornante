@@ -1,6 +1,6 @@
 /**
  * Pause menu: resume, restart drive, the game mode (tour or time trial), a summary of the drive so
- * far, picture quality, units, sound and volume, the steering settings (sensitivity, return speed,
+ * far, the time of day (the scene's moods, when it has them), picture quality, units, sound and volume, the steering settings (sensitivity, return speed,
  * assist), and the full controls list with the camera views. A modal dialog over a dimmed, blurred view of the paused
  * scene; keyboard focus stays inside it while it is open.
  *
@@ -26,6 +26,8 @@ export interface PauseHandlers {
   volume(volume01: number): void;
   mode(mode: HudMode): void;
   steering(settings: HudSteering): void;
+  /** the player picked a time of day (one of the values given to `setMoods`) */
+  mood(mood: string): void;
 }
 
 export type PauseDirection = 'up' | 'down' | 'left' | 'right';
@@ -44,6 +46,11 @@ export interface PauseMenu {
   setMode(mode: HudMode): void;
   /** The steering settings in force (sliders and the assist switch). */
   setSteering(settings: HudSteering): void;
+  /**
+   * The times of day the scene offers, as [value, label] in menu order, and the one in force. The
+   * row stays hidden until this is called with at least two options (a scene without moods).
+   */
+  setMoods(options: readonly (readonly [value: string, label: string])[], current: string): void;
   /** The drive so far: distance with its unit, time, and top speed with its unit. */
   setTrip(distance: string, distanceUnit: string, time: string, topSpeed: string, speedUnit: string): void;
   /** Up / down move between rows; left / right change the value of the row in focus. */
@@ -278,8 +285,15 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
     handlers?.volume(value);
   });
 
+  // the time of day: built when the scene says which moods it has (setMoods)
+  const timeHolder = el(doc, 'div', 'hud2-pause__time');
+  const timeRow = field(doc, 'Time of day', timeHolder);
+  // hidden until the scene names its moods (a `hidden` attribute would lose to the row's display rule)
+  timeRow.style.display = 'none';
+  let time: Segmented<string> | null = null;
+
   const settings = el(doc, 'div', 'hud2-pause__settings');
-  settings.append(field(doc, 'Quality', tier.el), field(doc, 'Units', units.el), field(doc, 'Sound', sound));
+  settings.append(timeRow, field(doc, 'Quality', tier.el), field(doc, 'Units', units.el), field(doc, 'Sound', sound));
 
   // --- steering: how far a key turns the wheels, how fast they come back, and the assist --------
   let steer: HudSteering = { sensitivity: 5, returnSpeed: 5, assist: false };
@@ -344,6 +358,7 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
     () => resume,
     () => restart,
     mode.current,
+    () => (time ?? tier).current(),
     tier.current,
     units.current,
     () => slider,
@@ -351,13 +366,16 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
     () => centring.input,
     assist.current,
   ];
-  const ROW = { resume: 0, restart: 1, mode: 2, tier: 3, units: 4, volume: 5, sensitivity: 6, centring: 7, assist: 8 } as const;
+  const ROW = { resume: 0, restart: 1, mode: 2, time: 3, tier: 4, units: 5, volume: 6, sensitivity: 7, centring: 8, assist: 9 } as const;
+  /** a row the scene does not have is skipped (the time of day without moods) */
+  const rowShown = (row: number): boolean => row !== ROW.time || time !== null;
   /** Which row holds an element, or -1. */
   const rowOf = (node: Element | null): number => {
     if (node === null) return -1;
     if (node === resume) return ROW.resume;
     if (node === restart) return ROW.restart;
     if (mode.el.contains(node)) return ROW.mode;
+    if (time !== null && time.el.contains(node)) return ROW.time;
     if (tier.el.contains(node)) return ROW.tier;
     if (units.el.contains(node)) return ROW.units;
     if (sound.contains(node)) return ROW.volume;
@@ -367,7 +385,19 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
     return -1;
   };
   /** Every tab stop, in order (one per radio group). */
-  const stops = (): HTMLElement[] => [resume, restart, mode.current(), tier.current(), units.current(), mute, slider, sensitivity.input, centring.input, assist.current()];
+  const stops = (): HTMLElement[] => [
+    resume,
+    restart,
+    mode.current(),
+    ...(rowShown(ROW.time) && time !== null ? [time.current()] : []),
+    tier.current(),
+    units.current(),
+    mute,
+    slider,
+    sensitivity.input,
+    centring.input,
+    assist.current(),
+  ];
 
   const focus = (node: HTMLElement): void => {
     writeNav('keys');
@@ -428,6 +458,19 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
       centring.set(steer.returnSpeed);
       assist.set(steer.assist ? 'on' : 'off');
     },
+    setMoods(options: readonly (readonly [value: string, label: string])[], current: string): void {
+      time?.el.remove();
+      time = null;
+      timeRow.style.display = options.length < 2 ? 'none' : '';
+      if (options.length < 2) return;
+      const group = segmented<string>(doc, 'Time of day', options, (value) => {
+        group.set(value);
+        handlers?.mood(value);
+      });
+      group.set(current);
+      time = group;
+      timeHolder.appendChild(group.el);
+    },
     setTrip(distance: string, distanceUnit: string, time: string, topSpeed: string, speedUnit: string): void {
       tripDistance.value(distance);
       tripDistance.unit(distanceUnit);
@@ -441,7 +484,9 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
       const at = rowOf(doc.activeElement);
       if (direction === 'up' || direction === 'down') {
         // from outside the list, Down lands on the first row and Up on the last
-        const next = at < 0 ? (direction === 'down' ? 0 : rows.length - 1) : (at + (direction === 'down' ? 1 : rows.length - 1)) % rows.length;
+        const step = direction === 'down' ? 1 : rows.length - 1;
+        let next = at < 0 ? (direction === 'down' ? 0 : rows.length - 1) : (at + step) % rows.length;
+        if (!rowShown(next)) next = (next + step) % rows.length;
         focus(rows[next]!());
         return;
       }
@@ -452,6 +497,11 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
         const group = at === ROW.tier ? tier : at === ROW.units ? units : mode;
         group.step(by);
         focus(group.current());
+      } else if (at === ROW.time && time !== null) {
+        // a new time of day reloads the drive where it is: one step per press
+        if (repeat) return;
+        time.step(by);
+        focus(time.current());
       } else if (at === ROW.assist) {
         if (repeat) return;
         assist.step(by);

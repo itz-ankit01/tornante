@@ -409,3 +409,24 @@ describe('traffic: poses', () => {
     expect(Math.hypot(pose.qx, pose.qy, pose.qz, pose.qw)).toBeCloseTo(1, 6);
   });
 });
+
+describe('pose beyond the paved edge', () => {
+  it('stands a car pushed off the road on the ground, not at the pavement height', async () => {
+    const { PoseSolver, createPose } = await import('../../src/traffic/pose');
+    const flat = {
+      length: 1000,
+      closed: false,
+      halfWidth: 3.4,
+      sample: () => ({ position: { x: 0, y: 10, z: 0 }, tangent: { x: 1, y: 0, z: 0 }, curvature: 0 }),
+    };
+    // the verge falls away: 0.3 m below the pavement's edge
+    const solver = new PoseSolver(flat as never, 3.4, 0.065, () => 10 - 0.065 - 0.3);
+    const onRoad = solver.solve(100, 1.7, 1, 0, 0, 0, createPose());
+    expect(onRoad.y).toBeCloseTo(10 - 0.065 * 0.25, 5);
+    const off = solver.solve(100, 3.4 + 1.2, 1, 0, 0, 0, createPose());
+    expect(off.y).toBeCloseTo(10 - 0.065 - 0.3, 5);
+    // without a ground function it keeps the old behaviour
+    const old = new PoseSolver(flat as never, 3.4, 0.065).solve(100, 3.4 + 1.2, 1, 0, 0, 0, createPose());
+    expect(old.y).toBeCloseTo(10 - 0.065, 5);
+  });
+});

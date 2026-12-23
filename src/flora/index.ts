@@ -11,6 +11,6 @@
  */
 export { createFlora } from './flora';
 export { FLORA_STRIDE } from './types';
-export type { Flora, FloraBatch, FloraContext, FloraKind, FloraSpecies, FloraStats } from './types';
+export type { Flora, FloraAtlas, FloraBatch, FloraContext, FloraGround, FloraGroundStats, FloraKind, FloraSpecies, FloraStats } from './types';
 export { FLORA_TIERS, KIND_POLICY, lodRanges, type FloraTier, type LodRanges } from './tiers';
 export type { FloraIndex, SpeciesRecord } from './catalog';

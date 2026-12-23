@@ -48,8 +48,8 @@ const SKIES = {
   the_sky_is_on_fire: {
     name: 'The Sky Is On Fire',
     author: 'Greg Zaal',
-    // the dusk mood's sky: loaded only when that mood is chosen
-    firstLoad: false,
+    // the dusk mood's sky, the mood the game opens with again (lead, 2026-12-23 04:00): first load
+    firstLoad: true,
     source: 'Poly Haven',
     page: 'https://polyhaven.com/a/the_sky_is_on_fire',
     licence: 'CC0 1.0',
@@ -88,8 +88,8 @@ const SKIES = {
   kloofendal_48d_partly_cloudy_puresky: {
     name: 'Kloofendal 48d Partly Cloudy (Pure Sky)',
     author: 'Greg Zaal, Jarod Guest',
-    // the default mood's sky (day): part of the first load
-    firstLoad: true,
+    // the day mood's sky: loaded only when that mood is chosen (the game opens at dusk)
+    firstLoad: false,
     source: 'Poly Haven',
     page: 'https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky',
     licence: 'CC0 1.0',
@@ -140,10 +140,15 @@ const SKIES = {
     cropBelowDeg: 6,
     skyline: [],
     suggest: {
-      // a bright patch in the cloud, not a sun: a weak key so that things still have a lit side
-      sun: { illuminance: 3500, color: '#fff8f0', fogColor: '#c8ccd0' },
-      domeExposure: 0.3,
-      grade: { exposure: 0.2, contrast: 1.08, saturation: 1.06, warmth: 0.04 },
+      // The rain mood's sky (2026-12-23): heavy cloud, no sun. A bright patch in the cloud, not a
+      // sun: a weak, cool key so that things still have a lit side and hardly a shadow. Darker,
+      // cooler and greyer than the day: the light of a wet afternoon, the cloud a shade under white.
+      sun: { illuminance: 2200, color: '#eef2f6', fogColor: '#a3abb3' },
+      domeExposure: 0.1,
+      // beside the owner's wet-road frame (game-01) the first rain was flat and grey: wet leaves are
+      // dark and deep green, so a touch more contrast and colour
+      grade: { exposure: 0.55, contrast: 1.09, saturation: 0.9, warmth: -0.08 },
+      look: { autoBalance: 0.25, vibrance: 1.0, interiorStops: 0.5 },
     },
   },
   syferfontein_6d_clear_puresky: {
@@ -177,6 +182,42 @@ const SKIES = {
       grade: { exposure: 0, contrast: 1.04, saturation: 0.9, warmth: 0.1 },
       // the low sun stands in the windscreen: a smaller lift in the cabin keeps it from burning out
       look: { autoBalance: 0.2, vibrance: 1.0, interiorStops: 0.3 },
+    },
+  },
+  // The night mood's sky: a clear night with the moon just risen over the horizon and the stars out.
+  qwantani_moonrise_puresky: {
+    name: 'Qwantani Moonrise (Pure Sky)',
+    author: 'Greg Zaal, Jarod Guest',
+    firstLoad: false,
+    source: 'Poly Haven',
+    page: 'https://polyhaven.com/a/qwantani_moonrise_puresky',
+    licence: 'CC0 1.0',
+    files: {
+      '1k': { url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_moonrise_puresky_1k.hdr', md5: '8d4bec4de92078db61192f9caa7c2a72' },
+      '8k': { url: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/qwantani_moonrise_puresky_8k.hdr', md5: '8cc99b041b8e1a804143338799882d9b' },
+    },
+    // sky p99 4.0 is the glow round the moon (the photograph is exposed up: its numbers are not
+    // night levels); the moon's disc comes back from the HDR
+    range: 8,
+    cropBelowDeg: 6,
+    skyline: [],
+    suggest: {
+      // Night: the sky lights the land at a fortieth of an evening sky's light, so the car's
+      // headlights, the lamps and the windows (all in the renderer's absolute units) carry the
+      // picture; the exposure opens 3.4 stops to meet them (judged on the lake, 2026-12-23,
+      // test-results/moods/tune-night1: at a twelfth the beams did not show on the road). The moon
+      // is the key, 2.5 times the sky, cool, for shadows you can see on a clear night; measured it is
+      // 6 times and warm.
+      sun: { illuminance: 630, color: '#c6d3ef', fogColor: '#8aa0bd' },
+      environment: 0.0255,
+      // log2(0.0255) = -5.3 keeps the visible sky where its light is; +1.25 lifts it as a camera
+      // that exposes for the road shows the stars and the glow over the horizon (net -5.05 with the
+      // dome look's -1, against the +3.4 of the grade)
+      domeExposure: -4.05,
+      grade: { exposure: 3.4, contrast: 1.04, saturation: 0.72, warmth: -0.22 },
+      // no automatic white balance: the blue of the night stays; a smaller lift in the cabin (the
+      // instruments glow, the cabin is not daylit)
+      look: { autoBalance: 0, vibrance: 1.0, interiorStops: 0.35 },
     },
   },
 };
@@ -445,6 +486,7 @@ function updateLibrary(id, entry) {
 function suggestionsFor(id, measured) {
   const suggest = SKIES[id].suggest ?? {};
   const out = { suggestedSun: { ...measured, ...(suggest.sun ?? {}) } };
+  if (suggest.environment !== undefined) out.suggestedEnvironment = suggest.environment;
   if (suggest.domeExposure !== undefined) out.suggestedDomeExposure = suggest.domeExposure;
   if (suggest.grade !== undefined) out.suggestedGrade = { ...suggest.grade };
   if (suggest.look !== undefined) out.suggestedLook = { ...suggest.look };
@@ -472,6 +514,7 @@ function suggestCommand(ids) {
       continue;
     }
     const measured = { ...(entry.suggestedSun ?? {}), azimuthDeg: entry.sunAzimuthDeg, elevationDeg: entry.sunElevationDeg };
+    delete entry.suggestedEnvironment;
     delete entry.suggestedDomeExposure;
     delete entry.suggestedGrade;
     delete entry.suggestedLook;

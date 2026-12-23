@@ -11,11 +11,16 @@
  *   // input actions:      const message = car.handleAction(action);  if (message) hud.flash(message);
  *   // crashes:            car.onImpact((hit) => audio.impact(hit.strength01, hit.pan));
  */
-import type { Scene } from 'three/webgpu';
+import { Color, Matrix4, Quaternion, type Scene, Vector3 } from 'three/webgpu';
 import type { Action, AssetLoader, CarHandle, Controls, PhysicsContext, RoadPath, Vec3, VehicleState } from '../app/types';
 import type { SteeringSettings } from '../input';
 import { createAutopilot as makeAutopilot, type AutopilotOptions, type RoadAutopilot } from './autopilot';
+import { DAMAGE, bodyShapeFromSpec, createDamageModel, type DamageModel } from './damage';
+import { createContactProbe } from './damage-contacts';
+import { createDamageFx, type DamageFx } from './damage-fx';
+import { type DamageLookReport, installDamageLook } from './damage-look';
 import type { ImpactEvent } from './impact';
+import { rotateInv } from './math';
 import { type CarLookOptions, type CarMaterials, type CarModel, STEERING_COLUMN_AXIS, STEERING_WHEEL_RATIO, loadCarModel } from './model';
 import type { DriveModeId, DriveModeName } from './modes';
 import type { CarSetup } from './setup';
@@ -29,6 +34,9 @@ export type { CarLookOptions, CarMaterials } from './model';
 export { CAR_ASSET_ID, CAR_ASSET_PATH } from './model';
 export type { VehicleTelemetry } from './vehicle';
 export type { ImpactEvent, ImpactZone } from './impact';
+export type { DamageModel, DamageImpact, ScrapeSample, Dent, Scrape } from './damage';
+export { DAMAGE, bodyShapeFromSpec, createDamageModel } from './damage';
+export type { DamageLookReport } from './damage-look';
 export type { CarSpec, CarSpecPhysics, CarSpecReport, DrivetrainLayout } from './spec';
 export { CarSpecError, HYPERCAR_SPEC, loadCarSpec, parseCarSpec, validateCarSpec } from './spec';
 export type { CarSetup } from './setup';
@@ -37,6 +45,8 @@ export type { DriveMode, DriveModeId, DriveModeName } from './modes';
 export { DRIVE_MODES, DRIVE_MODE_ORDER } from './modes';
 export { CAR_STEERING_DEFAULTS, sensitivityLockScale } from './steering';
 export type { SurfaceId } from './tuning';
+// the road's grip in the weather (the rain's wet asphalt), set once per drive from the scene
+export { setRoadGrip, wetAsphaltGrip } from './tuning';
 export { CAR, DRIVETRAIN, STEERING, AUTOPILOT } from './config';
 
 export interface CarContext {
@@ -119,8 +129,29 @@ export interface CarAudioSink {
   limiter?: boolean;
 }
 
+/**
+ * The car's visible damage: dents, scrapes, broken lamps and glass, smoke and fire. It follows the
+ * car's own impacts and contacts by itself; `car.resetTo()` repairs it (R, a restart, a recovery).
+ */
+export interface CarDamage {
+  /** the numbers (dents, scrapes, lamps, windscreen, smoke, fire, total) */
+  readonly model: DamageModel;
+  /** 0 pristine .. 1 wrecked */
+  readonly total01: number;
+  /** what the look found on the model (meshes and materials it dents) */
+  readonly report: DamageLookReport;
+  /** sparks, smoke and flames (null where nothing is drawn) */
+  readonly fx: DamageFx | null;
+  /** everything as new */
+  repair(): void;
+  /** the camera this frame: the smoke is drawn in front of or behind the car's glass */
+  view(camera: Vec3): void;
+}
+
 /** CarHandle plus extras for rendering, the HUD, sound and damage. */
 export interface StradaCar extends CarHandle {
+  /** visible damage (see CarDamage) */
+  readonly damage: CarDamage;
   /** pose interpolated at the last syncVisual() — pass this to the camera director for jitter-free cameras */
   visualState(): VehicleState;
   telemetry(): Readonly<VehicleTelemetry>;
@@ -201,6 +232,72 @@ export async function createCar(ctx: CarContext): Promise<StradaCar> {
   const column = builtIn ? STEERING_COLUMN_AXIS : STEERING_COLUMN_AXIS.clone().set(setup.steering.columnAxis.x, setup.steering.columnAxis.y, setup.steering.columnAxis.z);
   const wheelRatio = builtIn ? STEERING_WHEEL_RATIO : setup.steering.wheelRatio;
 
+  // --- visible damage: the car's own hits dent it, its contacts scrape it and throw sparks
+  const bodyShape = bodyShapeFromSpec(spec);
+  const damage = createDamageModel(bodyShape);
+  const damageLook = installDamageLook(model.root, bodyShape);
+  const fx: DamageFx | null = createDamageFx(ctx.scene);
+  const probe = createContactProbe(ctx.physics, vehicle.body);
+  const paintLinear = new Color();
+  const offImpact = vehicle.onImpact((hit) => {
+    damage.noteImpact(hit);
+    // a real hit throws pieces off: plastic, paint, and lamp glass where an end of the car was hit
+    if (fx !== null && hit.strength01 >= 0.2) {
+      paintLinear.set(materials.paintColor);
+      const end = hit.zone === 'front' || hit.zone === 'rear';
+      fx.debris(hit.point, hit.normal, vehicle.state().linearVelocity, hit.strength01, vehicle.state().position.y, { x: paintLinear.r, y: paintLinear.g, z: paintLinear.b }, end ? 0.25 : 0.05);
+    }
+  });
+  /** simulated seconds since the car was made (the effects run on it, so they hold when the game does) */
+  let simTime = 0;
+  let fxTime = 0;
+  const carMatrix = new Matrix4();
+  const carQuat = new Quaternion();
+  const carPos = new Vector3();
+  const unitScale = new Vector3(1, 1, 1);
+  const scrape = (dt: number): void => {
+    const n = probe.sample();
+    if (n === 0) return;
+    const t = vehicle.body.translation();
+    const q = vehicle.body.rotation();
+    for (let i = 0; i < n; i++) {
+      const c = probe.contacts[i];
+      if (c === undefined || c.slideSpeed < DAMAGE.scrapeMinSpeed) continue;
+      damage.noteScrape({
+        point: rotateInv(q, { x: c.point.x - t.x, y: c.point.y - t.y, z: c.point.z - t.z }),
+        normal: rotateInv(q, c.normal),
+        slideSpeed: c.slideSpeed,
+        slideDir: rotateInv(q, c.slideDir),
+        impulse: c.impulse,
+      });
+      // metal or stone grinding past: sparks (a few at a brush, a shower at a hard scrape)
+      if (fx !== null && c.hard && c.slideSpeed > 2.5) fx.sparks(c.point, c.velocity, c.normal, c.slideSpeed, Math.min(1, c.impulse / 40), dt);
+    }
+  };
+  const repair = (): void => {
+    damage.repair();
+    fx?.clear();
+  };
+  const cabinBox = { x0: bodyShape.rearAxle + 0.35, x1: bodyShape.frontAxle - 0.45, y0: 0.35, y1: bodyShape.height, z: bodyShape.halfWidth - 0.08 };
+  const viewLocal = new Vector3();
+  const carDamage: CarDamage = {
+    model: damage,
+    get total01() {
+      return damage.total01;
+    },
+    report: damageLook.report,
+    fx,
+    repair,
+    view(camera: Vec3): void {
+      if (fx === null) return;
+      // the camera in the car frame: from the driver's seat the smoke is seen through the glass
+      viewLocal.set(camera.x, camera.y, camera.z);
+      model.root.worldToLocal(viewLocal);
+      const inside = viewLocal.x > cabinBox.x0 && viewLocal.x < cabinBox.x1 && viewLocal.y > cabinBox.y0 && viewLocal.y < cabinBox.y1 && Math.abs(viewLocal.z) < cabinBox.z;
+      fx.view(camera, inside);
+    },
+  };
+
   const syncVisual = (alpha: number): void => {
     vehicle.pollImpacts();
     visual = vehicle.interpolatedState(alpha);
@@ -230,6 +327,16 @@ export async function createCar(ctx: CarContext): Promise<StradaCar> {
     if (model.steeringWheel) model.steeringWheel.quaternion.setFromAxisAngle(column, t.steerAngle * wheelRatio);
     // brake and reverse lamps, and the instrument display in the cabin (redrawn only when it changes)
     materials.update(t);
+    // dents, scratches, lamps, glass (uniforms, uploaded only when they changed), then smoke, fire and sparks
+    damageLook.update(damage);
+    if (fx !== null) {
+      const dt = simTime - fxTime;
+      fxTime = simTime;
+      carPos.set(visual.position.x, visual.position.y, visual.position.z);
+      carQuat.set(visual.quaternion.x, visual.quaternion.y, visual.quaternion.z, visual.quaternion.w);
+      carMatrix.compose(carPos, carQuat, unitScale);
+      fx.update(dt, carMatrix, visual.linearVelocity, { smoke01: damage.smoke01, fire01: damage.fire01, front: bodyShape.front });
+    }
   };
   syncVisual(1);
 
@@ -242,13 +349,22 @@ export async function createCar(ctx: CarContext): Promise<StradaCar> {
     source: model.source,
     spec,
     setup,
-    step: (controls: Controls, dt: number) => vehicle.step(controls, dt),
+    damage: carDamage,
+    step: (controls: Controls, dt: number) => {
+      // the contacts of the world step that has just run: scrapes and sparks
+      scrape(dt);
+      vehicle.step(controls, dt);
+      damage.step(dt);
+      simTime += dt;
+    },
     state: () => vehicle.state(),
     visualState: () => visual,
     telemetry: () => vehicle.telemetry(),
     syncVisual,
     resetTo(distance: number): void {
       vehicle.resetTo(distance);
+      // a car put back on the road (R, a restart, a recovery, a new lap of the time trial) is as new
+      repair();
       syncVisual(1);
     },
     shiftUp: () => vehicle.shiftUp(),
@@ -314,6 +430,9 @@ export async function createCar(ctx: CarContext): Promise<StradaCar> {
       return frame;
     },
     dispose(): void {
+      offImpact();
+      fx?.dispose();
+      damageLook.dispose();
       vehicle.dispose();
       model.dispose();
     },

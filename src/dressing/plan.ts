@@ -63,6 +63,9 @@ export const LAYOUT = {
   parapetFace: 0.55,
 } as const;
 
+/** Width of the verge strip (it wanders between 0.65 and 1.15 of this), metres. */
+export const VERGE_WIDTH = 0.85;
+
 /** The rules of an armoured mountain road: the fullest set. */
 export const PLAN_RULES: Readonly<PlanRules> = {
   railRadius: 140,
@@ -83,6 +86,7 @@ export const PLAN_RULES: Readonly<PlanRules> = {
   wallMaxLength: 140,
   gravelUnderRails: true,
   laybys: true,
+  verges: true,
   branches: 1,
   openDrifts: 1,
   tufts: 1,
@@ -102,7 +106,7 @@ export const SCENE_RULES: Readonly<Record<DressingScene, Readonly<PlanRules>>> =
   forest: {
     ...PLAN_RULES,
     railRadius: 65, warnRadius: 150, railLead: 12,
-    dryStoneWalls: false, wallMaxLength: 60, gravelUnderRails: false, laybys: false,
+    dryStoneWalls: false, wallMaxLength: 60, gravelUnderRails: false, laybys: false, verges: false,
     branches: 0.4, openDrifts: 0.7, tufts: 0.8,
   },
   open: { ...PLAN_RULES, railRadius: 95, wallMaxLength: 110 },
@@ -368,6 +372,21 @@ export function createDressingPlan(road: RoadPath, seed: number, opts: DressingP
     const blocked = [...cutLin[sideKey(side)], ...structLin, ...railLin[sideKey(side)]].map((s) => ({ from: s.from - 4, to: s.to + 4 }));
     for (const s of rejoin(subtractSpans(laybys, blocked), length, closed)) {
       if (s.to - s.from >= 12) shoulders.push({ from: s.from, to: Math.min(s.to, s.from + 46), side, offset: hw - 0.08, width: lerp(1.0, 1.7, hash01(Math.round(s.from), side, 5, seed)) });
+    }
+  }
+  // the verge: wherever the paved edge would meet the ground with nothing between, a strip of
+  // grit, soil and weeds runs over it (it overlaps the asphalt a little, so the edge is ragged,
+  // and runs a couple of metres under the gravel strips' feathered ends, so no gap shows)
+  if (rules.verges && want('shoulders')) {
+    for (const side of SIDES) {
+      const taken = lin([
+        ...kerbs.filter((k) => k.side === side).map((k) => ({ from: k.from - 0.4, to: k.to + 0.4 })),
+        ...shoulders.filter((s) => s.side === side && s.kind !== 'verge').map((s) => ({ from: s.from + 2, to: s.to - 2 })),
+        ...structures.map((s) => ({ from: s.from - 1, to: s.to + 1 })),
+      ]);
+      for (const s of rejoin(subtractSpans([{ from: 0, to: length }], taken), length, closed)) {
+        if (s.to - s.from >= 6) shoulders.push({ from: s.from, to: s.to, side, offset: hw - 0.16, width: VERGE_WIDTH, kind: 'verge' });
+      }
     }
   }
 

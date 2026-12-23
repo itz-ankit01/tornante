@@ -48,7 +48,7 @@ export function createSheetMaterial(atlas: Texture, atlasSize: number): SheetMat
 
   // ---- dirt
   const low = float(1).sub(smoothstep(0, 0.65, l.y));
-  const film = wear.mul(low.mul(0.75).add(0.25)).mul(g.r.mul(0.9).add(0.45));
+  const film = wear.mul(low.mul(0.85).add(0.28)).mul(g.r.mul(0.9).add(0.45));
   const streak = smoothstep(0.56, 0.86, drips.g).mul(wear).mul(0.6);
   const creep = pow(float(1).sub(rim), float(3)).mul(wear).mul(0.8);
   const dirt = saturate(film.add(streak).add(creep));
@@ -56,6 +56,8 @@ export function createSheetMaterial(atlas: Texture, atlasSize: number): SheetMat
   // pigment fades and chalks with age
   const faded = mix(color, vec3(luminance(color)), wear.mul(0.34).mul(g.a.mul(0.6).add(0.4)));
   color = mix(faded, faded.mul(1.06).add(0.025), wear.mul(0.3));
+  // white plastic and sheeting go grey out of doors: nothing beside a road stays white
+  color = mix(color, color.mul(0.8), wear.mul(0.6).add(0.2).mul(smoothstep(0.35, 0.7, luminance(color))));
   color = mix(color, mix(vec3(0.16, 0.14, 0.11), vec3(0.27, 0.23, 0.17), g.a), dirt.mul(0.72));
   const algae = float(1).sub(smoothstep(0, 0.16, l.y)).mul(wear).mul(smoothstep(0.35, 0.7, g.r));
   color = mix(color, vec3(0.13, 0.17, 0.07), algae.mul(0.5));

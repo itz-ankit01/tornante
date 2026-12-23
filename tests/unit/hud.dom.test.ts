@@ -1081,6 +1081,25 @@ describe('createHud — commands', () => {
     expect(commands).toHaveLength(1);
   });
 
+  it('offers the scene’s times of day once it names them, and asks for the one picked', () => {
+    hud.showPause();
+    const row = (): FakeElement | null => find(byClass(root, 'hud2-pause'), (node) => node.getAttribute('aria-label') === 'Time of day' && node.getAttribute('role') === 'radiogroup');
+    // a scene without moods (the forest): no row
+    expect(row()).toBeNull();
+    const timeField = find(byClass(root, 'hud2-pause'), (node) => node.hasClass('hud2-field') && node.textContent.startsWith('Time of day'))!;
+    expect(timeField.style['display']).toBe('none');
+    hud.setMoods([['dusk', 'Evening'], ['day', 'Day'], ['golden', 'Golden hour'], ['rain', 'Rain'], ['night', 'Night']], 'dusk');
+    expect(timeField.style['display']).toBe('');
+    const options = collect(row()!, (node) => node.hasClass('hud2-seg__item'));
+    expect(options.map((node) => node.textContent)).toEqual(['Evening', 'Day', 'Golden hour', 'Rain', 'Night']);
+    expect(options[0]!.getAttribute('aria-checked')).toBe('true');
+    options[0]!.dispatch('click'); // the time of day in force: nothing to ask
+    expect(commands).toEqual([]);
+    options[4]!.dispatch('click');
+    expect(commands).toEqual([{ type: 'setMood', mood: 'night' }]);
+    expect(options[4]!.getAttribute('aria-checked')).toBe('true');
+  });
+
   it('asks for a quality tier and shows the one the renderer reports', () => {
     hud.update(STATS);
     hud.showPause();

@@ -61,6 +61,11 @@ export interface ShoulderRun extends Span {
   /** centre line → inner edge of the gravel */
   offset: number;
   width: number;
+  /**
+   * 'gravel' (the default): a gravel strip under a rail or a lay-by. 'verge': the narrow strip of
+   * grit, soil and weeds where the paved edge otherwise meets the ground; its width wanders.
+   */
+  kind?: 'gravel' | 'verge';
 }
 
 /** A drain inlet (grate) in the kerb line. */
@@ -233,6 +238,8 @@ export interface PlanRules {
   gravelUnderRails: boolean;
   /** the odd gravel lay-by strip on a quiet stretch */
   laybys: boolean;
+  /** a strip of grit and weeds along every paved edge that has no kerb, gravel or structure */
+  verges: boolean;
   /** how much of each kind of loose clutter, as a share of the full amount */
   branches: number;
   openDrifts: number;

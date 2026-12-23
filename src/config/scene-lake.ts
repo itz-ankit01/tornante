@@ -1,8 +1,9 @@
 /**
  * The lake route (Phase 2b): "Giro del Mirolo", a closed loop round a mountain lake, just after
- * rain. Our own place and names. It comes in three moods (LAKE_MOODS): `day`, the afternoon
- * after the rain with broken cloud (the default); `golden`, a clear golden hour; and `dusk`,
- * the fiery evening of the title screen.
+ * rain. Our own place and names. It comes in five moods (LAKE_MOODS), the time of day the player
+ * picks in the pause menu: `dusk`, the fiery evening of the title screen (the default); `day`, the
+ * afternoon after the rain with broken cloud; `golden`, a clear golden hour; `rain`, a wet grey
+ * afternoon with rain falling; and `night`, a clear moonlit night.
  *
  * Driven clockwise on the right, so the water is on the driver's right behind a guardrail and
  * the mountain rises on the left. Going round from the start:
@@ -305,15 +306,26 @@ export const LAKE_NAME = 'Lago Mirolo';
 // The moods
 // ---------------------------------------------------------------------------------------------
 
-export type LakeMood = 'day' | 'golden' | 'dusk';
-export const LAKE_MOOD_NAMES: readonly LakeMood[] = ['day', 'golden', 'dusk'];
-/** The drive is in daylight after rain; the other two are chosen with `?mood=`. */
-export const LAKE_DEFAULT_MOOD: LakeMood = 'day';
+export type LakeMood = 'day' | 'golden' | 'dusk' | 'rain' | 'night';
+/** every mood, in the order the pause menu offers them (the time of day) */
+export const LAKE_MOOD_NAMES: readonly LakeMood[] = ['dusk', 'day', 'golden', 'rain', 'night'];
+/** what the pause menu calls each mood */
+export const LAKE_MOOD_LABELS: Readonly<Record<LakeMood, string>> = { dusk: 'Evening', day: 'Day', golden: 'Golden hour', rain: 'Rain', night: 'Night' };
+/**
+ * The drive opens in the evening (owner, 2026-12-23: "what happened to the evening view, that was
+ * better"); the other moods are chosen in the pause menu or with `?mood=`.
+ */
+export const LAKE_DEFAULT_MOOD: LakeMood = 'dusk';
 
-/** `?mood=day|golden|dusk` → a mood; anything else is the default. */
+/** Whether a string names a mood (`?mood=`, a stored choice). */
+export function isLakeMood(value: string | null | undefined): value is LakeMood {
+  return (LAKE_MOOD_NAMES as readonly (string | null | undefined)[]).includes(value);
+}
+
+/** `?mood=dusk|day|golden|rain|night` → a mood; anything else is the default. */
 export function parseLakeMood(value: string | null | undefined): LakeMood {
   const v = (value ?? '').trim().toLowerCase();
-  return (LAKE_MOOD_NAMES as readonly string[]).includes(v) ? (v as LakeMood) : LAKE_DEFAULT_MOOD;
+  return isLakeMood(v) ? v : LAKE_DEFAULT_MOOD;
 }
 
 /**
@@ -333,10 +345,21 @@ export interface LakeMoodSpec {
   /** the lake: deep-water colour, how far down the bed shows (0..1), ripple height in metres */
   water: { color: string; clarity: number; waveHeight: number };
   /**
-   * 0 dry … 1 soaked: road, rock, bark and leaves alike. All three moods are dry (owner,
-   * 2026-12-22: the wet road "looks like it has water on it, not like an actual road").
+   * 0 dry … 1 soaked: road, rock, bark and leaves alike. Every mood but the rain is dry (owner,
+   * 2026-12-22: the wet road "looks like it has water on it, not like an actual road"); wet weather
+   * is the player's choice (the rain).
    */
   wetness: number;
+  /** rain falling, 0 none … 1 a downpour (the render context draws it: render/rain.ts) */
+  rain: number;
+  /** the car's headlights (and the traffic's) are on from the start */
+  headlights: boolean;
+  /**
+   * Strength of the dipped beams against the evening they were tuned for (1). At night the eye and
+   * the camera have adapted to the lamps: the beams carry the road (the lamps' own glow, the lit
+   * windows and the street lamps already shine in the renderer's absolute units).
+   */
+  beams: number;
   /** the lights across the water and in the village: 0 off … 1 all lit */
   lights: number;
   /**
@@ -362,6 +385,9 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     haze: { density: 0.0005, heightFalloff: 0.0021 },
     water: { color: '#15505c', clarity: 0.6, waveHeight: 0.07 },
     wetness: 0,
+    rain: 0,
+    headlights: false,
+    beams: 1,
     lights: 0,
     villageFill: 0.35,
     wind: 0.32,
@@ -374,6 +400,9 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     haze: { density: 0.0003, heightFalloff: 0.0028 },
     water: { color: '#143f4a', clarity: 0.5, waveHeight: 0.06 },
     wetness: 0,
+    rain: 0,
+    headlights: false,
+    beams: 1,
     lights: 0.3,
     villageFill: 0.22,
     wind: 0.25,
@@ -387,11 +416,54 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     haze: { density: 0.00016, heightFalloff: 0.004 },
     water: { color: '#12303a', clarity: 0.4, waveHeight: 0.06 },
     wetness: 0,
+    rain: 0,
+    headlights: true,
+    beams: 1,
     lights: 1,
     villageFill: 0.04,
     wind: 0.3,
   },
+  // Rain: a grey afternoon under heavy cloud, rain falling steadily. The road is wet (an even sheen
+  // where the tier cannot mirror puddles, puddles where it can), the woods dark and wet, the haze
+  // close: the far shore greys out across the water and the peaks are in the cloud. Headlights on,
+  // as every driver has them in the rain; a few windows lit.
+  rain: {
+    skies: ['overcast_soil_puresky'],
+    sunAzimuthDeg: 306,
+    haze: { density: 0.0034, heightFalloff: 0.0009 },
+    water: { color: '#1a3940', clarity: 0.3, waveHeight: 0.1 },
+    wetness: 0.85,
+    rain: 0.75,
+    headlights: true,
+    beams: 1.6,
+    lights: 0.45,
+    villageFill: 0.12,
+    wind: 0.6,
+  },
+  // A clear night with the moon just risen over the south-west, low over the water as the drive
+  // sets off down the east shore: a path of moonlight on the lake ahead and to the right. The car's
+  // headlights light the road; the villages, the lamps and the traffic's lamps are all lit. A thin
+  // mist lies on the water.
+  night: {
+    skies: ['qwantani_moonrise_puresky'],
+    sunAzimuthDeg: 320,
+    haze: { density: 0.0002, heightFalloff: 0.0045 },
+    water: { color: '#0c1c26', clarity: 0.25, waveHeight: 0.05 },
+    wetness: 0,
+    rain: 0,
+    headlights: true,
+    beams: 5,
+    lights: 1,
+    villageFill: 0,
+    wind: 0.15,
+  },
 };
+
+/** What the render context needs of a mood beyond its scene (createRenderContext's `weather`). */
+export function lakeWeather(mood: LakeMood): { rain: number; headlights: boolean; beams: number } {
+  const spec = LAKE_MOODS[mood];
+  return { rain: spec.rain, headlights: spec.headlights, beams: spec.beams };
+}
 
 /** One sky of the render lane's library, as far as this file reads it (see src/render/sky-library.ts). */
 interface SkySuggestion {
@@ -401,6 +473,8 @@ interface SkySuggestion {
   sunAzimuthDeg: number;
   sunElevationDeg: number;
   suggestedSun?: { elevationDeg: number; illuminance: number; color: string; fogColor: string };
+  /** strength of the sky's light on the land (1 = an evening or day sky; a night sky far less) */
+  suggestedEnvironment?: number;
   /** exposure offset in stops for the visible dome */
   suggestedDomeExposure?: number;
   suggestedGrade?: { exposure: number; contrast: number; saturation: number; warmth: number };
@@ -426,7 +500,7 @@ export function lakeSky(mood: LakeMood): { key: string; dome: string; hdr: strin
   throw new Error(`scene-lake: the sky library holds none of the skies of the ${mood} mood (${spec.skies.join(', ')})`);
 }
 
-/** The scene of a mood: the road and the landform are the same in all three. */
+/** The scene of a mood: the road and the landform are the same in all of them. */
 export function lakeScene(mood: LakeMood = LAKE_DEFAULT_MOOD): SceneData {
   const spec = LAKE_MOODS[mood];
   const chosen = lakeSky(mood);
@@ -452,7 +526,7 @@ export function lakeScene(mood: LakeMood = LAKE_DEFAULT_MOOD): SceneData {
     },
     // The analytic sky only shows where a render context does not draw the photographed dome.
     sky: { turbidity: 9, rayleigh: 2.6, mieCoefficient: 0.012, mieDirectionalG: 0.82 },
-    environment: { hdri: sky.hdr, intensity: 1 },
+    environment: { hdri: sky.hdr, intensity: sky.suggestedEnvironment ?? 1 },
     skyDome: { image: sky.dome, rotationDeg, exposure: sky.suggestedDomeExposure ?? 0 },
     fog: { color: sun?.fogColor ?? UNSUGGESTED.sun.fogColor, density: spec.haze.density, heightFalloff: spec.haze.heightFalloff, baseHeight: LAKE_LEVEL },
     // SceneData asks for a forest block: the lake's woods are placed by src/route; of these numbers
@@ -479,7 +553,13 @@ export function lakeMoodOf(scene: Pick<SceneData, 'id'>): LakeMood {
 }
 
 /** The lake scenes, one per mood. */
-export const LAKE_SCENES: Readonly<Record<LakeMood, SceneData>> = { day: lakeScene('day'), golden: lakeScene('golden'), dusk: lakeScene('dusk') };
+export const LAKE_SCENES: Readonly<Record<LakeMood, SceneData>> = {
+  day: lakeScene('day'),
+  golden: lakeScene('golden'),
+  dusk: lakeScene('dusk'),
+  rain: lakeScene('rain'),
+  night: lakeScene('night'),
+};
 
 /** The lake scene in its default mood (the game picks one with `?mood=`: see LAKE_SCENES). */
 export const SCENE_LAKE: SceneData = LAKE_SCENES[LAKE_DEFAULT_MOOD];

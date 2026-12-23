@@ -35,18 +35,22 @@ export interface FloraTier {
    */
   readonly midShadows: boolean;
   readonly coverShadows: boolean;
+  /** the ground-cover field (cover-field.ts): plants have shrunk into the ground by this distance, metres */
+  readonly cover: number;
+  /** ...and every field rule's chance is multiplied by this */
+  readonly coverDensity: number;
 }
 
 export const FLORA_TIERS: Readonly<Record<QualityTierName, FloraTier>> = {
-  low: { near: 12, mid: 40, far: 450, plantNear: 5, plant: 24, shadow: 0, plantDensity: 0.4, band: 0.25, detailMaps: false, anisotropy: 1, midShadows: false, coverShadows: false },
+  low: { near: 12, mid: 40, far: 450, plantNear: 5, plant: 24, shadow: 0, plantDensity: 0.4, band: 0.25, detailMaps: false, anisotropy: 1, midShadows: false, coverShadows: false, cover: 16, coverDensity: 0.55 },
   // medium: middle level, impostors, ground cover and shadow stand-ins trimmed (were 55, 800, 36 m at
   // 0.65 and 45 m): the flora was 6 to 7 ms of medium's frame on the M4 (frame-rate lane, 2026-12-22)
-  medium: { near: 17, mid: 50, far: 700, plantNear: 8, plant: 32, shadow: 38, plantDensity: 0.55, band: 0.22, detailMaps: true, anisotropy: 2, midShadows: true, coverShadows: true },
+  medium: { near: 17, mid: 50, far: 700, plantNear: 8, plant: 32, shadow: 38, plantDensity: 0.55, band: 0.22, detailMaps: true, anisotropy: 2, midShadows: true, coverShadows: true, cover: 26, coverDensity: 0.85 },
   // high's middle level, impostors and shadow stand-ins reach less far than they did (75, 1300 and
   // 65 m): on the M4 the middle-level trees and the impostor cards were 4 to 9 ms of a 38 to 45 ms
   // frame, the near trees nothing (frame-rate lane, 2026-12-22)
-  high: { near: 24, mid: 64, far: 1100, plantNear: 12, plant: 50, shadow: 52, plantDensity: 1, band: 0.22, detailMaps: true, anisotropy: 4, midShadows: true, coverShadows: true },
-  ultra: { near: 36, mid: 110, far: 2000, plantNear: 18, plant: 80, shadow: 100, plantDensity: 1, band: 0.2, detailMaps: true, anisotropy: 8, midShadows: true, coverShadows: true },
+  high: { near: 24, mid: 64, far: 1100, plantNear: 12, plant: 50, shadow: 52, plantDensity: 1, band: 0.22, detailMaps: true, anisotropy: 4, midShadows: true, coverShadows: true, cover: 40, coverDensity: 1 },
+  ultra: { near: 36, mid: 110, far: 2000, plantNear: 18, plant: 80, shadow: 100, plantDensity: 1, band: 0.2, detailMaps: true, anisotropy: 8, midShadows: true, coverShadows: true, cover: 56, coverDensity: 1 },
 };
 
 interface KindPolicy {

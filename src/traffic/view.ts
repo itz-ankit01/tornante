@@ -10,11 +10,15 @@
  * or yellow in front is a headlight, red at the rear tail and brake, amber an indicator.
  */
 import {
-  Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedMesh, Matrix4, type Material, type Mesh, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
+  Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedInterleavedBuffer, InstancedMesh, Matrix4, type Material, type Mesh, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
   type Node, type Object3D, Quaternion, type Scene, Sphere, type Texture, Vector3,
 } from 'three/webgpu';
-import { attribute, float, instancedBufferAttribute, luminance, max, mix, positionLocal, smoothstep, texture, vec3 } from 'three/tsl';
+import {
+  Fn, If, attribute, cross, dot, float, instancedBufferAttribute, instancedDynamicBufferAttribute, length, luminance, max, mix, normalLocal, positionGeometry, positionLocal, select, smoothstep, step, texture,
+  varyingProperty, vec3, vec4,
+} from 'three/tsl';
 import type { TrafficVehicleInfo } from './config';
+import { TRAFFIC_DAMAGE } from './damage';
 
 type F = Node<'float'>;
 type V3 = Node<'vec3'>;
@@ -40,6 +44,11 @@ export interface PartMeshes {
   /** per near instance: paint (linear rgb) and lamps (head, tail, brake, indicator) */
   readonly nearPaint: InstancedBufferAttribute;
   readonly nearLamp: InstancedBufferAttribute;
+  /**
+   * per near instance, 12 floats in one buffer (WebGPU allows 8 vertex buffers a pipeline): the dent
+   * (world centre, radius; world push × depth, 0) and broken lamps FL, FR, RL, RR
+   */
+  readonly nearDamage: InstancedInterleavedBuffer;
   readonly farPaint: InstancedBufferAttribute;
   readonly farLamp: InstancedBufferAttribute;
   readonly capacity: number;
@@ -104,6 +113,75 @@ function lampGlow(c: V3, lamps: V4): F {
   return head.add(rear).add(blink) as unknown as F;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Loose = any;
+
+function safeUnit(v: Loose, fallback: Loose): Loose {
+  const d = dot(v, v);
+  return select(d.greaterThan(1e-12), v.mul(d.max(1e-12).inverseSqrt()), fallback);
+}
+
+/**
+ * A traffic car's dent, the same for every near part of it (so they stay together): world space,
+ * one dent per instance (`dentA` = centre, radius; `dentB` = push × depth), the normal rebuilt from
+ * the dented surface. Also hands the fragment stage the car-frame position (which lamp corner) and
+ * how dented the point is (scuffed paint).
+ */
+function dentNodes(dentA: V4, dentB: V4): { position: Loose; local: Loose; dent: Loose } {
+  const local: Loose = varyingProperty('vec3', 'v_trafficLocal');
+  const dent: Loose = varyingProperty('float', 'v_trafficDent');
+  const a = dentA as Loose;
+  const b = dentB as Loose;
+  const field = (p: Loose): Loose => {
+    const push = b.xyz;
+    const depth = length(push);
+    const dir = push.div(max(depth, 1e-5));
+    const q = p.sub(a.xyz);
+    const along = dot(q, dir);
+    const r2 = max(a.w.mul(a.w), 1e-4);
+    const s2 = dot(q, q).sub(along.mul(along)).div(r2).add(along.mul(along).div(r2.mul(2.56)));
+    const w = max(float(1).sub(s2), 0);
+    return w.mul(w);
+  };
+  const step3 = 0.02;
+  const position = Fn(() => {
+    // after instancing: world position and normal
+    const p = vec3(positionLocal).toVar();
+    const amount = float(0).toVar();
+    If(a.w.greaterThan(0.01), () => {
+      const n0 = safeUnit(normalLocal, vec3(0, 1, 0)).toVar();
+      const ref = select(n0.y.abs().lessThan(0.9), vec3(0, 1, 0), vec3(1, 0, 0));
+      const t1 = safeUnit(cross(n0, ref), vec3(1, 0, 0)).toVar();
+      const t2 = cross(n0, t1).toVar();
+      const w0 = field(p);
+      const w1 = field(p.add(t1.mul(step3)));
+      const w2 = field(p.add(t2.mul(step3)));
+      const e1 = t1.mul(step3).add(b.xyz.mul(w1.sub(w0)));
+      const e2 = t2.mul(step3).add(b.xyz.mul(w2.sub(w0)));
+      normalLocal.assign(safeUnit(cross(e1, e2), n0));
+      p.addAssign(b.xyz.mul(w0));
+      amount.assign(w0.mul(smoothstep(0.0, 0.06, length(b.xyz))));
+    });
+    local.assign(positionGeometry);
+    dent.assign(amount);
+    return p;
+  })();
+  return { position, local, dent };
+}
+
+/** 1 for a working lamp, 0 for one on a broken corner (car frame: +X forward, -Z left) */
+function lampAlive(local: Loose, broken: V4, info: TrafficVehicleInfo): Loose {
+  const k = broken as Loose;
+  const left = step(local.z, 0);
+  const front = step(info.frontM * 0.4, local.x);
+  const rear = step(local.x, -info.rearM * 0.4);
+  const value = mix(k.y, k.x, left).mul(front).add(mix(k.w, k.z, left).mul(rear));
+  return float(1).sub(smoothstep(TRAFFIC_DAMAGE.lampDead - 0.05, TRAFFIC_DAMAGE.lampDead, value));
+}
+
+/** floats per near instance in `nearDamage` */
+const DAMAGE_STRIDE = 12;
+
 export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info: TrafficVehicleInfo, capacity: number, paintMask: Texture | null = null): PartMeshes {
   const nearPaint = new InstancedBufferAttribute(new Float32Array(capacity * 3), 3).setUsage(DynamicDrawUsage);
   const nearLamp = new InstancedBufferAttribute(new Float32Array(capacity * 4), 4).setUsage(DynamicDrawUsage);
@@ -113,9 +191,18 @@ export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info:
   const lampNear = instancedBufferAttribute(nearLamp) as unknown as V4;
   const paintFar = instancedBufferAttribute(farPaint) as unknown as V3;
   const lampFar = instancedBufferAttribute(farLamp) as unknown as V4;
+  const nearDamage = new InstancedInterleavedBuffer(new Float32Array(capacity * DAMAGE_STRIDE), DAMAGE_STRIDE).setUsage(DynamicDrawUsage);
+  const damageAttribute = (offset: number): V4 => instancedDynamicBufferAttribute(nearDamage as never, 'vec4', DAMAGE_STRIDE, offset) as unknown as V4;
+  const dented = dentNodes(damageAttribute(0), damageAttribute(4));
+  const broken = damageAttribute(8);
+  /** scuffed and scratched where it was hit: rougher, less clear coat, and darker on light paint, lighter on dark */
+  const scuff: Loose = smoothstep(0.05, 0.45, dented.dent);
+  const scuffOf = (paint: Loose): Loose => mix(vec3(0.3, 0.3, 0.29), paint.mul(0.45), smoothstep(0.12, 0.3, luminance(paint)));
 
   const near: InstancedMesh[] = [];
-  const add = (mesh: Mesh, material: Material, shadow: boolean, count = capacity): InstancedMesh => {
+  const add = (mesh: Mesh, material: Material, shadow: boolean, count = capacity, dents = true): InstancedMesh => {
+    // every near part takes the car's dent, so the parts stay together
+    if (dents) (material as unknown as { positionNode: Loose }).positionNode = dented.position;
     const inst = new InstancedMesh(mesh.geometry, material, count);
     inst.name = `traffic-${key}-${mesh.name}`;
     inst.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -141,12 +228,15 @@ export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info:
       ref.convertSRGBToLinear();
       const refLum = Math.max(0.01, 0.2126 * ref.r + 0.7152 * ref.g + 0.0722 * ref.b);
       const shade = (luminance(t.xyz) as unknown as F).div(refLum).clamp(0.55, 1.6);
-      m.colorNode = mix(t.xyz, paintNear.mul(shade), mask);
-      m.roughnessNode = mix(float(0.55), float(0.32), mask);
-      m.clearcoatNode = mask;
+      const painted = mix(t.xyz, paintNear.mul(shade), mask);
+      m.colorNode = mix(painted, scuffOf(painted), scuff.mul(0.75));
+      m.roughnessNode = mix(mix(float(0.55), float(0.32), mask), float(0.62), scuff);
+      m.clearcoatNode = mask.mul(float(1).sub(scuff));
       if (l.normalMap) m.normalMap = l.normalMap;
     } else {
-      m.colorNode = paintNear;
+      m.colorNode = mix(paintNear, scuffOf(paintNear), scuff.mul(0.75));
+      m.roughnessNode = mix(float(0.34), float(0.62), scuff);
+      m.clearcoatNode = float(1).sub(scuff);
     }
     near.push(add(mesh, m, true));
   }
@@ -183,7 +273,7 @@ export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info:
       const base: V3 = l.map !== null ? ((texture(l.map) as unknown as V4).xyz as unknown as V3) : hasColour ? (vertexColour().xyz as unknown as V3) : vec3(l.color.r, l.color.g, l.color.b);
       const m = new MeshStandardNodeMaterial({ name: `traffic-lamp-${key}`, metalness: 0, roughness: 0.18 });
       m.colorNode = base.mul(0.45);
-      m.emissiveNode = base.mul(lampGlow(base, lampNear));
+      m.emissiveNode = base.mul(lampGlow(base, lampNear)).mul(lampAlive(dented.local, broken, info));
       near.push(add(mesh, m, false));
     }
   }
@@ -196,7 +286,7 @@ export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info:
     const c = vertexColour();
     m.colorNode = c.xyz;
     m.roughnessNode = c.w.clamp(0.1, 1);
-    wheel = add(wheelMeshes[0]!, m, true, capacity * 4);
+    wheel = add(wheelMeshes[0]!, m, true, capacity * 4, false);
   }
 
   // --- far ------------------------------------------------------------------------------------
@@ -210,12 +300,12 @@ export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info:
     const colour = mix(c.xyz, paintFar, paintMask) as unknown as V3;
     m.colorNode = colour;
     m.emissiveNode = c.xyz.mul(lampGlow(c.xyz as unknown as V3, lampFar)).mul(lampMask);
-    far = add(farMeshes[0]!, m, true);
+    far = add(farMeshes[0]!, m, true, capacity, false);
   }
 
   const hubs = (['FL', 'FR', 'RL', 'RR'] as const).map((q) => new Vector3(...info.hubs[q]));
   return {
-    key, info, near, wheel, far, nearPaint, nearLamp, farPaint, farLamp, capacity,
+    key, info, near, wheel, far, nearPaint, nearLamp, nearDamage, farPaint, farLamp, capacity,
     nearCount: 0, wheelCount: 0, farCount: 0,
     nearBounds: new Sphere(), farBounds: new Sphere(), wheelBounds: new Sphere(), hubs,
   };
@@ -244,6 +334,11 @@ export interface CarDraw {
   /** wheel spin (rad) and front-wheel steer (rad, + = left) */
   spin: number;
   steer: number;
+  /** the dent, world space: centre, radius (0 = none), push × depth */
+  dentX: number; dentY: number; dentZ: number; dentR: number;
+  pushX: number; pushY: number; pushZ: number;
+  /** broken lamps, 0..1: FL, FR, RL, RR */
+  brokenFL: number; brokenFR: number; brokenRL: number; brokenRR: number;
 }
 
 export function beginFrame(parts: PartMeshes): void {
@@ -280,6 +375,20 @@ export function pushNear(parts: PartMeshes, car: CarDraw): void {
   for (const mesh of parts.near) mesh.setMatrixAt(i, m4);
   parts.nearPaint.setXYZ(i, car.r, car.g, car.b);
   parts.nearLamp.setXYZW(i, car.head, car.tail, car.brake, car.indicator);
+  const dmg = parts.nearDamage.array as Float32Array;
+  const o = i * DAMAGE_STRIDE;
+  dmg[o] = car.dentX;
+  dmg[o + 1] = car.dentY;
+  dmg[o + 2] = car.dentZ;
+  dmg[o + 3] = car.dentR;
+  dmg[o + 4] = car.pushX;
+  dmg[o + 5] = car.pushY;
+  dmg[o + 6] = car.pushZ;
+  dmg[o + 7] = 0;
+  dmg[o + 8] = car.brokenFL;
+  dmg[o + 9] = car.brokenFR;
+  dmg[o + 10] = car.brokenRL;
+  dmg[o + 11] = car.brokenRR;
   grow(nearBox, parts, i === 0, car.x, car.y, car.z);
   parts.nearCount = i + 1;
   if (parts.wheel === null) return;
@@ -341,6 +450,7 @@ export function finishFrame(parts: PartMeshes): void {
   if (parts.nearCount > 0) {
     parts.nearPaint.needsUpdate = true;
     parts.nearLamp.needsUpdate = true;
+    parts.nearDamage.needsUpdate = true;
   }
   if (parts.wheel !== null) {
     parts.wheel.count = parts.wheelCount;

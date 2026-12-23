@@ -26,6 +26,7 @@ import { placeFlora, type PlacementStats } from './placement';
 import { buildRibbon, type AsphaltArrays } from './road-ribbon';
 import { buildGridTile, GridLevel, insideRect, type TileArrays } from './terrain-grid';
 import { createBoats, layoutBoats, type Boats } from './boats';
+import { addRoadsideColliders, createRoadside, planRoadside, type Roadside, type RoadsidePlan } from './roadside';
 import { createStartLine, type StartLine } from './start-line';
 import { createVillage, villageLamps, type Village, type VillagePlacement } from './village';
 import VILLAGE_DATA from './village-data.json' with { type: 'json' };
@@ -62,6 +63,8 @@ export interface LakeWorldStats {
   village: { triangles: number; windows: number };
   /** the boats on the lake and where each is now (empty while they are not loaded) */
   boats: { kind: string; sailing: boolean; x: number; z: number }[];
+  /** the roadside: placings drawn per model (near, far), their triangles, models that failed (null when left out) */
+  roadside: ReturnType<Roadside['stats']> | null;
   /** bytes of the textures this world asked the loader for (small variants) */
   textureIds: readonly string[];
 }
@@ -87,6 +90,8 @@ export interface LakeWorld extends WorldHandle {
   readonly village: Village | null;
   /** the boats, moored and sailing (null when left out or not loaded) */
   readonly boats: Boats | null;
+  /** houses, farms, the hamlet and the things along the road (null when the scenery is left out) */
+  readonly roadside: Roadside | null;
   /** the start/finish line: painted chequers and two timing posts */
   readonly startLine: StartLine;
   /** how far the scene asks to see: the camera's far plane must reach this, metres */
@@ -113,6 +118,8 @@ const TEXTURES = {
   rockDiff: 'aerial_rocks_02/diff', rockNao: 'aerial_rocks_02/nao',
   asphaltDiff: 'asphalt_02/diff', asphaltNr: 'asphalt_02/nr',
 } as const;
+/** The road's own layers (verge lane, road-material.ts): detail, macro, worn paint, leaves at the edges. */
+const ROAD_LAYERS = { detail: 'road_detail/nr', macro: 'road_macro/m', lines: 'road_lines/opacity', leaves: 'dry_decay_leaves/diff' } as const;
 
 interface TierSettings {
   /** multiplies every planting density */
@@ -228,6 +235,9 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     tex(TEXTURES.rockDiff, 'srgb'), tex(TEXTURES.rockNao, 'linear'), tex(TEXTURES.asphaltDiff, 'srgb'), tex(TEXTURES.asphaltNr, 'linear'),
   ]);
   texturesReady.catch(() => undefined); // reported where it is awaited
+  // the road's own layers (verge lane, road-material.ts): fine aggregate, long-range stains, worn paint, leaves at the edges
+  const roadLayersReady = Promise.all([tex(ROAD_LAYERS.detail, 'linear'), tex(ROAD_LAYERS.macro, 'linear'), tex(ROAD_LAYERS.lines, 'linear'), tex(ROAD_LAYERS.leaves, 'srgb')]);
+  roadLayersReady.catch(() => undefined);
   // the village on the far shore streams in beside everything else; the road does not wait for it
   const villagePlacements: VillagePlacement[] = LAKE_VILLAGES.map((v) => ({ x: v.x, z: v.z, y: level - v.sink, rotationDeg: v.rotationDeg }));
   const villageReady: Promise<Village | null> = ctx.skip?.scenery === true
@@ -356,6 +366,20 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
   }
   mark('dressing');
 
+  // ---------------------------------------------------------------- houses and life along the road (roadside lane)
+  // where everything stands, on the ground as drawn (the same blend as `surface` below); solid at once
+  const roadsidePlan: RoadsidePlan | null = ctx.skip?.scenery === true ? null : planRoadside({
+    road, level, seed: sceneData.forest.seed, bench: ground.bench, strips: dressing ? occupiedStrips(dressing.plan) : [],
+    height: (x, z) => {
+      const g = roadGap(x, z) - road.halfWidth;
+      if (g >= 45) return g1.interp(x, z);
+      const h = ground.heightAt(x, z);
+      return g <= 30 ? h : h + (g1.interp(x, z) - h) * smooth01((g - 30) / 15);
+    },
+  });
+  if (roadsidePlan) addRoadsideColliders(roadsidePlan, physics);
+  mark('roadsidePlan');
+
   // ---------------------------------------------------------------- what grows where
   await progress(0.56, 'Planting the woods');
   const roadShoreCache = new Float32Array(360);
@@ -376,7 +400,7 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     roadShore: (deg) => roadShoreCache[((Math.round(deg) % 360) + 360) % 360]!,
     clearings: [{ x: overlook.x, z: overlook.z, radius: 50 }],
     // nothing grows through the village's houses
-    masks: [(x, z) => land.insertCore(x, z)],
+    masks: [(x, z) => land.insertCore(x, z), ...(roadsidePlan ? [roadsidePlan.treeMask] : [])],
   });
   const coverTexture = new DataTexture(cover.data, cover.nx, cover.nz, RGBAFormat, UnsignedByteType);
   coverTexture.name = 'route/cover';
@@ -416,7 +440,10 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
   root.add(farTrees.group);
   mark('farTrees');
   const mask = dressing?.puddleMask();
-  const roadMat = createLakeRoadMaterial({ asphaltDiff, asphaltNr }, {
+  const [roadDetail, roadMacro, roadLines, roadLeaves] = await roadLayersReady;
+  for (const t of [roadDetail, roadLines]) filter(t, settings.anisotropy * 2);
+  filter(roadLeaves, settings.anisotropy);
+  const roadMat = createLakeRoadMaterial({ asphaltDiff, asphaltNr, detail: roadDetail, macro: roadMacro, lines: roadLines, leaves: roadLeaves }, {
     halfWidth: road.halfWidth, length: road.length, wetness: sceneData.wetness ?? 0,
     puddles: mask ? { texture: mask.texture, from: mask.from, length: mask.length } : undefined,
   });
@@ -561,18 +588,32 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
       const keepOut = dressing ? occupiedStrips(dressing.plan).map((s) => ({ from: s.from, to: s.to, side: s.side, inner: s.inner, outer: s.outer })) : [];
       // the lay-by at the overlook is kept clear: cars stand there
       keepOut.push({ from: LAKE_GENERATED.overlook - 18, to: LAKE_GENERATED.overlook + 18, side: 1, inner: 0, outer: 32 });
-      const placed = placeFlora({ ground, cover, species: flora.species, surface, roadGap, keepOut, tunnels, viaducts, seed: sceneData.forest.seed, density: settings.density, treeReach: settings.treeReach });
+      // nature lane: the ground cover (grass, ferns, herbs, flowers) grows on the GPU all round the
+      // camera on a raster of the drawn ground (src/flora/cover-field.ts), not one by one here
+      const groundCover = typeof flora.setGround === 'function';
+      // (roadside lane: no planted trees in the hamlet, round the farms or under the power line)
+      const placed = placeFlora({ ground, cover, species: flora.species, surface, roadGap, keepOut: roadsidePlan ? [...keepOut, ...roadsidePlan.keepOut] : keepOut, tunnels, viaducts, seed: sceneData.forest.seed, density: settings.density, treeReach: settings.treeReach, vergePlants: !groundCover });
       for (const [id, batches] of placed.chunks) flora.addChunk(id, batches);
       placement = placed.stats;
       flora.setWind(0.25, ((sceneData.sun.azimuthDeg + 180) * Math.PI) / 180);
       flora.setDetailScale?.(settings.floraDetail);
+      if (groundCover) {
+        mark('placement');
+        flora.setGround?.(cover.groundField({
+          cell: 2, surface, roadGap, level, bench: ground.bench, insertCore: (x, z) => Math.max(land.insertCore(x, z), roadsidePlan?.groundMask(x, z) ?? 0), road, keepOut,
+          spans: [...tunnels.map((t) => ({ from: t.from, to: t.to, margin: 5, halfWidth: 16 })), ...viaducts.map((v) => ({ from: v.from, to: v.to, margin: 3, halfWidth: road.halfWidth + 7 }))],
+        }));
+        mark('groundCover');
+      }
+      // nature lane: the far woods drawn from our own trees' impostor views
+      farTrees.setAtlases({ conifer: flora.impostorAtlas?.('fir-a') ?? null, broadleaf: flora.impostorAtlas?.('oak-b') ?? null });
     }
     mark('planting');
   }
 
   // ---------------------------------------------------------------- lights across the water
   const windows = villagePlacements.flatMap((p, i) => villageLamps(p, VILLAGE_DATA, sceneData.forest.seed + 17 * i));
-  const lamps = [...placeLamps({ land, height: surface, roadGap, seed: sceneData.forest.seed }), ...windows, ...startLine.lamps];
+  const lamps = [...placeLamps({ land, height: surface, roadGap, seed: sceneData.forest.seed }), ...windows, ...startLine.lamps, ...(roadsidePlan?.lamps ?? [])];
   if (lamps.length > 0) {
     const field = ctx.createLamps?.(lamps) as { uniforms?: { gain?: { value: number } } } | undefined;
     // the mood decides how many are lit: none by day, a few at the golden hour, all at dusk
@@ -600,6 +641,9 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     root.add(village.group);
   }
   mark('village');
+  // the roadside's models stream in beside everything else (roadside lane); the plan above is solid already
+  const roadside: Roadside | null = roadsidePlan ? createRoadside({ plan: roadsidePlan, tier, height: surface, lights: LAKE_MOODS[lakeMoodOf(sceneData)].lights }) : null;
+  if (roadside) root.add(roadside.group);
 
   // ---------------------------------------------------------------- the camera the planting follows
   // WorldHandle.update() is given a position only; the camera itself is taken from the render
@@ -643,12 +687,14 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     lamps,
     village,
     boats,
+    roadside,
     startLine,
     viewDistance: LAKE_VIEW_DISTANCE,
     update(dt: number, cameraPosition: Vec3): void {
       if (disposed) return;
       village?.update(cameraPosition);
       boats?.update(dt);
+      roadside?.update(cameraPosition);
       dressing?.update(cameraPosition);
       if (flora && camera) flora.update(dt, camera);
     },
@@ -664,7 +710,8 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
         farTrees: farTrees.trees,
         village: { triangles: village?.triangles ?? 0, windows: windows.length },
         boats: boats ? boats.positions().map((p, i) => ({ kind: boats!.specs[i]!.kind, sailing: boats!.specs[i]!.course !== undefined, x: Math.round(p.x), z: Math.round(p.z) })) : [],
-        textureIds: Object.values(TEXTURES),
+        roadside: roadside?.stats() ?? null,
+        textureIds: [...Object.values(TEXTURES), ...Object.values(ROAD_LAYERS)],
       };
     },
     heightAt: (x: number, z: number): number => ground.surfaceAt(x, z),
@@ -697,6 +744,7 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
       flora?.dispose();
       village?.dispose();
       boats?.dispose();
+      roadside?.dispose();
       startLine.dispose();
     },
   };

@@ -6,7 +6,7 @@
  * Buckets: `concrete` (kerbs, channel), both steel buckets (grates), `gravel` (shoulders).
  * A kerb's collider is a ramp (elements/ramps.ts), one for every few stones.
  */
-import { cross3, hash01, lerp, madd3, norm3, smoothstep, sub3, type V3 } from '../math';
+import { cross3, hash01, lerp, madd3, noise1, norm3, smoothstep, sub3, type V3 } from '../math';
 import { stationsAlongEdge, type RoadSurface } from '../road-profile';
 import type { DrainItem, KerbRun, ShoulderRun } from '../types';
 import { CONCRETE_KIND, GRAVEL_KIND, STEEL_KIND } from '../materials/kinds';
@@ -64,9 +64,10 @@ export function buildKerb(run: KerbRun, surface: RoadSurface, chunks: ChunkSet, 
       const h = KERB.height, w = KERB.width, c = KERB.chamfer;
       const toRoad: V3 = [-out[0], 0, -out[2]];
       const data = (y: number): [number, number, number, number] => [tone, kind, y, wear];
+      // uv1 = (metres along this stone, its length): the material darkens the joints by it
       const face = (o0: number, y0: number, o1: number, y1: number, n: Readonly<V3>, u0: number, u1: number): void => {
-        const i0 = b.vertex(P(0, o0, y0), n, u0, f0.d, data(y0)), i1 = b.vertex(P(1, o0, y0), n, u0, f0.d + len, data(y0));
-        const i2 = b.vertex(P(1, o1, y1), n, u1, f0.d + len, data(y1)), i3 = b.vertex(P(0, o1, y1), n, u1, f0.d, data(y1));
+        const i0 = b.vertex(P(0, o0, y0), n, u0, f0.d, data(y0), 0, len), i1 = b.vertex(P(1, o0, y0), n, u0, f0.d + len, data(y0), len, len);
+        const i2 = b.vertex(P(1, o1, y1), n, u1, f0.d + len, data(y1), len, len), i3 = b.vertex(P(0, o1, y1), n, u1, f0.d, data(y1), 0, len);
         b.quadFacing(i0, i1, i2, i3);
       };
       face(0, -0.05, 0, h - c, toRoad, 0, 0.3);
@@ -195,12 +196,22 @@ export function buildDrain(item: DrainItem, surface: RoadSurface, chunks: ChunkS
   make('steelFar', false);
 }
 
-/** A strip of gravel along the pavement edge, draped on the ground, with ragged edges. */
+/**
+ * A strip of gravel along the pavement edge, draped on the ground, with ragged edges. A verge
+ * strip (`kind: 'verge'`) is narrower, wanders in width along the road (0.65 to 1.15 of its
+ * width, over tens of metres and in the odd bite), and carries its width to the material.
+ */
 export function buildShoulder(run: ShoulderRun, surface: RoadSurface, chunks: ChunkSet): void {
   const { side } = run;
+  const verge = run.kind === 'verge';
   const st = stationsAlongEdge(surface, side, run.offset, run.from, run.to, 2);
   if (st[st.length - 1]! < run.to - 0.3) st.push(run.to);
   const len = run.to - run.from;
+  const wobble = (d: number): number => {
+    if (!verge) return 1;
+    const slow = noise1(d / 23, side * 31 + 7), quick = noise1(d / 5.5, side * 31 + 11);
+    return 0.65 + 0.38 * slow + 0.12 * quick;
+  };
   let a = 0;
   while (a < st.length - 1) {
     let b2 = a;
@@ -216,13 +227,14 @@ export function buildShoulder(run: ShoulderRun, surface: RoadSurface, chunks: Ch
         const s = surface.sample(d);
         const rh = Math.hypot(s.right.x, s.right.z) || 1;
         const ends = Math.min(1, smoothstep(0, 3, d - run.from) * smoothstep(0, 3, run.to - d) * 1.2 + (len < 8 ? 0.5 : 0));
+        const width = run.width * wobble(d);
         for (let c = 0; c < cols; c++) {
           const t = c / (cols - 1);
-          const lat = (run.offset + run.width * t) * side;
+          const lat = (run.offset + width * t) * side;
           const x = s.position.x + (s.right.x / rh) * lat, z = s.position.z + (s.right.z / rh) * lat;
           // on the pavement edge the strip rides just above the asphalt; beyond it, on the ground
           const y = Math.abs(lat) <= s.halfWidth ? surface.planeHeight(s, lat) : surface.ground ? Math.max(surface.ground(x, z), surface.planeHeight(s, lat) - 0.12) : surface.planeHeight(s, lat);
-          mb.vertex([x, y + 0.022 + 0.012 * Math.sin(Math.PI * t), z], UP, x, z, [t, ends, 0, GRAVEL_KIND.shoulder]);
+          mb.vertex([x, y + 0.022 + 0.012 * Math.sin(Math.PI * t), z], UP, x, z, verge ? [t, ends, width, GRAVEL_KIND.verge] : [t, ends, 0, GRAVEL_KIND.shoulder]);
         }
       }
       mb.grid(first, b2 - a + 2, cols, side === -1);

@@ -214,8 +214,9 @@ export function buildGuardrail(run: GuardrailRun, surface: RoadSurface, chunks: 
           const crest = pt.x / RAIL.depth;
           const wear = clamp(0.02 + lapWear + (dent > 0.004 ? (0.3 + dent * 5) * (0.2 + 0.8 * crest) : 0) + st.lower * 0.12, 0, 1);
           // v is the height on the beam, not the developed width: stains then read as flat
-          // patches seen from the road instead of folding with the corrugation
-          b.vertex(p, UP, st.m, pt.y + RAIL.halfHeight, [tone, wear, p[1] - st.f.ground, STEEL_KIND.galvanised]);
+          // patches seen from the road instead of folding with the corrugation; uv1 = (metres to
+          // the nearest post, 1 = a beam): rust runs down from the splice bolts there
+          b.vertex(p, UP, st.m, pt.y + RAIL.halfHeight, [tone, wear, p[1] - st.f.ground, STEEL_KIND.galvanised], Math.min(Math.abs(t), Math.abs(1 - t)) * baySize, 1);
         }
       }
       b.grid(firstV, cuts.length, PROFILE_NEAR.length, flip);
@@ -255,7 +256,7 @@ export function buildGuardrail(run: GuardrailRun, surface: RoadSurface, chunks: 
         for (const pt of PROFILE_FAR) {
           const o = RAIL.depth - pt.x;
           const p: V3 = [st.c[0] + st.f.out[0] * o, st.c[1] + pt.y, st.c[2] + st.f.out[2] * o];
-          b.vertex(p, UP, st.m, pt.y + RAIL.halfHeight, [tone, 0.03 + st.lower * 0.12, p[1] - st.f.ground, STEEL_KIND.galvanised]);
+          b.vertex(p, UP, st.m, pt.y + RAIL.halfHeight, [tone, 0.03 + st.lower * 0.12, p[1] - st.f.ground, STEEL_KIND.galvanised], Math.min(t, 1 - t) * baySize, 1);
         }
       }
       b.grid(firstV, n + 1, PROFILE_FAR.length, flip);

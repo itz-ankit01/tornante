@@ -20,6 +20,9 @@
  *   fogDensity    SceneData.fog.density (the route lane's number; for trying values only)
  *   sunLux, sunColor   SceneData.sun.illuminance (against DOME_SKY_LUX) and colour
  *   cabin         { exposure } stops added while the camera is in the cabin (render context's interior look)
+ *   env           the sky's light on the land, times what the game booted with (and the haze's ambient part with it)
+ *   beams         the dipped beams' strength (1 = the default lamp output)
+ *   rain          0 … 1, how hard it rains (a mood with rain only)
  *
  * Views: chase (the game's chase camera), top34 (a free camera above and behind on the hill side),
  * cockpit (the game's cockpit camera), vista (a free camera across the lake). Writes
@@ -70,6 +73,8 @@ function apply(page, variant) {
       sunColor: d.rig.sun.color.toArray(),
       domeScale: d.dome?.uniforms.radianceScale.value ?? 0,
       fogDensity: d.fog.uniforms.density.value,
+      envIntensity: render.scene.environmentIntensity,
+      rain: d.rain?.uniforms.intensity.value ?? 0,
     });
     d.fog.uniforms.density.value = v.fogDensity ?? base.fogDensity;
     const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -96,6 +101,10 @@ function apply(page, variant) {
     // the haze's ambient part: fog colour × the sky's radiance on an upward card (0.5 in dome scenes)
     if (v.fogColor !== undefined) d.fog.uniforms.ambient.value.fromArray(hex(v.fogColor).map((c) => c * 0.5));
     else d.fog.uniforms.ambient.value.fromArray(base.ambient);
+    render.scene.environmentIntensity = base.envIntensity * (v.env ?? 1);
+    d.fog.uniforms.ambient.value.multiplyScalar(v.env ?? 1);
+    d.rig.setHeadlightStrength(v.beams ?? 1);
+    if (d.rain) d.rain.uniforms.intensity.value = v.rain ?? base.rain;
     const sun = d.rig.sun;
     const intensity = v.sunLux !== undefined ? (v.sunLux / 10000) * Math.PI * 0.5 : base.sunIntensity;
     const color = v.sunColor !== undefined ? hex(v.sunColor) : base.sunColor;

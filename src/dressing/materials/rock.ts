@@ -61,7 +61,8 @@ export function createRockMaterial(macro: PbrMaps, detail: PbrMaps, lamp: Unifor
   let color: V3 = cM.mul(mix(float(1), fineTone, 0.62));
   color = mix(color, cD.mul(1.9), 0.16);
   // a weathered grey-brown limestone rather than fresh ochre
-  color = mix(color, vec3(luminance(color)), 0.36).mul(vec3(0.8, 0.8, 0.785));
+  // (menu-01's cut faces are grey-brown; at 0.36 ours read orange beside them: nature lane, 04:12)
+  color = mix(color, vec3(luminance(color)), 0.5).mul(vec3(0.8, 0.8, 0.79));
   let rough: F = mix(nM.z, nD.z, 0.5);
 
   // ---- broad patches tens of metres across: lighter and darker, warmer and cooler
@@ -95,7 +96,7 @@ export function createRockMaterial(macro: PbrMaps, detail: PbrMaps, lamp: Unifor
   const up = smoothstep(0.3, 0.8, normalWorldGeometry.y);
   const mossNoise = grunge(p.xz.mul(0.37).add(p.y.mul(0.21)));
   const nook = float(1).sub(smoothstep(0.0, 0.13, seam)).mul(solid);
-  const moss = saturate(nook.mul(0.36).add(up.mul(0.85)).add(cap.mul(0.5)).add(damp.mul(0.3)).add(mossNoise.r.sub(0.62).mul(1.7)).add(float(0.5).sub(heightTex).mul(0.5)).sub(0.5))
+  const moss = saturate(nook.mul(0.36).add(up.mul(0.85)).add(cap.mul(0.5)).add(damp.mul(0.3)).add(mossNoise.r.sub(0.58).mul(1.7)).add(float(0.5).sub(heightTex).mul(0.5)).sub(0.5))
     .mul(float(1).sub(tunnel.mul(0.8))).mul(float(1).sub(loose.mul(0.5)));
   const mossColor = mix(vec3(0.05, 0.08, 0.022), vec3(0.13, 0.155, 0.04), mossNoise.a);
   color = mix(color, mossColor, moss.mul(0.9));

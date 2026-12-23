@@ -32,10 +32,12 @@ import { InstanceList, packBatch, packChunk, selectBatch, sphereInFrustum, type 
 import { FloraColliders } from './colliders';
 import { cardGeometry, levelParts, type LevelPart } from './geometry';
 import { createFloraAssets, type FloraAssets } from './assets';
-import { FloraUniforms, createFoliageMaterial, createImpostorMaterial, createShadowMaterial, createSolidMaterial, speciesUniforms, type FloraMaterialHandle, type SpeciesUniforms } from './materials';
+import { FloraUniforms, createFoliageMaterial, createImpostorMaterial, createShadowMaterial, createSolidMaterial, setTemporalDither, speciesUniforms, type FloraMaterialHandle, type SpeciesUniforms } from './materials';
+import { FIELD_RULES, FieldGround, FieldUniforms, fieldGrid, fieldMesh, fieldSource, moveGrid, type FieldGrid } from './cover-field';
+import { QUALITY_TIERS } from '../config/quality';
 import { createNoiseImage } from './noise';
 import { FLORA_TIERS, KIND_POLICY, lodRanges, type FloraTier, type LodRanges } from './tiers';
-import type { Flora, FloraBatch, FloraContext, FloraSpecies, FloraStats } from './types';
+import type { Flora, FloraAtlas, FloraBatch, FloraContext, FloraGround, FloraGroundStats, FloraSpecies, FloraStats } from './types';
 
 /** Extra distance (m) the per-instance lists are valid for, so a fast camera never outruns them. */
 const SELECT_MARGIN = 6;
@@ -57,7 +59,17 @@ interface LevelDraw {
   capacity: number;
   count: number;
   readonly triangles: number;
-  readonly parts: readonly { geometry: BufferGeometry; material: Material; castShadow: boolean; renderOrder: number; name: string }[];
+  readonly parts: readonly { geometry: BufferGeometry; material: Material; castShadow: boolean; renderOrder: number; name: string; slot?: number }[];
+}
+
+/** One grid of the ground-cover field: a species' cards, or its full meshes close to the camera. */
+interface FieldLevel {
+  readonly grid: FieldGrid;
+  readonly spacing: number;
+  readonly meshes: Mesh[];
+  readonly geometries: InstancedBufferGeometry[];
+  readonly materials: Material[];
+  triangles: number;
 }
 
 interface SpeciesDraw {
@@ -79,6 +91,10 @@ interface SpeciesDraw {
   /** bounding radius about the mid height at scale 1 */
   readonly cullRadius: number;
   readonly details: FloraMaterialHandle[];
+  /** the loaded colour maps of its material slots (the ground-cover field builds its own materials on them) */
+  readonly maps: readonly { color: Texture }[];
+  /** the impostor's colour atlas, when it has one */
+  readonly impostorColor: Texture | null;
   /** number of placements in all chunks */
   placed: number;
 }
@@ -192,6 +208,7 @@ class FloraRenderer implements Flora {
   private disposed = false;
   private updates = 0;
   private lastShadowCasters = 0;
+  private field: { ground: FieldGround; levels: FieldLevel[]; stats: FloraGroundStats } | null = null;
 
   constructor(private readonly ctx: FloraContext, tierName: QualityTierName, loaded: readonly LoadedSpecies[], private readonly shared: { noise: DataTexture; flat: DataTexture; card: BufferGeometry; assets: FloraAssets }) {
     this.tier = FLORA_TIERS[tierName];
@@ -220,7 +237,9 @@ class FloraRenderer implements Flora {
     const partsFor = (level: 0 | 1, src: readonly LevelPart[]): LevelDraw['parts'] => src.map((p) => {
       const slot = record.slots[p.slot]!;
       const maps = l.slots[p.slot]!;
-      const detail = level === 0 && this.tier.detailMaps && slot.nr ? this.shared.flat : null;
+      // bark and rock relief on the middle level too (round 4): trunks 10 to 30 m away read smooth
+      // without it, and that is the band the chase camera sees most of
+      const detail = (level === 0 || !slot.cutout) && this.tier.detailMaps && slot.nr ? this.shared.flat : null;
       const inputs = { uniforms: this.uniforms, species: su, kind: record.kind, level, scattered: policy.scattered, color: maps.color, nr: detail, roughness: slot.roughness, noise: this.shared.noise };
       const handle = slot.cutout ? createFoliageMaterial(inputs) : createSolidMaterial(inputs);
       if (detail && maps.nr) {
@@ -228,6 +247,7 @@ class FloraRenderer implements Flora {
         void maps.nr.then((tex) => { if (!this.disposed) handle.setDetail(tex); }).catch(() => undefined);
       }
       return {
+        slot: p.slot,
         geometry: p.geometry, material: handle.material, name: `flora/${record.id}/${level === 0 ? 'near' : 'mid'}/${slot.name}`,
         // the mesh levels never cast: the shadow stand-in does
         castShadow: false,
@@ -263,7 +283,7 @@ class FloraRenderer implements Flora {
     const cullRadius = Math.hypot(record.radius, record.height * 0.5);
     return {
       record, index, uniforms: su, ranges, scattered: policy.scattered, near, mid, impostor, shadow,
-      nearList: new InstanceList(64), midList: new InstanceList(256), shadowList: new InstanceList(64), cullRadius, details, placed: 0,
+      nearList: new InstanceList(64), midList: new InstanceList(256), shadowList: new InstanceList(64), cullRadius, details, maps: l.slots, impostorColor: l.impostor?.color ?? null, placed: 0,
     };
   }
 
@@ -336,6 +356,87 @@ class FloraRenderer implements Flora {
     }
   }
 
+  setGround(ground: FloraGround | null): FloraGroundStats | null {
+    this.disposeField();
+    if (!ground || this.disposed) return null;
+    // `?cover=0` leaves the field out (measurements of its cost, like `?traffic=0`)
+    if (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cover') === '0') return null;
+    const fg = new FieldGround(ground);
+    const tier = { radius: this.tier.cover, density: this.tier.coverDensity };
+    const levels: FieldLevel[] = [];
+    let slots = 0, triangles = 0, species = 0;
+    for (const d of this.draws) {
+      const rule = FIELD_RULES[d.record.id];
+      if (!d.scattered || !rule || !d.mid) continue;
+      species++;
+      const salt = 13 + d.index * 97;
+      const fu = new FieldUniforms(rule, salt, tier);
+      // the cards never fade out by distance: the field shrinks them into the ground instead. Full
+      // meshes only for plants tall enough to show their shape (half a metre and more), and only
+      // close by: every cell of a mesh grid runs the whole mesh through the vertex stage, grown or not
+      // (measured: the meshes are a third of the field's vertices; ferns and nettles keep theirs,
+      // the rest read as well from their cards at this distance)
+      const meshes = d.near !== null && !d.record.cardsOnly && d.record.height >= 0.5 && (d.record.tags.includes('fern') || d.record.id === 'nettle');
+      const nearEnd = meshes ? Math.min(d.ranges.nearEnd, this.tier.plantNear * 0.7) : 1e-3;
+      const ranges = { ...d.ranges, nearEnd, nearBand: nearEnd * 0.25, midEnd: 1e5, midBand: 1 };
+      const su = speciesUniforms(d.record, ranges);
+      // grass grown wall to wall reads lime against the ground: a deeper, cooler green
+      if (d.record.kind === 'grass') su.leafTint.value.multiply(new Vector3(0.8, 0.86, 0.84));
+      const build = (level: 0 | 1, parts: LevelDraw['parts'], reach: number, renderOrder: number): void => {
+        const n = Math.ceil((2 * reach) / rule.spacing) + 1;
+        const grid = fieldGrid(n);
+        const source = fieldSource(fg, fu, grid, this.uniforms.viewPosition, this.uniforms.viewCone, this.shared.noise);
+        const out: FieldLevel = { grid, spacing: rule.spacing, meshes: [], geometries: [], materials: [], triangles: 0 };
+        for (const part of parts) {
+          const slotIndex = part.slot ?? 0;
+          const slot = d.record.slots[slotIndex]!;
+          const inputs = { uniforms: this.uniforms, species: su, kind: d.record.kind, level, scattered: true, color: d.maps[slotIndex]!.color, nr: null, roughness: slot.roughness, noise: this.shared.noise, source };
+          const material = (slot.cutout ? createFoliageMaterial(inputs) : createSolidMaterial(inputs)).material;
+          const { mesh, geometry } = fieldMesh(`flora/${d.record.id}/field-${level === 0 ? 'near' : 'cards'}/${slot.name}`, part.geometry, material, grid, renderOrder, this.tier.coverShadows);
+          this.group.add(mesh);
+          out.meshes.push(mesh); out.geometries.push(geometry); out.materials.push(material);
+        }
+        const tris = (level === 0 ? d.near?.triangles : d.mid?.triangles) ?? 0;
+        out.triangles = tris;
+        slots += n * n;
+        triangles += n * n * tris;
+        levels.push(out);
+      };
+      build(1, d.mid.parts, tier.radius, 2);
+      // (the shaders' distance jitter lets a plant keep its mesh out to 1.25 × nearEnd)
+      if (meshes && d.near) build(0, d.near.parts, nearEnd * 1.25 + 0.5, 1);
+    }
+    const stats: FloraGroundStats = { slots, species, triangles };
+    this.field = { ground: fg, levels, stats };
+    for (const l of levels) moveGrid(l.grid, l.spacing, this.camPos.x, this.camPos.z);
+    return stats;
+  }
+
+  /** Diagnostics aid (dev and test builds): shows or hides the ground-cover field without rebuilding it. */
+  debugFieldVisible(on: boolean): boolean {
+    if (!this.field) return false;
+    for (const l of this.field.levels) for (const m of l.meshes) m.visible = on;
+    return true;
+  }
+
+  impostorAtlas(id: string): FloraAtlas | null {
+    const d = this.byId.get(id);
+    const imp = d?.record.impostor;
+    if (!d || !imp || !d.impostorColor) return null;
+    return { color: d.impostorColor, cols: imp.cols, rows: imp.rows, views: imp.views, tileWorld: imp.tileWorld, card: imp.card, centerY: imp.centerY, height: d.record.height };
+  }
+
+  private disposeField(): void {
+    if (!this.field) return;
+    for (const l of this.field.levels) {
+      for (const m of l.meshes) this.group.remove(m);
+      for (const g of l.geometries) g.dispose();
+      for (const m of l.materials) m.dispose();
+    }
+    this.field.ground.dispose();
+    this.field = null;
+  }
+
   update(dt: number, camera: PerspectiveCamera): void {
     if (this.disposed) return;
     const u = this.uniforms;
@@ -343,7 +444,17 @@ class FloraRenderer implements Flora {
     camera.updateMatrixWorld();
     this.camPos.setFromMatrixPosition(camera.matrixWorld);
     u.viewPosition.value.copy(this.camPos);
+    {
+      // what the camera sees across the ground (the cover field skips cells outside it)
+      const e = camera.matrixWorld.elements;
+      const fx = -e[8]!, fy = -e[9]!, fz = -e[10]!;
+      const flat = Math.hypot(fx, fz);
+      const halfH = Math.atan(Math.tan(((camera.fov ?? 60) * Math.PI) / 360) * (camera.aspect ?? 1.78));
+      const steep = fy < -0.75 || flat < 1e-3;
+      u.viewCone.value.set(flat > 1e-3 ? fx / flat : 0, flat > 1e-3 ? fz / flat : 1, steep ? -1 : Math.cos(Math.min(Math.PI, halfH + 0.35)));
+    }
     if (this.impostorsDirty || this.camPos.distanceToSquared(this.impostorCam) > IMPOSTOR_RESORT * IMPOSTOR_RESORT) this.rebuildImpostors();
+    if (this.field) for (const l of this.field.levels) moveGrid(l.grid, l.spacing, this.camPos.x, this.camPos.z);
 
     this.projView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.projView, camera.coordinateSystem, (camera as unknown as { reversedDepth?: boolean }).reversedDepth === true);
@@ -429,7 +540,8 @@ class FloraRenderer implements Flora {
       }
     }
     this.lastShadowCasters = nShadow;
-    this.lastStats = { species: this.draws.length, chunks: this.chunks.size, instances, drawn: { near: nNear, mid: nMid, impostor: nImp }, triangles, drawCalls, shadowCasters: this.lastShadowCasters };
+    const cover = this.field ? { ...this.field.stats, texels: this.field.ground.source.nx * this.field.ground.source.nz, bytes: this.field.ground.source.heights.byteLength + this.field.ground.source.mask.byteLength } : undefined;
+    this.lastStats = { species: this.draws.length, chunks: this.chunks.size, instances, drawn: { near: nNear, mid: nMid, impostor: nImp }, triangles, drawCalls, shadowCasters: this.lastShadowCasters, ...(cover ? { cover } : {}) };
   }
 
   /**
@@ -485,6 +597,7 @@ class FloraRenderer implements Flora {
 
   dispose(): void {
     if (this.disposed) return;
+    this.disposeField();
     this.disposed = true;
     this.colliders?.dispose();
     this.ctx.scene.remove(this.group);
@@ -551,6 +664,8 @@ export async function createFlora(ctx: FloraContext): Promise<Flora> {
   const wanted = ctx.species ? new Set(ctx.species) : null;
   const records = index.species.filter((s) => !wanted || wanted.has(s.id));
   const tier = FLORA_TIERS[ctx.tier];
+  // the dither moves every frame where the temporal anti-aliasing can average it
+  setTemporalDither(QUALITY_TIERS[ctx.tier]?.antialias === 'traa');
   const assets = createFloraAssets(assetsUrl, ctx.assets, ctx.preferLarge === true);
   let done = 0;
   const tick = (): void => { done++; ctx.onProgress?.(done / Math.max(1, records.length)); };
@@ -560,5 +675,8 @@ export async function createFlora(ctx: FloraContext): Promise<Flora> {
     return null;
   }));
   const loaded = results.filter((x): x is LoadedSpecies => x !== null);
-  return new FloraRenderer(ctx, ctx.tier, loaded, { noise: noiseTexture(), flat: flatDetail(), card: cardGeometry(), assets });
+  const flora = new FloraRenderer(ctx, ctx.tier, loaded, { noise: noiseTexture(), flat: flatDetail(), card: cardGeometry(), assets });
+  // dev and test-mode builds only: measurements switch the field on and off at a still view
+  if ((import.meta.env.DEV || import.meta.env.MODE === 'e2e') && typeof window !== 'undefined') (window as unknown as { __stradaFlora?: FloraRenderer }).__stradaFlora = flora;
+  return flora;
 }

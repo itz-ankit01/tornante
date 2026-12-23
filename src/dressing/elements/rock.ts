@@ -884,12 +884,25 @@ export function buildRockFace(run: RockFaceRun, surface: RoadSurface, chunks: Ch
         tally(parts, 'foliage', 'roots', () => emitHanging(parts.foliage, madd3(lipFront, f.along, h(3) * dm), nf, drop * lerp(0.8, 1.4, h(4)), drop, h(5)));
       }
       if (Hj < 1.6) continue;
-      // long strands of ivy, thickest where water comes down
-      if (h(6) < opts.growth * dm * (0.06 + g * 0.6)) {
-        const hgt = Math.min(Hj * 0.7, lerp(1.2, 2.8, h(7)));
-        tally(parts, 'foliage', 'ivy', () => emitIvy(parts.foliage, madd3(lipFront, UP, 0.05), nf, down, hgt * lerp(0.5, 0.75, h(8)), hgt, h(9), true, 0.16));
+      // long strands of ivy, thickest where water comes down (round 4: a cut face in these hills is
+      // green with it, not bare rock: about three times as many strands, and longer)
+      if (h(6) < opts.growth * dm * (0.2 + g * 0.7)) {
+        const hgt = Math.min(Hj * 0.85, lerp(1.4, 3.6, h(7)));
+        tally(parts, 'foliage', 'ivy', () => emitIvy(parts.foliage, madd3(lipFront, UP, 0.05), nf, down, hgt * lerp(0.55, 0.85, h(8)), hgt, h(9), true, 0.16));
       }
-      // weeds where the scree meets the rock
+      // ...and a second curtain beside the first where the face is tall
+      if (Hj > 2.6 && h(10) < opts.growth * dm * (0.08 + g * 0.4)) {
+        const hgt = Math.min(Hj * 0.6, lerp(1.0, 2.2, h(11)));
+        tally(parts, 'foliage', 'ivy', () => emitIvy(parts.foliage, madd3(madd3(lipFront, UP, 0.05), f.along, (0.35 + h(12) * 0.4) * dm), nf, down, hgt * lerp(0.5, 0.8, h(13)), hgt, h(21), true, 0.16));
+      }
+      // weeds where the scree meets the rock (round 4: thick, not one here and there)
+      for (let k = 0; k < Math.floor(opts.growth * dm * 1.6 + h(22)); k++) {
+        const hk = (n: number): number => hash01(j, k, 60 + n, seed);
+        const lat = offsets[j]! + lerp(-0.8, 0.1, hk(1));
+        const x = f.sample.position.x + f.out[0] * lat + f.along[0] * hk(2) * dm, z = f.sample.position.z + f.out[2] * lat + f.along[2] * hk(2) * dm;
+        const y = (ground ? ground(x, z) : f.p[1] - 0.14) + 0.1;
+        tally(parts, 'foliage', 'tufts', () => emitGrassTuft(parts.foliage, [x, y, z], lerp(0.3, 0.75, hk(3)), lerp(0.4, 1, hk(4)), hk(5)));
+      }
       if (h(14) < opts.growth * dm * 0.5) {
         const lat = offsets[j]! + lerp(-0.7, 0.1, h(15));
         const x = f.sample.position.x + f.out[0] * lat + f.along[0] * h(16) * dm, z = f.sample.position.z + f.out[2] * lat + f.along[2] * h(16) * dm;

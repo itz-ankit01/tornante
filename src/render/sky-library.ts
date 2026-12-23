@@ -22,6 +22,13 @@ export interface SkyInfo {
   readonly hasSunDisc: boolean;
   /** SceneData.sun values that agree with the image at rotation 0 (and a haze colour) */
   readonly suggestedSun?: { readonly azimuthDeg: number; readonly elevationDeg: number; readonly illuminance: number; readonly color: string; readonly fogColor: string };
+  /**
+   * SceneData.environment.intensity for this sky: how strongly its image-based light falls on the
+   * land against an evening or day sky (1). A night sky is far weaker than the lamps and the car's
+   * headlights, which shine in the renderer's absolute units. Its dome exposure carries the same
+   * factor (log2), so the visible sky agrees with the light it casts.
+   */
+  readonly suggestedEnvironment?: number;
   /** SceneData.skyDome.exposure for this sky, stops */
   readonly suggestedDomeExposure?: number;
   /** SceneData.grade for this sky */

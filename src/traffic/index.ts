@@ -20,6 +20,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PhysicsContext, QualityTierName, RoadPath, Vec3, VehicleState } from '../app/types';
 import { createTrafficBodies, type TrafficBodies, type TrafficContact } from './bodies';
 import { PAINTS, TRAFFIC, TRAFFIC_VEHICLE_KEYS, type TrafficVehicleInfo, type TrafficVehicleKey, VEHICLE_HABITS } from './config';
+import { TrafficDamage, type TrafficDentDraw } from './damage';
 import { buildSpeedProfile, type RoadSpan } from './plan';
 import { createPose, PoseSolver } from './pose';
 import { createTrafficPlayer, type TrafficObstacle, TrafficSim, type TrafficPlayer } from './sim';
@@ -29,6 +30,7 @@ export { TRAFFIC, TRAFFIC_VEHICLE_KEYS, type TrafficVehicleInfo, type TrafficVeh
 export { buildSpeedProfile, laneRadius, type SpeedProfile, type RoadSpan } from './plan';
 export { TrafficSim, createTrafficPlayer, type TrafficCarState, type TrafficPlayer, type TrafficObstacle } from './sim';
 export { PoseSolver, createPose, type Pose } from './pose';
+export { TRAFFIC_DAMAGE, TrafficDamage, type TrafficDentDraw } from './damage';
 
 /** `?traffic=0|off|false` turns the traffic off; anything else (or nothing) leaves it on. */
 export function parseTrafficOption(search: string): boolean {
@@ -63,6 +65,8 @@ export interface TrafficContext {
   readonly crownDrop?: number;
   /** 0 in the open … 1 inside a tunnel, by road distance (lamps on and a lower limit inside) */
   readonly enclosureAt?: (distance: number) => number;
+  /** the surface a car stands on at a world point (the world's heightAt), for cars pushed off the road */
+  readonly groundAt?: (x: number, z: number) => number;
   /** number of cars (default by tier) */
   readonly count?: number;
   /** the vehicles, if their download was started early (preloadTraffic) */
@@ -98,6 +102,8 @@ export interface Traffic {
    */
   setEnabled(on: boolean): void;
   readonly enabled: boolean;
+  /** dents and broken lamps of each car (visual only; cleared when a car is moved out of sight) */
+  readonly damage: TrafficDamage;
   stats(): TrafficStats;
   dispose(): void;
 }
@@ -215,7 +221,7 @@ export async function createTraffic(ctx: TrafficContext): Promise<Traffic> {
   // until the first frame, one instance of every part stands far below the ground so that the
   // renderer's precompile builds every pipeline (nothing appears later with a stall)
   {
-    const hidden: CarDraw = { x: 0, y: -2000, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, r: 0.5, g: 0.5, b: 0.5, head: 0, tail: 0, brake: 0, indicator: 0, spin: 0, steer: 0 };
+    const hidden: CarDraw = { x: 0, y: -2000, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, r: 0.5, g: 0.5, b: 0.5, head: 0, tail: 0, brake: 0, indicator: 0, spin: 0, steer: 0, dentX: 0, dentY: 0, dentZ: 0, dentR: 0, pushX: 0, pushY: 0, pushZ: 0, brokenFL: 0, brokenFR: 0, brokenRL: 0, brokenRR: 0 };
     for (const p of parts) {
       beginFrame(p);
       pushNear(p, hidden);
@@ -226,7 +232,7 @@ export async function createTraffic(ctx: TrafficContext): Promise<Traffic> {
 
   // physics
   const bodies: TrafficBodies = createTrafficBodies(ctx.physics, infos, sim.cars.map((car) => car.vehicle));
-  const poses = new PoseSolver(ctx.road, ctx.halfWidth, ctx.crownDrop ?? 0);
+  const poses = new PoseSolver(ctx.road, ctx.halfWidth, ctx.crownDrop ?? 0, ctx.groundAt);
   const pose = createPose();
   const contact: TrafficContact = { impulseX: 0, impulseZ: 0, pointX: 0, pointY: 0, pointZ: 0, size: 0 };
 
@@ -292,7 +298,12 @@ export async function createTraffic(ctx: TrafficContext): Promise<Traffic> {
   const nearFlag = new Uint8Array(n);
   const pitchVis = new Float32Array(n);
   const rollVis = new Float32Array(n);
-  const draw: CarDraw = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, r: 0, g: 0, b: 0, head: 0, tail: 0, brake: 0, indicator: 0, spin: 0, steer: 0 };
+  const draw: CarDraw = { x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, r: 0, g: 0, b: 0, head: 0, tail: 0, brake: 0, indicator: 0, spin: 0, steer: 0, dentX: 0, dentY: 0, dentZ: 0, dentR: 0, pushX: 0, pushY: 0, pushZ: 0, brokenFL: 0, brokenFR: 0, brokenRL: 0, brokenRR: 0 };
+  // what each car looks like after the player's car hit it (cleared when the car is moved out of sight)
+  const damage = new TrafficDamage(sim.cars.map((car) => infos[car.vehicle]!));
+  const lastMoved = new Float32Array(n);
+  const dentDraw: TrafficDentDraw = { cx: 0, cy: 0, cz: 0, r: 0, px: 0, py: 0, pz: 0 };
+  const hitPoint = { x: 0, y: 0, z: 0 };
   const frustum = new Frustum();
   const projView = new Matrix4();
   const camPos = { x: 0, y: 0, z: 0 };
@@ -316,12 +327,14 @@ export async function createTraffic(ctx: TrafficContext): Promise<Traffic> {
     get enabled() {
       return enabled;
     },
+    damage,
     setEnabled(on) {
       if (disposed || on === enabled) return;
       enabled = on;
       if (on) {
         // back along the road, well away from the player (the menu is open while this happens)
         if (player.present) sim.place(player.distance, TRAFFIC.hideDistance + 40);
+        damage.clearAll();
         placeBodies();
       } else {
         pose.x = 0;
@@ -350,6 +363,11 @@ export async function createTraffic(ctx: TrafficContext): Promise<Traffic> {
           const info = infos[car.vehicle]!;
           const mid = (info.frontM - info.rearM) / 2;
           sim.hit(car.id, hit.impulseX, hit.impulseZ, hit.pointX, hit.pointZ, pose.x + pose.fx * mid, pose.z + pose.fz * mid, spec.massKg);
+          // what it looks like: a dent where it was hit, broken lamps at that corner
+          hitPoint.x = hit.pointX;
+          hitPoint.y = hit.pointY;
+          hitPoint.z = hit.pointZ;
+          damage.noteHit(car.id, hit.impulseX, hit.impulseZ, hitPoint, pose);
         }
       }
       sim.step(dt, player);
@@ -400,6 +418,21 @@ export async function createTraffic(ctx: TrafficContext): Promise<Traffic> {
         draw.indicator = car.hazard && blink ? LAMP_LEVELS.indicator : 0;
         draw.spin = (car.odometer - car.v * dt * (1 - a)) / info.wheelRadiusM;
         draw.steer = Math.max(-0.6, Math.min(0.6, Math.atan(info.wheelbaseM * pose.curvature) - car.dir * Math.atan2(car.latV, Math.max(car.v, 2)) * 0.8));
+        // a car moved out of sight to somewhere new is another car: no dents
+        if (car.sinceMoved < (lastMoved[i] as number)) damage.clear(i);
+        lastMoved[i] = car.sinceMoved;
+        damage.worldDent(i, pose, dentDraw);
+        draw.dentX = dentDraw.cx;
+        draw.dentY = dentDraw.cy;
+        draw.dentZ = dentDraw.cz;
+        draw.dentR = dentDraw.r;
+        draw.pushX = dentDraw.px;
+        draw.pushY = dentDraw.py;
+        draw.pushZ = dentDraw.pz;
+        draw.brokenFL = damage.lamps[i * 4] as number;
+        draw.brokenFR = damage.lamps[i * 4 + 1] as number;
+        draw.brokenRL = damage.lamps[i * 4 + 2] as number;
+        draw.brokenRR = damage.lamps[i * 4 + 3] as number;
         const d = Math.hypot(pose.x - camPos.x, pose.y - camPos.y, pose.z - camPos.z);
         const near = nearFlag[i] === 1 ? d < TRAFFIC.nearDistance + TRAFFIC.nearHysteresis : d < TRAFFIC.nearDistance;
         nearFlag[i] = near ? 1 : 0;

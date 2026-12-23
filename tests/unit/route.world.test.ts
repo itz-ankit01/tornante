@@ -58,9 +58,10 @@ describe('the lake world (without the roadside kit and the planting)', () => {
     expect(progress.length).toBeGreaterThan(5);
     for (let i = 1; i < progress.length; i++) expect(progress[i]![0]).toBeGreaterThanOrEqual(progress[i - 1]![0]);
     expect(progress[progress.length - 1]![0]).toBe(1);
-    expect(asked.length).toBe(9);
+    expect(asked.length).toBe(13);
     expect(new Set(asked)).toEqual(new Set(world.stats().textureIds));
     expect(asked).toContain('asphalt_02/diff');
+    expect(asked).toContain('road_detail/nr');
   });
 
   it('gives the physics a road to drive all the way round: no holes, nothing floating', () => {

@@ -21,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { AMBIENTCG_ATLAS_SOURCES, DRESSING_FIRST_LOAD_BUDGET, POLYHAVEN_MODELS, POLYHAVEN_SETS, USER_AGENT } from './texture-list.mjs';
+import { AMBIENTCG_ATLAS_SOURCES, DRESSING_FIRST_LOAD_BUDGET, LOCAL_SETS, POLYHAVEN_MODELS, POLYHAVEN_SETS, USER_AGENT } from './texture-list.mjs';
 import { bakeFoliageAtlas } from './bake-foliage-atlas.mjs';
 import { bakeBranches } from './bake-branches.mjs';
 
@@ -280,6 +280,7 @@ function writeLicenses() {
     ...POLYHAVEN_SETS.map((s) => ({ id: s.id, source: 'Poly Haven', page: `https://polyhaven.com/a/${s.id}`, use: s.use })),
     ...POLYHAVEN_MODELS.map((s) => ({ id: s.id, source: 'Poly Haven', page: `https://polyhaven.com/a/${s.id}`, use: `${s.use} (geometry decimated and baked into src/dressing/elements/branch-data.ts)` })),
     ...AMBIENTCG_ATLAS_SOURCES.map((s) => ({ id: s.id, source: 'ambientCG', page: `https://ambientcg.com/view?id=${s.id}`, use: `${s.use} (composed into atlas/foliage_*.webp)` })),
+    ...LOCAL_SETS.map((s) => ({ id: s.asset, source: s.source, page: s.page, use: `${s.use} (packed by ${s.packedBy})` })),
   ].sort((a, b) => a.id.localeCompare(b.id));
   const lines = [
     '# Roadside kit asset licences',
@@ -331,6 +332,16 @@ function writeManifest() {
 if (!SKIP_FETCH) await fetchAll();
 ensureDir(OUT);
 buildPolyHavenSets();
+// sets packed by another script: carried over as they are
+for (const { id, tile, packs, packedBy } of LOCAL_SETS) {
+  for (const p of packs) {
+    const ext = p === 'diff' ? 'webp' : 'jpg';
+    const small = join(OUT, 'textures', id, `${id}_${p}_1k.${ext}`), large = join(OUT, 'textures', id, `${id}_${p}_2k.${ext}`);
+    if (!existsSync(small) || !existsSync(large)) throw new Error(`dressing: ${id} is packed by ${packedBy}; run it first`);
+    addTexture(`${id}/${p}`, p === 'diff' ? 'srgb' : 'linear', small, large);
+  }
+  manifest.tiles[id] = tile;
+}
 buildModels();
 buildFoliageAtlas();
 writeLicenses();

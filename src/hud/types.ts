@@ -89,7 +89,9 @@ export type HudCommand =
   /** Mode row of the pause menu: start a time trial, or go back to the tour; the menu is already closed */
   | { readonly type: 'setMode'; readonly mode: HudMode }
   /** a steering slider or the assist switch in the pause menu; the menu stays open */
-  | { readonly type: 'setSteering'; readonly steering: HudSteering };
+  | { readonly type: 'setSteering'; readonly steering: HudSteering }
+  /** The player picked a time of day in the pause menu (one of the values given to `setMoods`). */
+  | { readonly type: 'setMood'; readonly mood: string };
 
 export type HudCommandType = HudCommand['type'];
 
@@ -179,6 +181,11 @@ export interface HudV2 extends Hud {
   setMode(mode: HudMode): void;
   /** Reflects the steering settings in the pause menu. Does not emit a command. */
   setSteering(settings: HudSteering): void;
+  /**
+   * The times of day the scene offers ([value, label] in menu order) and the one in force: the pause
+   * menu's Time of day row. Without a call (or with fewer than two) the row stays hidden. No command.
+   */
+  setMoods(options: readonly (readonly [value: string, label: string])[], current: string): void;
   /**
    * Recovery countdown banner ("Recovering in N s — press R to repair"). Pass the seconds remaining
    * every frame while the car is disabled, and `null` when it is over.

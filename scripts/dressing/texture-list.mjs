@@ -18,9 +18,17 @@ export const POLYHAVEN_SETS = [
   { id: 'castle_wall_slates', tile: 2.5, packs: ['diff', 'nor', 'aoh'], use: 'mortared retaining walls' },
   { id: 'large_sandstone_blocks_01', tile: 3.0, packs: ['diff', 'nor', 'aoh'], use: 'viaduct, tunnel portal' },
   { id: 'dirty_concrete', tile: 3.0, packs: ['diff', 'nor'], use: 'kerbs, gullies, footings, viaduct deck' },
-  { id: 'gravel_floor_02', tile: 2.0, packs: ['diff', 'nor', 'aoh'], use: 'gravel shoulder strips' },
   { id: 'rocky_trail', tile: 2.0, packs: ['diff', 'nor', 'aoh'], use: 'scree and soil at the foot and the brow of rock faces' },
   { id: 'dry_decay_leaves', tile: 2.0, packs: ['diff', 'nor', 'aoh'], use: 'heaps of fallen leaves against kerbs, rails and walls' },
+];
+
+/**
+ * Sets packed elsewhere from sources already on disk (not downloaded by fetch-textures.mjs): this
+ * script carries their files, manifest entries and licence lines over as they are. Run the packer
+ * named first.
+ */
+export const LOCAL_SETS = [
+  { id: 'gravel_040', tile: 1.8, packs: ['diff', 'nor', 'aoh'], source: 'ambientCG', page: 'https://ambientcg.com/a/Gravel040', asset: 'Gravel040', packedBy: 'scripts/dressing/pack_road.py', use: 'gravel shoulder strips and the verge strip' },
 ];
 
 /**

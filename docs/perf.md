@@ -196,6 +196,39 @@ What still has to be measured, alone on the machine at full power: Medium and Lo
 golden, dusk) with `--query mood=<mood>`, and Medium in the cockpit with the mirrors
 (`--camera fpv`, new; the rear view shows as its own pass, `other:RearViewCamera`).
 
+## Round 4 (moods lane, 2026-12-23): five moods, rain and night
+
+### Changes
+
+| Change | Files | What it does | Cost (Medium, still views at 0.8) |
+|---|---|---|---|
+| Rain: falling streaks | render/rain.ts, render/pipeline.ts, config/quality.ts (`rain`) | one instanced draw of camera-facing streaks in a box that travels with the camera (Low 7000, Medium 14 000, High 20 000, Ultra 24 000), drawn by a pass of its own after the temporal anti-aliasing and depth-tested by hand; lit by the sky and the dipped beams; none inside the car's box; not drawn in a tunnel | +0.9 to 1.0 ms per frame against dusk at all three views (two runs minutes apart); the pass itself 0.3 to 0.8 ms of live GPU time, 4 draws, 0.06 M triangles |
+| Rain: drops on the windscreen | render/rain.ts `windscreenDrops`, render/pipeline.ts | in the cockpit view only (one uniform test elsewhere): two layers of drops in screen space refract the anti-aliased frame where the scene lies beyond the glass | the cockpit run holds 60 fps at 0.8 |
+| Rain: spray behind the rear wheels | render/rain.ts | 240 soft puffs in the rain pass, building up from 18 km/h | in the pass above |
+| Night: the sky's light at 0.0255, the beams ×5 | sky library (`suggestedEnvironment`), config/scene-lake.ts (`beams`), render/context.ts | no new pass | none measured |
+
+### Measurements (valid)
+
+All runs: `node dev/render/perf.mjs --tiers medium --query mood=<mood>` (bundle of the tree at 05:26),
+1440 x 900 @ 2, WebGPU, AC power, Low Power Mode off, the other lanes holding their browsers and
+tests (05:26 to 05:46); every run VALID by the tool's rules. Frames per second over the stretch,
+slowest section and late frames in brackets; the dynamic scale's settled value and lowest.
+
+| Mood | Locked at 0.8 | Dynamic scale | Still-view burst at 0.8, lakeside / wood / tunnel | Draws / triangles, lakeside still |
+|---|---|---|---|---|
+| dusk (default) | 60 (59.9; 0.1 %) | 60 at 0.9 (0.85) | 7.9 / 8.9 / 5.9 ms | 410 / 2.11 M |
+| day | 60 (59.9; 0.1 %) | 60 at 0.95 (0.9) | 7.9 / 8.9 / 5.9 ms | 429 / 2.22 M |
+| golden | 60 (60; 0.0 %) | 60 at 0.83 (0.75) | 9.0 / 11.0 / 5.9 ms | 413 / 2.18 M |
+| rain | 60 (60; 0.0 %) | 60 at 0.95 (0.9) | 8.8 / 9.9 / 6.8 ms | 430 / 2.29 M |
+| night | 60 (59.9; 0.1 %) | 60 at 0.93 (0.9) | 8.0 / 9.5 / 5.8 ms | 441 / 2.21 M |
+| rain, cockpit (drops + mirrors) | 59.9 (59.9; 0.1 %) | 60 at 0.95 (0.9) | 6.9 / 7.8 / 6.5 ms | 615 / 3.71 M |
+
+The slowest sections' 59.9 are single 33 ms frames (≤ 0.2 % late). A first cockpit run (05:34) had
+two stalls of about 500 ms at the moments a typecheck and a test run of mine started on the same
+machine; it was run again and the second run is the one in the table. Golden's wood view costs the
+most (11.0 ms) and its dynamic scale settled lowest (0.83); why was not looked into this round.
+Not measured: Low, High and the WebGL2 fallback per mood.
+
 ## What to cut next
 
 1. **The player's car** (src/car/model.ts, public/assets/car/m4): 108 meshes, 249k triangles, about

@@ -36,15 +36,54 @@ import type { LookRecord, SpeciesRecord } from './catalog';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const {
-  Fn, attribute, bool, cameraPosition, cameraViewMatrix, cos, dFdx, dFdy, dot, faceDirection, float, floor, fract, interleavedGradientNoise, log2,
+  Fn, attribute, bool, cameraPosition, cameraViewMatrix, cos, dFdx, dFdy, dot, faceDirection, float, floor, fract, frameId, interleavedGradientNoise, log2,
   max, mix, normalLocal, normalMap, normalView, normalWorld, normalize, positionGeometry, positionPrevious, positionWorld, screenCoordinate, select,
   sin, smoothstep, sqrt, texture, textureSize, uniform, uv, vec2, vec3, vec4, atan,
 } = TSL as unknown as Record<string, N>;
+
+/**
+ * Where an instance's two vec4 streams come from: the per-instance attributes `instA` / `instB`
+ * (the default), or nodes computed in the vertex stage (the ground-cover field, cover-field.ts).
+ *   A = (x, y, z, scale)    B = (yaw, tint, lean.x, lean.z)
+ */
+export interface InstanceSource {
+  readonly a: N;
+  readonly b: N;
+}
+
+const attributeSource = (): InstanceSource => ({ a: attribute('instA', 'vec4'), b: attribute('instB', 'vec4') });
+
+/**
+ * Whether the screen-door dithers (level cross-fades, the impostors' view pick) change from frame
+ * to frame. On the tiers with temporal anti-aliasing they must: a fixed pattern is a fixed
+ * halftone the temporal filter cannot average, and it crawls over the crowns as the camera moves;
+ * a pattern that moves every frame is resolved into a smooth fade. Without the temporal filter a
+ * moving pattern would flicker, so the low tier keeps the fixed one. Set once, before the
+ * materials are built.
+ */
+let temporalDither = false;
+export function setTemporalDither(on: boolean): void {
+  temporalDither = on;
+}
+
+/** Interleaved gradient noise in 0..1, shifted every frame when the dither is temporal. */
+function ditherNoise(offset: N = null): N {
+  const p: N = offset ? screenCoordinate.xy.add(offset) : screenCoordinate.xy;
+  if (!temporalDither) return interleavedGradientNoise(p);
+  // 5.588238 px a frame (Jimenez 2014): sixteen well-spread patterns before it repeats
+  const shift: N = float(frameId).mod(16).floor().mul(5.588238);
+  return interleavedGradientNoise(p.add(vec2(shift, shift)));
+}
 
 /** Per-frame uniforms shared by every flora material. */
 export class FloraUniforms {
   /** position of the view camera: levels of detail are measured from it in every pass */
   readonly viewPosition: N = uniform(new Vector3());
+  /**
+   * the view camera's horizontal forward (x, z) and the cosine of the half-angle that bounds what it
+   * sees across the ground, with a margin (-1: everything round it, as when it looks down)
+   */
+  readonly viewCone: N = uniform(new Vector3(0, 1, -1));
   readonly time: N = uniform(0);
   /** unit direction the wind blows toward, (x, z) */
   readonly windDir: N = uniform(new Vector2(0.8, 0.6));
@@ -132,15 +171,13 @@ export function lodStateNode(s: SpeciesUniforms, level: 0 | 1 | 2, d: N): N {
 
 /** Screen-door cross-fade: `state` of the pixels when fading in, the complement when fading out. */
 export function ditherMask(state: N): N {
-  const noise = interleavedGradientNoise(screenCoordinate.xy);
+  const noise = ditherNoise();
   return select(state.greaterThanEqual(0), noise.lessThan(state), noise.greaterThanEqual(state.add(1)));
 }
 
 // ---------------------------------------------------------------------------------------------
 // instance placement
 
-const instA = (): N => attribute('instA', 'vec4');
-const instB = (): N => attribute('instB', 'vec4');
 const extras = (): N => attribute('_flora', 'vec4');
 
 /** Rotation about +Y by `yaw` (what an instance matrix would do). */
@@ -159,15 +196,15 @@ function leanRotate(v: N, n: N): N {
   );
 }
 
-function leanNormal(): N {
-  const b = instB();
+function leanNormal(src: InstanceSource): N {
+  const b = src.b;
   const nx = b.z, nz = b.w;
   return vec3(nx, sqrt(max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.0)), nz);
 }
 
 /** Distance from the view camera that the levels are selected by (see chunks.ts selectBatch). */
-function lodDistance(u: FloraUniforms, s: SpeciesUniforms, scattered: boolean): N {
-  const a = instA();
+function lodDistance(u: FloraUniforms, s: SpeciesUniforms, scattered: boolean, src: InstanceSource): N {
+  const a = src.a;
   const centre = a.xyz.add(vec3(0, s.rangeB.w.mul(a.w), 0));
   const d = centre.sub(u.viewPosition).length();
   if (!scattered) return d;
@@ -177,8 +214,8 @@ function lodDistance(u: FloraUniforms, s: SpeciesUniforms, scattered: boolean): 
 }
 
 /** World-space wind displacement of a vertex (before the instance scale). */
-function windOffset(u: FloraUniforms, s: SpeciesUniforms, flutter: boolean): N {
-  const a = instA();
+function windOffset(u: FloraUniforms, s: SpeciesUniforms, flutter: boolean, src: InstanceSource): N {
+  const a = src.a;
   const x = extras();
   const p = positionGeometry;
   const height = s.dims.x;
@@ -218,19 +255,19 @@ interface Placement {
 const LEANS: Readonly<Record<FloraKind, boolean>> = { tree: false, sapling: false, shrub: false, plant: true, grass: true, rock: true, cliff: false, log: true };
 
 /** Instance transform, wind and level collapse for a mesh level. */
-function placement(u: FloraUniforms, s: SpeciesUniforms, o: PlacementOptions): Placement {
-  const a = instA(), b = instB();
+function placement(u: FloraUniforms, s: SpeciesUniforms, o: PlacementOptions, src: InstanceSource = attributeSource()): Placement {
+  const a = src.a, b = src.b;
   const base = a.xyz, scale = a.w, yaw = b.x;
   const lean = LEANS[o.kind];
   const windy = WIND_BY_KIND[o.kind][0] > 0;
-  const d = lodDistance(u, s, o.scattered);
+  const d = lodDistance(u, s, o.scattered, src);
   const state = lodStateNode(s, o.level, d);
 
   const worldOf = (): N => {
     let local: N = yawRotate(positionGeometry, yaw);
-    if (lean) local = leanRotate(local, leanNormal());
+    if (lean) local = leanRotate(local, leanNormal(src));
     let w: N = base.add(local.mul(scale));
-    if (windy) w = w.add(windOffset(u, s, o.flutter).mul(scale));
+    if (windy) w = w.add(windOffset(u, s, o.flutter, src).mul(scale));
     return w;
   };
 
@@ -238,7 +275,7 @@ function placement(u: FloraUniforms, s: SpeciesUniforms, o: PlacementOptions): P
     const p = select(state.lessThan(-1.5), base, worldOf()).toVar();
     // the shading normal turns with the instance (what an instance matrix would do)
     let n: N = yawRotate(normalLocal, yaw);
-    if (lean) n = leanRotate(n, leanNormal());
+    if (lean) n = leanRotate(n, leanNormal(src));
     normalLocal.assign(n);
     // instances are re-selected between frames, so there is no stable previous transform:
     // flora moves only with the camera in the velocity pass
@@ -265,8 +302,9 @@ function coverageAlpha(tex: N, uvNode: N, alpha: N, gain = 0.25): N {
 
 /** Per-instance colour variation of foliage: brightness and a warm–cool shift. */
 function leafVariation(tint: N): N {
-  const warm = mix(vec3(0.9, 1.0, 0.92), vec3(1.12, 1.03, 0.8), tint);
-  return warm.mul(mix(float(0.86), float(1.1), fract(tint.mul(7.31))));
+  // (round 4: the warm end and the bright end were lime in daylight)
+  const warm = mix(vec3(0.88, 1.0, 0.95), vec3(1.06, 1.02, 0.84), tint);
+  return warm.mul(mix(float(0.8), float(1.04), fract(tint.mul(7.31))));
 }
 
 export interface FloraMaterialInputs {
@@ -280,6 +318,8 @@ export interface FloraMaterialInputs {
   readonly nr: Texture | null;
   readonly roughness: number;
   readonly noise: Texture;
+  /** where the instances come from (default: the per-instance attributes) */
+  readonly source?: InstanceSource;
 }
 
 export interface FloraMaterialHandle {
@@ -290,23 +330,24 @@ export interface FloraMaterialHandle {
 
 const MOSS = vec3(0.07, 0.115, 0.03);
 /** colour of light that has passed through a leaf, relative to its albedo */
-const THROUGH = vec3(1.1, 1.22, 0.55);
+const THROUGH = vec3(0.95, 1.16, 0.6);
 
 /** Wood (trunks, branches, logs) and rock. */
 export function createSolidMaterial(i: FloraMaterialInputs): FloraMaterialHandle {
   const { uniforms: u, species: s } = i;
   const mat = new MeshStandardNodeMaterial({ metalness: 0, roughness: i.roughness, side: FrontSide });
   mat.name = `flora/solid-${i.kind}-${i.level}`;
-  const place = placement(u, s, { level: i.level, kind: i.kind, scattered: i.scattered, flutter: false });
+  const src = i.source ?? attributeSource();
+  const place = placement(u, s, { level: i.level, kind: i.kind, scattered: i.scattered, flutter: false }, src);
   mat.positionNode = place.position;
   mat.maskNode = ditherMask(place.state);
   mat.maskShadowNode = bool(true);
 
-  const b = instB();
+  const b = src.b;
   const x = extras();
   const tint: N = b.y.toVarying('vFloraTint');
   const occ: N = x.x.toVarying('vFloraOcc');
-  const heightAbove: N = positionGeometry.y.mul(instA().w).toVarying('vFloraH');
+  const heightAbove: N = positionGeometry.y.mul(src.a.w).toVarying('vFloraH');
   const uvN = uv();
   const raw: N = texture(i.color, uvN).rgb;
   const albedo: N = mix(raw, vec3(dot(raw, vec3(0.2126, 0.7152, 0.0722))), s.look.w).mul(s.woodTint);
@@ -322,9 +363,13 @@ export function createSolidMaterial(i: FloraMaterialInputs): FloraMaterialHandle
   const wet: N = u.wetness;
   const dark: N = mix(float(1), float(0.68), wet.mul(float(1).sub(moss.mul(0.5))));
   const variation: N = mix(float(0.9), float(1.08), tint);
-  const col: N = mix(albedo.mul(dark), MOSS.mul(n2.mul(0.9).add(0.55)), moss.mul(0.85)).mul(variation).mul(occ.mul(0.5).add(0.5));
+  // (the crown's baked occlusion darkened a trunk under a broad crown to a fifth of its colour:
+  // the oaks' grey bark read as black rubber. Bark under a canopy is lit by the whole sky round it,
+  // so wood takes less of it than rock)
+  const occWeight = isRock ? 0.5 : 0.28;
+  const col: N = mix(albedo.mul(dark), MOSS.mul(n2.mul(0.9).add(0.55)), moss.mul(0.85)).mul(variation).mul(occ.mul(occWeight).add(1 - occWeight));
   mat.colorNode = col;
-  mat.aoNode = occ.mul(0.6).add(0.4);
+  mat.aoNode = occ.mul(isRock ? 0.6 : 0.35).add(isRock ? 0.4 : 0.65);
 
   let detail: N = null;
   if (i.nr) {
@@ -351,12 +396,13 @@ export function createFoliageMaterial(i: FloraMaterialInputs): FloraMaterialHand
   const mat = new MeshSSSNodeMaterial({ metalness: 0, roughness: 0.6, side: DoubleSide });
   mat.name = `flora/foliage-${i.kind}-${i.level}`;
   mat.shadowSide = DoubleSide;
-  const place = placement(u, s, { level: i.level, kind: i.kind, scattered: i.scattered, flutter: i.level === 0 });
+  const src = i.source ?? attributeSource();
+  const place = placement(u, s, { level: i.level, kind: i.kind, scattered: i.scattered, flutter: i.level === 0 }, src);
   mat.positionNode = place.position;
   mat.maskNode = ditherMask(place.state);
   mat.maskShadowNode = bool(true);
 
-  const b = instB();
+  const b = src.b;
   const x = extras();
   const tint: N = b.y.toVarying('vFloraTint');
   const occ: N = x.x.toVarying('vFloraOcc');
@@ -403,8 +449,9 @@ export function createShadowMaterial(i: { uniforms: FloraUniforms; species: Spec
   mat.colorWrite = false;
   mat.depthWrite = false;
   mat.fog = false;
-  const place = placement(i.uniforms, i.species, { level: 1, kind: i.kind, scattered: false, flutter: false });
-  mat.positionNode = Fn(() => instA().xyz)();
+  const src = attributeSource();
+  const place = placement(i.uniforms, i.species, { level: 1, kind: i.kind, scattered: false, flutter: false }, src);
+  mat.positionNode = Fn(() => src.a.xyz)();
   mat.castShadowPositionNode = place.shadowPosition;
   if (i.color) {
     const uvN = uv();
@@ -436,9 +483,10 @@ export function createImpostorMaterial(i: ImpostorInputs): MeshSSSNodeMaterial {
   if (!imp) throw new Error(`flora: ${record.id} has no impostor`);
   const mat = new MeshSSSNodeMaterial({ metalness: 0, roughness: 0.7, side: DoubleSide });
   mat.name = `flora/impostor-${record.kind}`;
-  const a = instA(), b = instB();
+  const src = attributeSource();
+  const a = src.a, b = src.b;
   const base = a.xyz, scale = a.w, yaw = b.x;
-  const d = lodDistance(u, s, false);
+  const d = lodDistance(u, s, false, src);
   const state = lodStateNode(s, 2, d);
 
   // atlas layout as uniforms (shared pipeline across species)
@@ -486,7 +534,7 @@ export function createImpostorMaterial(i: ImpostorInputs): MeshSSSNodeMaterial {
   const uvA: N = tileUv(viewA), uvB: N = tileUv(viewB);
   // a dithered choice between the two nearest views keeps silhouettes crisp; explicit gradients
   // because the choice would otherwise break the mip selection
-  const pickB: N = interleavedGradientNoise(screenCoordinate.xy.add(vec2(17, 5))).lessThan(smoothstep(0.3, 0.7, blend));
+  const pickB: N = ditherNoise(vec2(17, 5)).lessThan(smoothstep(0.3, 0.7, blend));
   const uvPick: N = select(pickB, uvB, uvA);
   const gx: N = dFdx(uvA), gy: N = dFdy(uvA);
   const colorTex: N = texture(i.color);

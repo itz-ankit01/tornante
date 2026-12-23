@@ -608,6 +608,24 @@ describe('kerbs, channel, drains and shoulders', () => {
     }
     // one ramp for every four stones
     expect(boxes).toBe(Math.ceil(res.stones / KERB.colliderStones));
+    // every face vertex knows where it is along its stone (uv1 = metres along, the stone's length):
+    // the material draws the joints by it
+    let starts = 0, ends = 0;
+    for (const { name, parts } of chunks.all()) {
+      const m = soundParts(parts, name);
+      if (!m.concrete!.triangleCount) continue;
+      for (let i = 0; i < m.concrete!.vertexCount; i++) {
+        const u1 = m.concrete!.uv1[i * 2]!, len = m.concrete!.uv1[i * 2 + 1]!;
+        if (len === 0) continue; // the joints' end faces
+        // (a run ends with whatever is left over, never under 0.3 m)
+        expect(len).toBeGreaterThan(0.29);
+        expect(len).toBeLessThan(1.2);
+        if (u1 === 0) starts++;
+        else if (Math.abs(u1 - len) < 1e-6) ends++;
+      }
+    }
+    expect(starts).toBe(res.stones * 8);
+    expect(ends).toBe(res.stones * 8);
   });
 
   it('makes an upstand a ramp a wheel can climb, not a step', () => {

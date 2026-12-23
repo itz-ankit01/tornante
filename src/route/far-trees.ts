@@ -11,8 +11,8 @@
  *
  * `layoutFarTrees` is pure (typed arrays out); `createFarTrees` draws a layout.
  */
-import { Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardNodeMaterial, Sphere, Vector2, Vector3, type NodeBuilder } from 'three/webgpu';
-import { Fn, abs, atan, attribute, cameraPosition, float, fract, length, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, step, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { DataTexture, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshStandardNodeMaterial, SRGBColorSpace, Sphere, Vector2, Vector3, Vector4, type NodeBuilder, type Texture } from 'three/webgpu';
+import { Fn, abs, atan, attribute, cameraPosition, dFdx, dFdy, dot, float, floor, fract, length, log2, max, mix, normalize, positionGeometry, positionPrevious, sin, smoothstep, step, texture, textureSize, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { noise01, type F } from '../world/materials/tsl-utils';
 import type { CoverMap } from './cover';
 import { fbm, hash01, smoothstep as smooth } from './noise';
@@ -154,7 +154,24 @@ export interface FarTrees {
   readonly triangles: number;
   /** cards over planted woods appear between these distances from the camera, metres */
   setFade(start: number, end: number): void;
+  /**
+   * Draws the cards from real trees' impostor views (the flora library's atlases) instead of the
+   * outlines cut in the shader: a fixed baked view per tree, as seen from a distance.
+   */
+  setAtlases(atlases: { conifer: FarTreeAtlas | null; broadleaf: FarTreeAtlas | null }): void;
   dispose(): void;
+}
+
+/** A tree's baked impostor views (the flora library's FloraAtlas, structurally). */
+export interface FarTreeAtlas {
+  readonly color: Texture;
+  readonly cols: number;
+  readonly rows: number;
+  readonly views: number;
+  readonly tileWorld: readonly [number, number];
+  readonly card: readonly [number, number];
+  readonly centerY: number;
+  readonly height: number;
 }
 
 export function createFarTrees(layout: FarTreeLayout): FarTrees {
@@ -164,15 +181,30 @@ export function createFarTrees(layout: FarTreeLayout): FarTrees {
 
   const a = attribute<'vec4'>('treeA', 'vec4');
   const b = attribute<'vec4'>('treeB', 'vec4');
+  const isBroadleaf = step(0.5, b.y);
+
+  // ---- the atlases (round 4): a 1-pixel stand-in until the flora library's have loaded
+  const placeholder = new DataTexture(new Uint8Array([40, 70, 40, 255]), 1, 1);
+  placeholder.colorSpace = SRGBColorSpace;
+  placeholder.needsUpdate = true;
+  const useAtlas = uniform(0);
+  const atlasC = texture(placeholder), atlasB = texture(placeholder);
+  /** per kind: cols, rows, views, unused; and card / tile (x, y), card height / tree height, card aspect */
+  const gridC = uniform(new Vector4(1, 1, 1, 0)), gridB = uniform(new Vector4(1, 1, 1, 0));
+  const cardC = uniform(new Vector4(1, 1, 1, 0.3)), cardB = uniform(new Vector4(1, 1, 1, 1));
+  const card = mix(cardC, cardB, isBroadleaf);
 
   // ---- the card: upright, turned about its trunk to face the camera
   const toCamera = cameraPosition.sub(a.xyz);
   const facing = normalize(vec2(toCamera.x, toCamera.z).add(vec2(1e-4, 0)));
   const right = vec3(facing.y, 0, facing.x.negate());
   const shown = mix(float(1), smoothstep(fade.x, fade.y, length(toCamera)), b.w);
+  // with an atlas the card takes the baked subject's own proportions
+  const height = mix(a.w, a.w.mul(card.z), useAtlas);
+  const halfWidth = mix(b.x, height.mul(card.w).mul(0.5), useAtlas);
   const placed = a.xyz
-    .add(right.mul(positionGeometry.x.mul(b.x).mul(shown)))
-    .add(vec3(0, positionGeometry.y.mul(a.w).mul(shown), 0));
+    .add(right.mul(positionGeometry.x.mul(halfWidth).mul(shown)))
+    .add(vec3(0, positionGeometry.y.mul(height).mul(shown), 0));
   mat.positionNode = Fn((builder: NodeBuilder) => {
     const p = placed.toVar();
     // the cards do not move: without this the velocity pass would take the bare quad as last frame's position
@@ -195,16 +227,35 @@ export function createFarTrees(layout: FarTreeLayout): FarTrees {
   const lumps = sin(around.mul(5).add(rnd.mul(6.283))).mul(0.13).add(sin(around.mul(11).add(rnd.mul(17))).mul(0.07)).add(0.8);
   const crown = step(length(vec2(cx, cy)), lumps);
   const broadleaf = max(crown, step(abs(x), float(0.05)).mul(step(y, float(0.45))));
-  const isBroadleaf = step(0.5, b.y);
-  const inside = mix(fir, broadleaf, isBroadleaf);
+  const drawn = mix(fir, broadleaf, isBroadleaf);
+  // ...or a baked view of a real tree: one view per tree, fixed (at this distance it does not turn)
+  const tileUv = (grid: typeof gridC, k: typeof cardC): ReturnType<typeof vec2> => {
+    const view = floor(fract(rnd.mul(7.13)).mul(grid.z));
+    const col = view.sub(floor(view.div(grid.x)).mul(grid.x)), row = floor(view.div(grid.x));
+    const inX = x.mul(0.5).mul(k.x).add(0.5), inY = y.sub(0.5).mul(k.y).add(0.5);
+    // (images load bottom-up: v = 1 is the atlas's top row)
+    return vec2(col.add(inX).div(grid.x), float(1).sub(row.add(float(1).sub(inY)).div(grid.y)));
+  };
+  const uvC = tileUv(gridC, cardC), uvB = tileUv(gridB, cardB);
+  const sampleC = atlasC.sample(uvC), sampleB = atlasB.sample(uvB);
+  const baked = mix(sampleC, sampleB, isBroadleaf);
+  // alpha raised with the mip level, so a far crown keeps its coverage instead of thinning to nothing
+  const px = mix(uvC, uvB, isBroadleaf).mul(vec2(textureSize(atlasC, float(0)) as unknown as F));
+  const lod = max(log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))).mul(0.5), 0.0);
+  const inside = mix(drawn, baked.a.mul(lod.mul(0.35).add(1)), useAtlas);
 
   // ---- colour: as dark as the woods painted under them, clumped, lighter toward the top
   const clump = noise01(vec2(x.mul(b.x).add(a.x), y.mul(a.w).add(a.z)).div(1.9));
-  const tone = mix(vec3(0.013, 0.031, 0.019), vec3(0.032, 0.06, 0.021), isBroadleaf)
-    .mul(mix(float(0.7), float(1.25), rnd))
-    .mul(mix(float(0.5), float(1.2), y))
+  // (round 4: lighter than before, which read as black cut-outs from the air, and each tree a little
+  // different in hue, so a slope is a canopy of many trees, not one stamp repeated)
+  const hue = fract(rnd.mul(13.7));
+  const tone = mix(vec3(0.02, 0.042, 0.026), vec3(0.045, 0.078, 0.026), isBroadleaf)
+    .mul(mix(vec3(0.9, 1.05, 1.05), vec3(1.12, 1.0, 0.82), hue))
+    .mul(mix(float(0.72), float(1.3), rnd))
+    .mul(mix(float(0.5), float(1.25), y))
     .mul(mix(float(0.55), float(1.35), clump));
-  mat.colorNode = vec4(tone, inside);
+  const bakedTone = baked.rgb.mul(0.82).mul(mix(vec3(0.92, 1.04, 1.04), vec3(1.1, 1.0, 0.86), hue)).mul(mix(float(0.8), float(1.15), rnd));
+  mat.colorNode = vec4(mix(tone, bakedTone, useAtlas), inside);
   mat.alphaTest = 0.5;
   mat.aoNode = mix(float(0.45), float(1), y);
   mat.roughnessNode = float(1);
@@ -244,9 +295,22 @@ export function createFarTrees(layout: FarTreeLayout): FarTrees {
     setFade(start: number, end: number): void {
       fade.value.set(start, Math.max(start + 1, end));
     },
+    setAtlases(atlases: { conifer: FarTreeAtlas | null; broadleaf: FarTreeAtlas | null }): void {
+      const set = (atlas: FarTreeAtlas, node: typeof atlasC, grid: typeof gridC, k: typeof cardC): void => {
+        node.value = atlas.color;
+        grid.value.set(atlas.cols, atlas.rows, atlas.views, 0);
+        k.value.set(atlas.card[0] / atlas.tileWorld[0], atlas.card[1] / atlas.tileWorld[1], atlas.card[1] / atlas.height, atlas.card[0] / atlas.card[1]);
+      };
+      const { conifer, broadleaf } = atlases;
+      if (!conifer || !broadleaf) return;
+      set(conifer, atlasC, gridC, cardC);
+      set(broadleaf, atlasB, gridB, cardB);
+      useAtlas.value = 1;
+    },
     dispose(): void {
       for (const g of geometries) g.dispose();
       mat.dispose();
+      placeholder.dispose();
     },
   };
 }

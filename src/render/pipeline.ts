@@ -50,6 +50,7 @@ import { createReflections, reflectionComposite, type ReflectionUniforms } from 
 import type { ContactShadow } from './contact';
 import type { LooseNode } from './tsl-extras';
 import { RENDER_HINTS } from './surface-hints';
+import { type Rain, windscreenDrops } from './rain';
 
 const _bufferSize = /*@__PURE__*/ new Vector2();
 
@@ -96,6 +97,8 @@ export interface PipelineInputs {
   readonly shaftModeOverride?: ShaftMode;
   /** haze extinction (1/m) applied to light scattered along the shafts */
   readonly extinction: Node<'float'>;
+  /** falling rain and the windscreen's drops (rain.ts), in a mood with rain; drawn after anti-aliasing */
+  readonly rain?: Rain | null;
 }
 
 /** Temporal anti-aliasing whose history can be dropped for a camera cut. */
@@ -158,6 +161,23 @@ export function buildPipeline(inputs: PipelineInputs): PipelineBuild {
   /** display-referred output: grade, tone curve, sRGB transfer, 8-bit dither */
   const display = (hdr: Node<'vec4'>): LooseNode =>
     (renderOutput as unknown as (...args: unknown[]) => LooseNode)(applyGrade(hdr, grade, inputs.curve), NoToneMapping, SRGBColorSpace, true);
+
+  /**
+   * Rain over an anti-aliased (or, on Low, a plain) image: the windscreen's drops refract `image`,
+   * then the falling streaks, drawn by a pass of their own, are added. Rain is not anti-aliased:
+   * the temporal filter would smear its thin, fast streaks into a haze.
+   */
+  const addRain = (image: TextureNode, base: LooseNode, depth: TextureNode): LooseNode => {
+    const rain = inputs.rain ?? null;
+    if (rain === null) return base;
+    rain.useDepth(depth);
+    const rainPass = pass(rain.scene, camera);
+    rainPass.name = 'Rain';
+    passes.push(rainPass);
+    const streaks = rainPass.getTextureNode('output');
+    const seen = windscreenDrops(image, depth, uv(), base.rgb, rain.uniforms, reference('near', 'float', camera), reference('far', 'float', camera));
+    return vec4(seen.add(streaks.sample(uv()).rgb), 1);
+  };
 
   const projectionInverse = uniform(camera.projectionMatrixInverse);
   const cameraWorld = uniform(camera.matrixWorld);
@@ -246,8 +266,8 @@ export function buildPipeline(inputs: PipelineInputs): PipelineBuild {
     // TRAANode.getTextureNode() exists at runtime (r188) but is missing from @types/three 0.187
     const resolved = (traa as unknown as { getTextureNode(): TextureNode }).getTextureNode();
 
-    // glow, then grade and the display transfer
-    pipeline.outputNode = display(addGlow(resolved, resolved as unknown as Node<'vec4'>));
+    // rain, glow, then grade and the display transfer
+    pipeline.outputNode = display(addGlow(resolved, addRain(resolved, resolved, sceneDepth) as Node<'vec4'>));
   } else {
     const scenePass = pass(scene, camera);
     scenePass.name = 'Scene';
@@ -267,6 +287,7 @@ export function buildPipeline(inputs: PipelineInputs): PipelineBuild {
       hdr = hdr.add(radial.light) as unknown as Node<'vec4'>;
       shaftMode = 'radial';
     }
+    hdr = addRain(sceneColor, hdr, sceneDepth) as Node<'vec4'>;
     const output = display(addGlow(sceneColor, hdr));
     // FXAA / SMAA expect display-referred (tone-mapped sRGB) input
     pipeline.outputNode = tier.antialias === 'smaa' ? smaa(output) : fxaa(output);

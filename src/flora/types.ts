@@ -9,7 +9,7 @@
  * The flora lane owns this file and may add optional members; it must not remove or rename
  * what is here, because worlds are written against it.
  */
-import type { PerspectiveCamera, Scene } from 'three/webgpu';
+import type { PerspectiveCamera, Scene, Texture } from 'three/webgpu';
 import type { AssetLoader, PhysicsContext, QualityTierName } from '../app/types';
 
 export type FloraKind = 'tree' | 'sapling' | 'shrub' | 'plant' | 'grass' | 'rock' | 'cliff' | 'log';
@@ -80,6 +80,53 @@ export interface FloraStats {
   readonly drawCalls: number;
   /** optional: shadow stand-ins listed in the last update (they are drawn in every shadow pass) */
   readonly shadowCasters?: number;
+  /** optional: the ground-cover field (setGround): its raster in texels and its grids */
+  readonly cover?: FloraGroundStats & { readonly texels: number; readonly bytes: number };
+}
+
+/**
+ * The ground a world lets the library grow its ground cover on (grass, ferns, herbs, flowers),
+ * as a raster over a rectangle. The library then draws that cover itself, all round the camera,
+ * placed on the GPU (no per-frame CPU work and nothing to add per chunk).
+ */
+export interface FloraGround {
+  /** world x and z of texel (0, 0), and the texel size, metres */
+  readonly minX: number;
+  readonly minZ: number;
+  readonly cell: number;
+  readonly nx: number;
+  readonly nz: number;
+  /** height of the drawn ground at each texel, metres; `nx × nz` floats, row 0 at `minZ` */
+  readonly heights: Float32Array;
+  /**
+   * `nx × nz × 4` bytes: R where cover may grow (0 none … 255 fully), G how wooded the ground is
+   * (0 open … 255 wood), B the conifer share of that wood, A the verge (255 at the road's edge,
+   * falling to 0 some fourteen metres out)
+   */
+  readonly mask: Uint8Array;
+}
+
+export interface FloraGroundStats {
+  /** instances the cover field may draw (its grids), and species with a field */
+  readonly slots: number;
+  readonly species: number;
+  /** triangles if every slot were shown */
+  readonly triangles: number;
+}
+
+/** A species' baked impostor views, for a world that draws its own far woods with them. */
+export interface FloraAtlas {
+  /** colour and alpha of `views` views round the vertical, in `cols × rows` tiles (row 0 at the top) */
+  readonly color: Texture;
+  readonly cols: number;
+  readonly rows: number;
+  readonly views: number;
+  /** world size (m) one tile covers and the subject's extent inside it, at scale 1 */
+  readonly tileWorld: readonly [number, number];
+  readonly card: readonly [number, number];
+  /** the card's centre above the base, and the species' height, at scale 1 */
+  readonly centerY: number;
+  readonly height: number;
 }
 
 export interface Flora {
@@ -100,4 +147,11 @@ export interface Flora {
    * for speed at run time without rebuilding.
    */
   setDetailScale?(scale: number): void;
+  /**
+   * optional: grows the ground cover on this ground all round the camera (null removes it). A
+   * world that gives a ground leaves grass, ferns, herbs and flowers out of its batches.
+   */
+  setGround?(ground: FloraGround | null): FloraGroundStats | null;
+  /** optional: the impostor atlas of a species (null when it has none or it did not load) */
+  impostorAtlas?(id: string): FloraAtlas | null;
 }

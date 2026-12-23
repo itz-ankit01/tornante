@@ -83,8 +83,9 @@ test('boots to the title, a key starts the drive and the sound, renders and show
   testInfo.annotations.push({ type: 'canvas', description: JSON.stringify(stats) });
   expect(stats.mean, 'mean luma').toBeGreaterThan(25);
   expect(stats.std, 'luma spread').toBeGreaterThan(8);
-  // the lake opens at dusk beside a shaded rock face: a darker frame than the forest's
-  expect(stats.nonBlack, 'share of non-black pixels').toBeGreaterThan(E2E_SCENE === 'lake' ? 0.8 : 0.9);
+  // the lake opens at dusk beside a shaded rock face and a dense wood: a darker frame than the
+  // forest's (0.78 to 0.9 measured, 2026-12-23); a broken frame is far below this
+  expect(stats.nonBlack, 'share of non-black pixels').toBeGreaterThan(E2E_SCENE === 'lake' ? 0.7 : 0.9);
 
   // the physics loop runs and the car rests on the road
   expect(d.physicsSteps).toBeGreaterThan(0);
@@ -241,8 +242,13 @@ test('Esc holds the game, the steering settings stick; T starts a time trial hel
   expect(b.physicsSteps - a.physicsSteps, 'no physics while paused').toBe(0);
   expect((await play(page)).sound.paused).toBe(true);
 
-  // Down to Sensitivity (the seventh row), one step up
-  for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowDown');
+  // Down to Sensitivity (its place depends on the rows the scene shows: the lake adds Time of day),
+  // one step up
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('ArrowDown');
+    if ((await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Sensitivity') break;
+  }
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'the arrow keys reach the Sensitivity row').toBe('Sensitivity');
   await page.keyboard.press('ArrowRight');
   await expect.poll(async () => (await play(page)).steering.sensitivity).toBe(6);
   expect(JSON.parse((await page.evaluate(() => localStorage.getItem('game.steering'))) ?? '{}')).toEqual({ sensitivity: 6, returnSpeed: 5, assist: false });

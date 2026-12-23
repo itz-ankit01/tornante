@@ -279,53 +279,53 @@
         "height": 2048
       }
     },
-    "gravel_floor_02/diff": {
+    "gravel_040/diff": {
       "colorSpace": "srgb",
       "firstLoad": true,
       "owner": "dressing",
       "small": {
-        "url": "textures/gravel_floor_02/gravel_floor_02_diff_1k.webp",
-        "bytes": 424968,
+        "url": "textures/gravel_040/gravel_040_diff_1k.webp",
+        "bytes": 321980,
         "width": 1024,
         "height": 1024
       },
       "large": {
-        "url": "textures/gravel_floor_02/gravel_floor_02_diff_2k.webp",
-        "bytes": 1685646,
+        "url": "textures/gravel_040/gravel_040_diff_2k.webp",
+        "bytes": 1068030,
         "width": 2048,
         "height": 2048
       }
     },
-    "gravel_floor_02/nor": {
+    "gravel_040/nor": {
       "colorSpace": "linear",
       "firstLoad": true,
       "owner": "dressing",
       "small": {
-        "url": "textures/gravel_floor_02/gravel_floor_02_nor_1k.jpg",
-        "bytes": 804776,
+        "url": "textures/gravel_040/gravel_040_nor_1k.jpg",
+        "bytes": 867342,
         "width": 1024,
         "height": 1024
       },
       "large": {
-        "url": "textures/gravel_floor_02/gravel_floor_02_nor_2k.jpg",
-        "bytes": 3369959,
+        "url": "textures/gravel_040/gravel_040_nor_2k.jpg",
+        "bytes": 3005872,
         "width": 2048,
         "height": 2048
       }
     },
-    "gravel_floor_02/aoh": {
+    "gravel_040/aoh": {
       "colorSpace": "linear",
       "firstLoad": true,
       "owner": "dressing",
       "small": {
-        "url": "textures/gravel_floor_02/gravel_floor_02_aoh_1k.jpg",
-        "bytes": 152827,
+        "url": "textures/gravel_040/gravel_040_aoh_1k.jpg",
+        "bytes": 110604,
         "width": 512,
         "height": 512
       },
       "large": {
-        "url": "textures/gravel_floor_02/gravel_floor_02_aoh_2k.jpg",
-        "bytes": 628586,
+        "url": "textures/gravel_040/gravel_040_aoh_2k.jpg",
+        "bytes": 431521,
         "width": 1024,
         "height": 1024
       }
@@ -519,7 +519,7 @@
     "castle_wall_slates": 2.5,
     "large_sandstone_blocks_01": 3,
     "dirty_concrete": 3,
-    "gravel_floor_02": 2,
+    "gravel_040": 1.8,
     "rocky_trail": 2,
     "dry_decay_leaves": 2
   },
@@ -555,6 +555,6 @@
       ]
     }
   },
-  "firstLoadBytes": 7720279,
-  "streamedBytes": 31825628
+  "firstLoadBytes": 7637634,
+  "streamedBytes": 30646860
 }

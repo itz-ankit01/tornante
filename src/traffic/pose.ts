@@ -42,7 +42,25 @@ export class PoseSolver {
     /** paved half width and the crown's drop at the edge, m */
     private readonly halfWidth: number,
     private readonly crownDrop = 0,
+    /**
+     * the surface a car stands on at a world point (the world's heightAt): used beyond the paved
+     * edge, where a car pushed off the road by a hit would otherwise hang at the pavement's height
+     */
+    private readonly groundAt?: (x: number, z: number) => number,
   ) {}
+
+  /** height of a car at a world point `lat` metres from the centre line */
+  private standHeight(centreY: number, lat: number, x: number, z: number): number {
+    const paved = centreY + this.crownAt(lat);
+    if (this.groundAt === undefined) return paved;
+    const beyond = Math.abs(lat) - this.halfWidth;
+    if (beyond <= 0) return paved;
+    const ground = this.groundAt(x, z);
+    if (!Number.isFinite(ground)) return paved;
+    // over the first half metre beyond the edge the car settles from the pavement onto the ground
+    const t = Math.min(1, beyond / 0.5);
+    return paved + (ground - paved) * t;
+  }
 
   /** the centre-line frame at a distance */
   frameAt(distance: number): Readonly<PoseFrame> {
@@ -83,8 +101,8 @@ export class PoseSolver {
   solve(distance: number, lat: number, dir: 1 | -1, yaw: number, pitch: number, roll: number, out: Pose): Pose {
     const f = this.frameAt(distance);
     out.x = f.px + f.rx * lat;
-    out.y = f.py + this.crownAt(lat);
     out.z = f.pz + f.rz * lat;
+    out.y = this.standHeight(f.py, lat, out.x, out.z);
     out.curvature = dir * f.curvature;
     // direction of travel along the road, with its grade
     let fx = dir * f.tx, fy = dir * f.ty, fz = dir * f.tz;
