@@ -85,6 +85,8 @@ function handlers(confirmResult = false) {
     lookBack: vi.fn(),
     trial: vi.fn(),
     map: vi.fn(),
+    photo: vi.fn(),
+    garage: vi.fn(),
     confirm: vi.fn(() => confirmResult),
   } satisfies GameKeyHandlers;
 }

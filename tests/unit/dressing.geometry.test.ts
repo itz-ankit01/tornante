@@ -231,14 +231,18 @@ describe('guardrail', () => {
   });
 
   it('keeps its colliders on the traffic face and off the road', () => {
+    let leads = 0;
     for (const { parts } of chunks.all()) {
       for (const b of parts.colliders) {
         const c = road.closest({ x: b.center[0], y: 0, z: b.center[2] }, 440);
         expect(c.lateral).toBeGreaterThan(3.8);
-        expect(c.lateral).toBeLessThan(4.4);
+        // (the box at a free end leads away from the road, so that no square end faces the traffic)
+        expect(c.lateral).toBeLessThan(4.7);
+        if (c.lateral > 4.4) leads++;
         expect(b.kind).toBe('guardrail');
       }
     }
+    expect(leads).toBeGreaterThan(0);
   });
 });
 
@@ -762,7 +766,9 @@ describe('viaduct', () => {
       // anything above the road surface is outside the paved width
       if (y > deck(c.distance) - 0.02 && c.distance > viaduct.from + 1 && c.distance < viaduct.to - 1) expect(Math.abs(c.lateral)).toBeGreaterThan(road.halfWidth);
     }
-    const parapets = parts.colliders.filter((b) => b.kind === 'parapet');
+    // (the leads outside each end stand back behind the rails: dressing.kit.test.ts drives past them)
+    const parapets = parts.colliders.filter((b) => b.kind === 'parapet' && b.half[2] > 0.1);
+    expect(parts.colliders.filter((b) => b.kind === 'parapet').length).toBe(parapets.length + 4);
     expect(parapets.length).toBeGreaterThanOrEqual(50);
     for (const b of parapets) {
       const c = road.closest({ x: b.center[0], y: 0, z: b.center[2] }, 600);

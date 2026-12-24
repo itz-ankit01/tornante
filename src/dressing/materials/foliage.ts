@@ -37,7 +37,8 @@ export function createFoliageMaterial(atlas: Texture, normals?: Texture, leafTin
   color = mix(color, color.mul(vec3(1.22, 1.03, 0.6)), grass.mul(tint).mul(0.7));
   color = color.mul(mix(float(0.8), float(1.08), seed));
   // ivy is a dark, leathery green
-  color = mix(color, color.mul(vec3(0.4, 0.5, 0.34)), ivy);
+  // (strand by strand from a deep to a lighter green: one tone made a curtain of it a flat sheet)
+  color = mix(color, color.mul(vec3(0.4, 0.5, 0.34)).mul(mix(float(0.5), float(1.2), seed)), ivy);
   // dead leaves: the scan's own colour, a touch duller than a studio scan under a bright sky, and
   // no two alike — from the russet of a fresh fall to the grey tan of last year's (never far)
   const dull = color.mul(vec3(0.8, 0.74, 0.68));

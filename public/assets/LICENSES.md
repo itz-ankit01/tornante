@@ -233,4 +233,5 @@ with a window mask, far levels made) from files fetched from the Objaverse 1.0 m
 | planter_box_01 | James Ray Cock | https://polyhaven.com/a/planter_box_01 | CC0 | roadside/planter.glb |
 | potted_plant_04 | James Ray Cock | https://polyhaven.com/a/potted_plant_04 | CC0 | roadside/potplant.glb |
 | cobblestone_square | Rob Tuytel | https://polyhaven.com/a/cobblestone_square | CC0 | roadside/tex/cobble_*.webp |
+| leafy_grass | Charlotte Baglioni | https://polyhaven.com/a/leafy_grass | CC0 | roadside/tex/lawn_*.webp |
 <!-- roadside:end -->

@@ -264,3 +264,14 @@ Not measured: Low, High and the WebGL2 fallback per mood.
 | Car, cameras, input | < 0.03 s | < 0.03 s |
 | Precompile (all materials and passes) | 3.7–5.3 s warm, 16–20 s cold | 58 s |
 | **Total** | **6.5–8 s** warm | **64 s** |
+
+## Round 5, 2026-12-23: headland crags and trees, denser far meadows, finer birch leaves
+
+Medium, WebGPU, 1440 x 900 at pixel ratio 2, battery power, both runs valid (`test-results/perf/r5-dusk`, `r5-day`).
+
+| Mood | Locked 0.8 | Slowest section | Dynamic | Scale (lowest) | GPU p50 |
+|---|---|---|---|---|---|
+| Evening | 60 fps | 60 fps | 60 fps | 0.9 (0.85) | 16.22 ms |
+| Day | 60 fps | 59.9 fps | 60 fps | 0.9 (0.85) | 16.22 ms |
+
+Golden hour, rain and night were not measured in this round.

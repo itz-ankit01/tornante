@@ -19,7 +19,7 @@
  * roughness passes from water to damp asphalt, lights up with the sky's reflection between the
  * traced mirror inside and the rough road outside: a pale outline round a dark hole.
  */
-import { uniform } from 'three/tsl';
+import { float, mix, smoothstep, uniform } from 'three/tsl';
 
 export const RENDER_HINTS = {
   screenReflections: uniform(1),
@@ -38,4 +38,21 @@ export const WET_SURFACE_MAX_ROUGHNESS = 0.95;
 
 export function markWetSurface(material: { userData: Record<string, unknown> }): void {
   material.userData[WET_SURFACE_KEY] = true;
+}
+
+/** userData key read by the scene pass (gbuffer.ts) */
+export const OPEN_WATER_KEY = 'stradaOpenWater';
+
+/**
+ * Marks the lake. Its material gives back less of a mirror's share with distance
+ * (`openWaterReflectance`); the reflection pass has to take away the same share of the sky that the
+ * material added, or water that mirrors a dark hillside under a bright sky goes below black.
+ */
+export function markOpenWater(material: { userData: Record<string, unknown> }): void {
+  material.userData[OPEN_WATER_KEY] = true;
+}
+
+/** Share of a flat mirror's reflection that rippled open water gives back at a distance from the eye, metres. */
+export function openWaterReflectance<T>(distance: T): T {
+  return mix(float(1), float(0.5), smoothstep(15, 220, distance as never)) as unknown as T;
 }

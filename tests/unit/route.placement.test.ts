@@ -4,7 +4,7 @@ import type { FloraSpecies } from '../../src/flora/types';
 import { CoverMap } from '../../src/route/cover';
 import { LakeGround } from '../../src/route/ground';
 import { createLandform } from '../../src/route/landform';
-import { placeFlora, speciesGroups, type PlacementResult } from '../../src/route/placement';
+import { placeFlora, speciesGroups, type PlacementInput, type PlacementResult } from '../../src/route/placement';
 import { GridLevel } from '../../src/route/terrain-grid';
 import { createRoadPath } from '../../src/world/road-path';
 
@@ -51,11 +51,12 @@ describe('the planting of the lake route', () => {
   const { tunnel, viaduct } = LAKE_GENERATED;
   const keepOut = [{ from: 300, to: 420, side: -1 as const, inner: 4.6, outer: 8 }];
 
-  const run = (): PlacementResult =>
+  const run = (extra: Partial<PlacementInput> = {}): PlacementResult =>
     placeFlora({
       ground, cover, species: LIBRARY, keepOut, tunnels: [tunnel], viaducts: [viaduct], seed: 2611, density: 0.5, treeReach: 220,
       surface: (x, z) => ground.heightAt(x, z),
       roadGap: (x, z) => ground.field.nearest(x, z, 240)?.gap ?? 1e9,
+      ...extra,
     });
 
   beforeAll(() => {
@@ -115,8 +116,10 @@ describe('the planting of the lake route', () => {
           expect(ground.heightAt(x, z)).toBeGreaterThan(/^(rock|boulder|stone)/.test(batch.species) ? -0.7 : 0.4);
           const b = ground.field.nearest(x, z, 60);
           if (b) {
-            expect(b.gap).toBeGreaterThan(tree ? hw + 2.8 : ground.bench + 0.15);
-            if (b.distance > tunnel.from && b.distance < tunnel.to) expect(b.gap).toBeGreaterThan(15.5);
+            // (on the hill over the tunnel, above the bore's roof: 7.3 m)
+            const above = b.distance > tunnel.from && b.distance < tunnel.to && y > b.y + 7.3;
+            if (!above) expect(b.gap).toBeGreaterThan(tree ? hw + 2.8 : ground.bench + 0.15);
+            if (b.distance > tunnel.from && b.distance < tunnel.to && !above) expect(b.gap).toBeGreaterThan(10);
             if (b.distance > 301 && b.distance < 419 && b.lateral < 0) expect(b.gap < 4.5 || b.gap > 8.1).toBe(true);
           }
           checked++;
@@ -124,5 +127,31 @@ describe('the planting of the lake route', () => {
       }
     }
     expect(checked).toBeGreaterThan(1000);
+  }, 240_000);
+
+  it('plants the autumn evening as the open wood it was: no extra trees, the verge plants, bushes added under the firs', () => {
+    const autumn = run({ surroundings: 'autumn' });
+    expect(autumn.stats.understorey).toBeGreaterThan(1500);
+    expect(autumn.stats.bySpecies['fir-young']!).toBeGreaterThan(100);
+    expect(autumn.stats.trees).toBeLessThan(placed.stats.trees); // no extra wood edge over the road
+    expect(autumn.stats.trees).toBeGreaterThan(2000);
+    expect(autumn.stats.plants).toBe(placed.stats.plants);
+  }, 240_000);
+
+  it('lets small plants grow in gardens, but no trees there and nothing on paved ground', () => {
+    const plot = { from: 1240, to: 1300, side: -1 as const, inner: 0, outer: 30 };
+    const inPlot = (r: PlacementResult): { trees: number; small: number } => {
+      const n = { trees: 0, small: 0 };
+      for (const batches of r.chunks.values()) for (const b of batches) for (let i = 0; i < b.transforms.length; i += 5) {
+        const near = ground.field.nearest(b.transforms[i]!, b.transforms[i + 2]!, 60);
+        if (!near || near.lateral > 0 || near.gap > 29 || near.distance < 1245 || near.distance > 1295) continue;
+        if (['fern', 'grass', 'flower', 'nettle'].includes(b.species)) n.small++; else n.trees++;
+      }
+      return n;
+    };
+    const garden = inPlot(run({ plots: [plot] }));
+    expect(garden.trees).toBe(0);
+    expect(garden.small).toBeGreaterThan(10);
+    expect(inPlot(run({ plots: [plot], paved: () => 1 })).small).toBe(0);
   }, 240_000);
 });

@@ -147,7 +147,7 @@ export function createLakeRoadMaterial(maps: RoadMaps, opts: RoadMaterialOptions
     const cx = l0.add(l1).mul(0.5), hx = abs(l1.sub(l0)).mul(0.5);
     const cy = s0.add(len.mul(0.5)), hy = len.mul(0.5);
     // cut with a saw, but never quite straight
-    const jag = noise01(world.mul(2.7).add(r(7).mul(40))).sub(0.5).mul(0.05);
+    const jag = noise01(world.mul(2.7).add(r(7).mul(40))).sub(0.5).mul(0.16);
     const qx = abs(lateral.sub(cx)).sub(hx).add(jag), qy = abs(along.sub(cy)).sub(hy).add(jag);
     const sd = length(max(vec2(qx, qy), vec2(0, 0))).add(min(max(qx, qy), 0));
     const patch = aaBelow(sd, 0, aaL).mul(there);
@@ -156,11 +156,11 @@ export function createLakeRoadMaterial(maps: RoadMaps, opts: RoadMaterialOptions
     const seam = float(1).sub(smoothstep(band.mul(0.6), band.add(aaL), abs(sd.add(band.mul(0.25))))).mul(there).mul(step(0.18, r(8)));
     return { patch, seam, fresh: r(9) };
   };
-  const big = repair(23, 0.46, false), small = repair(11, 0.3, true);
+  const big = repair(23, 0.24, false), small = repair(11, 0.14, true);
   const patch = max(big.patch, small.patch);
   // a newer repair is blacker and its grain finer; an old one has faded nearly to the road's grey
   const fresh = mix(small.fresh, big.fresh, big.patch);
-  color = mix(color, color.mul(mix(float(0.5), float(0.8), fresh)).mul(mix(float(1), grain, 0.25)), patch);
+  color = mix(color, color.mul(mix(float(0.7), float(0.9), fresh)).mul(mix(float(1), grain, 0.45)), patch);
   rough = mix(rough, rough.sub(0.05), patch);
 
   // ---- cracks sealed with tar: along the paving joint by the centre line, along the outer wheel

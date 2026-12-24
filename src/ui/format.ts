@@ -80,7 +80,7 @@ export const CONTROL_HINTS: readonly (readonly [keys: string, action: string])[]
   ['W / ↑', 'Throttle'],
   ['S / ↓', 'Brake · reverse'],
   ['A D / ← →', 'Steer'],
-  ['Space', 'Handbrake'],
+  ['Space', 'Brake (ABS)'],
   ['C', 'Camera'],
   ['P', 'Autopilot'],
   ['Q', 'Quality'],

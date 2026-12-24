@@ -66,6 +66,19 @@ export function setTemporalDither(on: boolean): void {
   temporalDither = on;
 }
 
+/**
+ * The leaves' and the wood's colours: 'green' for daylight, 'autumn' the warmer, brighter leaves and
+ * the darker trunks of the evening look (config/scene-lake.ts Surroundings). Set once, before the
+ * materials are built, like the dither.
+ */
+let palette: 'autumn' | 'green' = 'green';
+export function setFloraPalette(name: 'autumn' | 'green'): void {
+  palette = name;
+}
+export function floraPalette(): 'autumn' | 'green' {
+  return palette;
+}
+
 /** Interleaved gradient noise in 0..1, shifted every frame when the dither is temporal. */
 function ditherNoise(offset: N = null): N {
   const p: N = offset ? screenCoordinate.xy.add(offset) : screenCoordinate.xy;
@@ -106,6 +119,8 @@ export class SpeciesUniforms {
   readonly look: N = uniform(new Vector4(0.6, 0.55, 0.3, 0));
   readonly leafTint: N = uniform(new Vector3(1, 1, 1));
   readonly woodTint: N = uniform(new Vector3(1, 1, 1));
+  /** times the leaf picture repeats over a card: 2 halves the leaves (needs a repeating texture) */
+  readonly leafRepeat: N = uniform(1);
 
   setRanges(r: LodRanges, centerY: number): void {
     const band = (b: number): number => Math.max(b, 1e-3);
@@ -136,6 +151,13 @@ const LOOK_BY_KIND: Readonly<Record<FloraKind, Required<Pick<LookRecord, 'transm
   log: { transmission: 0, bend: 0, moss: 0.5 },
 };
 
+/**
+ * The birches' cards carry one picture of a spray a metre and more across, so each leaf was the size
+ * of a hand: the picture is laid three times each way (its rim is clear, so the copies do not show a
+ * join). The oaks' sprays are laid twice.
+ */
+export const leafRepeat = (id: string): number => (id.startsWith('birch') ? 3 : id.startsWith('oak') ? 2 : 1);
+
 export function speciesUniforms(record: SpeciesRecord, ranges: LodRanges): SpeciesUniforms {
   const s = new SpeciesUniforms();
   const centerY = record.kind === 'plant' || record.kind === 'grass' ? 0 : record.height * 0.5;
@@ -146,6 +168,7 @@ export function speciesUniforms(record: SpeciesRecord, ranges: LodRanges): Speci
   s.wind.value.set(w[0] * response, w[1] * response, w[2] * response);
   const look = LOOK_BY_KIND[record.kind];
   s.look.value.set(record.look?.transmission ?? look.transmission, record.look?.bend ?? look.bend, record.look?.moss ?? look.moss, record.look?.desaturate ?? 0);
+  s.leafRepeat.value = leafRepeat(record.id);
   if (record.look?.leafTint) s.leafTint.value.set(...record.look.leafTint);
   if (record.look?.woodTint) s.woodTint.value.set(...record.look.woodTint);
   return s;
@@ -302,6 +325,7 @@ function coverageAlpha(tex: N, uvNode: N, alpha: N, gain = 0.25): N {
 
 /** Per-instance colour variation of foliage: brightness and a warm–cool shift. */
 function leafVariation(tint: N): N {
+  if (palette === 'autumn') return mix(vec3(0.9, 1.0, 0.92), vec3(1.12, 1.03, 0.8), tint).mul(mix(float(0.86), float(1.1), fract(tint.mul(7.31))));
   // (round 4: the warm end and the bright end were lime in daylight)
   const warm = mix(vec3(0.88, 1.0, 0.95), vec3(1.06, 1.02, 0.84), tint);
   return warm.mul(mix(float(0.8), float(1.04), fract(tint.mul(7.31))));
@@ -330,7 +354,7 @@ export interface FloraMaterialHandle {
 
 const MOSS = vec3(0.07, 0.115, 0.03);
 /** colour of light that has passed through a leaf, relative to its albedo */
-const THROUGH = vec3(0.95, 1.16, 0.6);
+const THROUGH = { green: vec3(0.95, 1.16, 0.6), autumn: vec3(1.1, 1.22, 0.55) } as const;
 
 /** Wood (trunks, branches, logs) and rock. */
 export function createSolidMaterial(i: FloraMaterialInputs): FloraMaterialHandle {
@@ -366,10 +390,13 @@ export function createSolidMaterial(i: FloraMaterialInputs): FloraMaterialHandle
   // (the crown's baked occlusion darkened a trunk under a broad crown to a fifth of its colour:
   // the oaks' grey bark read as black rubber. Bark under a canopy is lit by the whole sky round it,
   // so wood takes less of it than rock)
-  const occWeight = isRock ? 0.5 : 0.28;
+  const plainOcc = isRock || palette === 'autumn';
+  const occWeight = plainOcc ? 0.5 : 0.28;
   const col: N = mix(albedo.mul(dark), MOSS.mul(n2.mul(0.9).add(0.55)), moss.mul(0.85)).mul(variation).mul(occ.mul(occWeight).add(1 - occWeight));
-  mat.colorNode = col;
-  mat.aoNode = occ.mul(isRock ? 0.6 : 0.35).add(isRock ? 0.4 : 0.65);
+  mat.colorNode = i.kind === 'cliff' && palette === 'green' ? col.mul(1.6) : col;
+  // (a cliff beside a road is lit back by the road and the open ground before it, which the sky's
+  // light alone leaves out: in shade it went black. The kit's own rock has the same lift)
+  mat.aoNode = occ.mul(plainOcc ? 0.6 : 0.35).add(plainOcc ? 0.4 : 0.65).mul(i.kind === 'cliff' ? 1.6 : 1);
 
   let detail: N = null;
   if (i.nr) {
@@ -390,6 +417,22 @@ export function createSolidMaterial(i: FloraMaterialInputs): FloraMaterialHandle
   };
 }
 
+/**
+ * A card's leaf picture, a mip sharper than the screen asks for. Where it is laid several times over
+ * the card, each copy is turned about its own middle by an angle of its own: laid straight, the
+ * copies showed as a grid of equal stars. (A copy's rim is clear, so a turned one is not cut off; the
+ * gradients are those of the unturned picture, turned along, or the joins would pick a tiny mip.)
+ */
+function sprays(map: Texture, uvN: N, tint: N, repeat: N): N {
+  const cell: N = floor(uvN);
+  const h: N = fract(sin(dot(cell.add(tint.mul(17).floor()), vec2(12.9898, 78.233))).mul(43758.5453));
+  const angle: N = select(repeat.greaterThan(1.5), h.mul(Math.PI * 2), float(0));
+  const c: N = cos(angle), sn: N = sin(angle);
+  const turn = (v: N): N => vec2(v.x.mul(c).sub(v.y.mul(sn)), v.x.mul(sn).add(v.y.mul(c)));
+  const at: N = select(repeat.greaterThan(1.5), turn(fract(uvN).sub(0.5)).add(0.5), uvN);
+  return texture(map).sample(at).grad(turn(dFdx(uvN)).mul(0.5), turn(dFdy(uvN)).mul(0.5));
+}
+
 /** Leaves, needles, fronds, blades and petals. */
 export function createFoliageMaterial(i: FloraMaterialInputs): FloraMaterialHandle {
   const { uniforms: u, species: s } = i;
@@ -406,15 +449,22 @@ export function createFoliageMaterial(i: FloraMaterialInputs): FloraMaterialHand
   const x = extras();
   const tint: N = b.y.toVarying('vFloraTint');
   const occ: N = x.x.toVarying('vFloraOcc');
-  const uvN = uv();
-  const map: N = texture(i.color, uvN);
+  const uvN = uv().mul(s.leafRepeat);
+  // Crowns on the tiers with temporal anti-aliasing: the picture is read a mip sharper than the
+  // screen asks for, and its cut-out edge is drawn through a threshold that moves every frame. The
+  // temporal filter turns that into single leaves with sky between them; one fixed threshold on a
+  // blurred, scaled-up alpha closed the gaps and a crown read as a few round blobs.
+  const crown = temporalDither && i.kind !== 'plant' && i.kind !== 'grass';
+  const map: N = crown ? sprays(i.color, uvN, tint, s.leafRepeat) : texture(i.color, uvN);
   const albedo: N = map.rgb.mul(s.leafTint).mul(leafVariation(tint));
   // leaves in the open are brighter than the ones the crown shades
-  const shade: N = occ.mul(0.55).add(0.45);
+  // (round 5: a crown's inner leaves are lit by the sky through it; at 0.45 whole trees read as black)
+  const shade: N = occ.mul(0.4).add(0.6);
   const wetDark: N = mix(float(1), float(0.86), u.wetness);
-  mat.colorNode = vec4(albedo.mul(shade).mul(wetDark), coverageAlpha(map, uvN, map.a));
+  mat.colorNode = vec4(albedo.mul(shade).mul(wetDark), coverageAlpha(map, uvN, map.a, crown ? 0.08 : 0.25));
   mat.alphaTest = i.level === 0 ? 0.45 : 0.38;
-  mat.aoNode = occ.mul(0.75).add(0.25);
+  if (crown) mat.alphaTestNode = mix(float(0.16), float(0.72), ditherNoise(vec2(41, 23)));
+  mat.aoNode = crown ? occ.mul(0.4).add(0.6) : occ.mul(0.55).add(0.45);
 
   // normals: the card's own normal (facing the viewer) bent toward the crown's outward direction
   const crownLocal: N = normalize(positionGeometry.sub(vec3(0, s.dims.y, 0)).div(vec3(s.dims.z, s.dims.w, s.dims.z)));
@@ -426,11 +476,12 @@ export function createFoliageMaterial(i: FloraMaterialInputs): FloraMaterialHand
 
   mat.roughnessNode = mix(float(0.8), float(0.5), u.wetness);
   // light through the leaves: yellow-green, strongest looking toward the light
-  const through: N = map.rgb.mul(s.leafTint).mul(THROUGH).mul(s.look.x).mul(occ.mul(0.6).add(0.4));
+  const through: N = map.rgb.mul(s.leafTint).mul(THROUGH[palette]).mul(s.look.x).mul(occ.mul(0.6).add(0.4));
   mat.specularIntensityNode = float(0.35);
   mat.thicknessColorNode = through;
   mat.thicknessDistortionNode = float(0.35);
-  mat.thicknessAmbientNode = float(0.1);
+  // (a crown seen against the light: the sky behind it comes through the leaves too)
+  mat.thicknessAmbientNode = float(crown ? 0.34 : 0.2);
   mat.thicknessAttenuationNode = float(1);
   mat.thicknessPowerNode = float(3);
   mat.thicknessScaleNode = float(1.2);
@@ -563,7 +614,7 @@ export function createImpostorMaterial(i: ImpostorInputs): MeshSSSNodeMaterial {
   mat.roughnessNode = mix(float(0.72), float(0.5), u.wetness);
   mat.specularIntensityNode = float(0.35);
   // far crowns are not in the shadow maps: they take less of the transmitted light than the meshes
-  mat.thicknessColorNode = albedo.rgb.mul(s.leafTint).mul(THROUGH).mul(s.look.x).mul(occ).mul(0.6);
+  mat.thicknessColorNode = albedo.rgb.mul(s.leafTint).mul(THROUGH[palette]).mul(s.look.x).mul(occ).mul(0.6);
   mat.thicknessDistortionNode = float(0.35);
   mat.thicknessAmbientNode = float(0.22);
   mat.thicknessAttenuationNode = float(1);

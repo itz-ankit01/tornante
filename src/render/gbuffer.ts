@@ -27,7 +27,7 @@ import {
 } from 'three/webgpu';
 import { clearcoat, clearcoatRoughness, float, mix, mrt, normalView, output, roughness, sample, select, vec4, velocity } from 'three/tsl';
 import { type LooseNode, packNormalToOctahedral, unpackOctahedralToNormal } from './tsl-extras';
-import { WET_SURFACE_KEY, WET_SURFACE_MAX_ROUGHNESS } from './surface-hints';
+import { OPEN_WATER_KEY, WET_SURFACE_KEY, WET_SURFACE_MAX_ROUGHNESS } from './surface-hints';
 
 /** name of the extra colour attachment (PassNode.getTextureNode(SURFACE)) */
 export const SURFACE = 'surface';
@@ -74,6 +74,8 @@ class SurfaceDataNode extends Node {
     const normal: LooseNode = packNormalToOctahedral(normalView);
     // a wet surface (surface-hints.ts) stores its roughness negated: traced over its whole range
     if (material.userData?.[WET_SURFACE_KEY] === true && source !== 'none') rough = rough.max(0.001).negate();
+    // open water stores it two higher, so the reflection pass knows its reflectance (openWaterReflectance)
+    else if (material.userData?.[OPEN_WATER_KEY] === true && source !== 'none') rough = rough.clamp(0, 1).add(2);
     return vec4(normal, rough, weight) as unknown as Node;
   }
 }
@@ -103,6 +105,8 @@ export interface SurfaceBuffer {
   normalAt(uv: Node<'vec2'>): Node<'vec3'>;
   /** reflection roughness at a uv (1 = never reflects) */
   roughnessAt(uv: Node<'vec2'>): Node<'float'>;
+  /** 1 on open water (markOpenWater), 0 elsewhere */
+  openWaterAt(uv: Node<'vec2'>): Node<'float'>;
   /**
    * Roughness above which the reflection at a uv is not traced: `tierMax` for most surfaces,
    * WET_SURFACE_MAX_ROUGHNESS for a wet one (markWetSurface).
@@ -116,7 +120,11 @@ export function readSurface(surface: TextureNode): SurfaceBuffer {
   return {
     normal: sample(normalAt as (uv: Node<'vec2'>) => Node) as unknown as Node<'vec3'>,
     normalAt,
-    roughnessAt: (uv) => surface.sample(uv).z.abs() as unknown as Node<'float'>,
+    roughnessAt: (uv) => {
+      const z: LooseNode = surface.sample(uv).z;
+      return select(z.greaterThan(1.5), z.sub(2).max(0), z.abs()) as unknown as Node<'float'>;
+    },
+    openWaterAt: (uv) => select(surface.sample(uv).z.greaterThan(1.5), float(1), float(0)) as unknown as Node<'float'>,
     maxRoughnessAt: (uv, tierMax) => select(surface.sample(uv).z.lessThan(0), float(Math.max(tierMax, WET_SURFACE_MAX_ROUGHNESS)), float(tierMax)) as unknown as Node<'float'>,
   };
 }

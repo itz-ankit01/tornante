@@ -88,7 +88,7 @@ export const PLAN_RULES: Readonly<PlanRules> = {
   laybys: true,
   verges: true,
   branches: 1,
-  openDrifts: 1,
+  openDrifts: 0.4,
   tufts: 1,
 };
 

@@ -20,6 +20,8 @@ import { STEERING_STEPS, type HudMode, type HudSteering, type HudUnits } from '.
 export interface PauseHandlers {
   resume(): void;
   restart(): void;
+  garage(): void;
+  photo(): void;
   tier(tier: QualityTierName): void;
   units(units: HudUnits): void;
   mute(): void;
@@ -228,7 +230,18 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
   restart.append(icon(doc, 'restart', 'hud2-button__icon'), restartText);
   restart.addEventListener('click', () => handlers?.restart());
   const actions = el(doc, 'div', 'hud2-pause__actions');
-  actions.append(resume, restart);
+  const extra = (label: string, key: string, onPick: () => void): HTMLButtonElement => {
+    const button = el(doc, 'button', 'hud2-button');
+    button.type = 'button';
+    button.append(el(doc, 'span', 'hud2-button__text', label), keycap(doc, key));
+    button.addEventListener('click', onPick);
+    return button;
+  };
+  const garage = extra('Garage', 'J', () => handlers?.garage());
+  const photo = extra('Photo', 'F', () => handlers?.photo());
+  const pair = el(doc, 'div', 'hud2-pause__pair');
+  pair.append(garage, photo);
+  actions.append(resume, restart, pair);
 
   let modeNow: HudMode = 'tour';
   const mode = segmented<HudMode>(doc, 'Mode', [['tour', 'Tour'], ['trial', 'Time trial']], (value) => handlers?.mode(value));
@@ -357,6 +370,8 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
   const rows: readonly (() => HTMLElement)[] = [
     () => resume,
     () => restart,
+    () => garage,
+    () => photo,
     mode.current,
     () => (time ?? tier).current(),
     tier.current,
@@ -366,7 +381,7 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
     () => centring.input,
     assist.current,
   ];
-  const ROW = { resume: 0, restart: 1, mode: 2, time: 3, tier: 4, units: 5, volume: 6, sensitivity: 7, centring: 8, assist: 9 } as const;
+  const ROW = { resume: 0, restart: 1, garage: 2, photo: 3, mode: 4, time: 5, tier: 6, units: 7, volume: 8, sensitivity: 9, centring: 10, assist: 11 } as const;
   /** a row the scene does not have is skipped (the time of day without moods) */
   const rowShown = (row: number): boolean => row !== ROW.time || time !== null;
   /** Which row holds an element, or -1. */
@@ -374,6 +389,8 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
     if (node === null) return -1;
     if (node === resume) return ROW.resume;
     if (node === restart) return ROW.restart;
+    if (node === garage) return ROW.garage;
+    if (node === photo) return ROW.photo;
     if (mode.el.contains(node)) return ROW.mode;
     if (time !== null && time.el.contains(node)) return ROW.time;
     if (tier.el.contains(node)) return ROW.tier;
@@ -388,6 +405,8 @@ export function createPauseMenu(doc: Document, controls: readonly ControlHint[] 
   const stops = (): HTMLElement[] => [
     resume,
     restart,
+    garage,
+    photo,
     mode.current(),
     ...(rowShown(ROW.time) && time !== null ? [time.current()] : []),
     tier.current(),

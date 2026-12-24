@@ -6,9 +6,10 @@ import { DEFAULT_ASSET_BASE, DRESSING_SETS, dressingTextureIds, FOLIAGE_ATLAS_ID
 import { createDressingColliders, tunnelEnclosure } from '../../src/dressing/dressing';
 import { buildGuardrail } from '../../src/dressing/elements/guardrail';
 import { buildKerb, KERB } from '../../src/dressing/elements/kerbs';
-import { BUCKETS, ChunkSet } from '../../src/dressing/elements/parts';
+import { BUCKETS, ChunkSet, createParts } from '../../src/dressing/elements/parts';
 import { rampRun } from '../../src/dressing/elements/ramps';
 import { TUNNEL } from '../../src/dressing/elements/tunnel';
+import { archesFor, buildViaduct } from '../../src/dressing/elements/viaduct';
 import { grungeChannels, grungeTexture, grungeUsers, periodicCellId, periodicValue, releaseGrunge, retainGrunge } from '../../src/dressing/materials/grunge';
 import type { ColliderBox } from '../../src/dressing/mesh-builder';
 import { RoadSurface } from '../../src/dressing/road-profile';
@@ -315,12 +316,66 @@ describe('colliders in a real physics world', () => {
     some.remove();
   });
 
+  it.each(['anchor', 'flare', 'turndown'] as const)('leads a car that clips the end of a rail along it (%s): it does not stop dead', (terminal) => {
+    const chunks = new ChunkSet(straight.length, false, 150);
+    buildGuardrail({ from: 60, to: 160, side: 1, offset: hw + 0.6, reason: 'drop', startTerminal: terminal, endTerminal: terminal }, surface, chunks, { seed: 1, tufts: 0, sections: 2, hardware: false });
+    // from both directions of travel, overlapping the rail's line by 5, 20 and 35 cm
+    for (const way of [1, -1]) for (const overlap of [0.05, 0.2, 0.35]) {
+      const ctx = physics();
+      createDressingColliders(ctx, chunks.all().flatMap((c) => c.parts.colliders));
+      ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(200, 0.5, 20).setTranslation(100, -0.5 - 0.065, 0).setFriction(0));
+      const body = ctx.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(way === 1 ? 45 : 175, 0.62, hw + 0.6 + overlap - 0.9).setLinvel(33 * way, 0, 0).setCanSleep(false).enabledRotations(false, true, false));
+      ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(2.2, 0.5, 0.9).setDensity(1400 / (4.4 * 1.0 * 1.8)).setFriction(0.1), body);
+      ctx.world.timestep = 1 / 120;
+      for (let i = 0; i < 120; i++) ctx.step();
+      expect(body.linvel().x * way, `overlap ${overlap}, way ${way}`).toBeGreaterThan(15);
+    }
+  });
+
+  it('leads a car sliding along the rail past the end of a bridge parapet: it does not stop dead', () => {
+    const chunks = new ChunkSet(straight.length, false, 150);
+    for (const side of [1, -1] as const) {
+      buildGuardrail({ from: 60, to: 100, side, offset: hw + 0.6, reason: 'approach', startTerminal: 'turndown', endTerminal: 'anchor' }, surface, chunks, { seed: 1, tufts: 0, sections: 2, hardware: false });
+      buildGuardrail({ from: 140, to: 180, side, offset: hw + 0.6, reason: 'approach', startTerminal: 'anchor', endTerminal: 'turndown' }, surface, chunks, { seed: 1, tufts: 0, sections: 2, hardware: false });
+    }
+    const bridge = createParts();
+    buildViaduct({ from: 100, to: 140, spans: archesFor(40), depth: 10 }, surface, bridge, { seed: 1, depth: 10, corbels: false, growth: 0 });
+    for (const way of [1, -1]) for (const side of [1, -1]) for (const overlap of [0, 0.02, 0.04]) {
+      const ctx = physics();
+      createDressingColliders(ctx, [...chunks.all().flatMap((c) => c.parts.colliders), ...bridge.colliders.filter((c) => c.kind === 'parapet')]);
+      ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(200, 0.5, 20).setTranslation(100, -0.5 - 0.065, 0).setFriction(0));
+      // leaning on the rail, as a car that steers into it does
+      const body = ctx.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(way === 1 ? 88 : 152, 0.62, side * (hw + 0.6 + overlap - 0.9)).setLinvel(33 * way, 0, side).setCanSleep(false).enabledRotations(false, true, false));
+      ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(2.2, 0.5, 0.9).setDensity(1400 / (4.4 * 1.0 * 1.8)).setFriction(0.1), body);
+      ctx.world.timestep = 1 / 120;
+      for (let i = 0; i < 100; i++) ctx.step();
+      expect(body.linvel().x * way, `overlap ${overlap}, way ${way}, side ${side}`).toBeGreaterThan(25);
+    }
+  });
+
+  it('never catches a car on the joint between two bays of a rail it slides along', () => {
+    const chunks = new ChunkSet(straight.length, false, 150);
+    buildGuardrail({ from: 20, to: 180, side: 1, offset: hw + 0.6, reason: 'drop', startTerminal: 'anchor', endTerminal: 'anchor' }, surface, chunks, { seed: 1, tufts: 0, sections: 2, hardware: false });
+    const boxes = chunks.all().flatMap((c) => c.parts.colliders);
+    // the corner reaches each joint at another depth and another part of a step: many starts
+    for (let n = 0; n < 40; n++) {
+      const ctx = physics();
+      createDressingColliders(ctx, boxes);
+      ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(200, 0.5, 20).setTranslation(100, -0.5 - 0.065, 0).setFriction(0));
+      const body = ctx.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(60 + n * 0.107, 0.62, hw + 0.6 - 0.9 + (n % 5) * 0.004).setLinvel(33, 0, (n % 4) * 0.5).setCanSleep(false).enabledRotations(false, true, false));
+      ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(2.2, 0.5, 0.9).setDensity(1400 / (4.4 * 1.0 * 1.8)).setFriction(0.1), body);
+      ctx.world.timestep = 1 / 120;
+      for (let i = 0; i < 150; i++) ctx.step();
+      expect(body.linvel().x, `start ${n}`).toBeGreaterThan(28);
+    }
+  });
+
   it('stops a car-sized body at the guardrail', () => {
     const chunks = new ChunkSet(straight.length, false, 150);
     buildGuardrail({ from: 40, to: 160, side: 1, offset: hw + 0.6, reason: 'drop', startTerminal: 'anchor', endTerminal: 'anchor' }, surface, chunks, { seed: 1, tufts: 0, sections: 2, hardware: false });
     const ctx = physics();
     const made = createDressingColliders(ctx, chunks.all().flatMap((c) => c.parts.colliders));
-    expect(made.count).toBe(30);
+    expect(made.count).toBe(32); // 30 bays, and a lead at each end
     ctx.world.createCollider(RAPIER.ColliderDesc.cuboid(200, 0.5, 20).setTranslation(100, -0.5 - 0.065, 0));
     // 1.4 t, 4.4 × 1.2 × 1.8 m, sliding sideways into the rail at 8 m/s
     const body = ctx.world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(100, 0.62, 1).setLinvel(0, 0, 8).setCanSleep(false));

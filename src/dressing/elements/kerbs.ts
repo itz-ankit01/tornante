@@ -232,8 +232,9 @@ export function buildShoulder(run: ShoulderRun, surface: RoadSurface, chunks: Ch
           const t = c / (cols - 1);
           const lat = (run.offset + width * t) * side;
           const x = s.position.x + (s.right.x / rh) * lat, z = s.position.z + (s.right.z / rh) * lat;
-          // on the pavement edge the strip rides just above the asphalt; beyond it, on the ground
-          const y = Math.abs(lat) <= s.halfWidth ? surface.planeHeight(s, lat) : surface.ground ? Math.max(surface.ground(x, z), surface.planeHeight(s, lat) - 0.12) : surface.planeHeight(s, lat);
+          // on the pavement edge the strip rides just above the asphalt; beyond it, on the ground (but
+          // never up the hill a tunnel runs into: there it stood as a post beside the portal)
+          const y = Math.abs(lat) <= s.halfWidth ? surface.planeHeight(s, lat) : surface.ground ? Math.min(Math.max(surface.ground(x, z), surface.planeHeight(s, lat) - 0.12), surface.planeHeight(s, lat) + 0.35) : surface.planeHeight(s, lat);
           mb.vertex([x, y + 0.022 + 0.012 * Math.sin(Math.PI * t), z], UP, x, z, verge ? [t, ends, width, GRAVEL_KIND.verge] : [t, ends, 0, GRAVEL_KIND.shoulder]);
         }
       }

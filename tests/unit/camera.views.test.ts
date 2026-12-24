@@ -254,7 +254,7 @@ describe('camera views', () => {
     let state = carAt(1000);
     d.update(state, cockpitAnchor(state), 0);
     const first = relative(d, state);
-    for (let i = 0; i < 60; i++) d.update(state, cockpitAnchor(state), 1 / 60);
+    for (let i = 0; i < 120; i++) d.update(state, cockpitAnchor(state), 1 / 60);
     const second = relative(d, state);
     const turned = Math.abs(Math.atan2(second.z, second.x) - Math.atan2(first.z, first.x));
     expect(turned).toBeGreaterThan(0.05);
@@ -265,6 +265,25 @@ describe('camera views', () => {
     d.update(state, cockpitAnchor(state), 1 / 60);
     expect(relative(d, state).x).toBeLessThan(-HALF_LENGTH);
     expect(d.showcase).toBe(false);
+  });
+
+  it('the title view stays on the open-road side: never behind the rail or the start gate beside the car', () => {
+    const d = director();
+    d.setShowcase(true);
+    const state = carAt(1000);
+    d.update(state, cockpitAnchor(state), 0);
+    let ahead = -Infinity, behind = Infinity;
+    for (let i = 0; i < 90 * 30; i++) {
+      d.update(state, cockpitAnchor(state), 1 / 30);
+      const r = relative(d, state);
+      // clear of the car, over the road or its far verge
+      expect(r.z).toBeLessThan(-2);
+      expect(r.z).toBeGreaterThan(-5.7);
+      ahead = Math.max(ahead, r.x);
+      behind = Math.min(behind, r.x);
+    }
+    expect(ahead).toBeGreaterThan(4);
+    expect(behind).toBeLessThan(-3);
   });
 
   it('keeps the heading of a car on a bend without rolling the horizon', () => {

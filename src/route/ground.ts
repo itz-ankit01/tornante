@@ -42,6 +42,11 @@ export const CORRIDOR = {
   /** half width and height of the space kept clear for a tunnel bore, from the centre line and the road */
   boreHalf: 6.2,
   boreTop: 7.3,
+  /** at a tunnel's mouth the hill stands this far above the bore's roof, then climbs back this steeply (rise per metre) */
+  mouthCap: 2.6,
+  mouthSlope: 1.05,
+  /** the climb starts this far in, where the portal's leaning headwall has reached that height; the ground before it is not drawn */
+  mouthSetback: 2.7,
   /** ground under a viaduct stays this far below the deck */
   deckClearance: 2.4,
 } as const;
@@ -132,13 +137,21 @@ export class LakeGround {
     const C = CORRIDOR;
     const bench = this.bench;
     let ground = natural;
-    let minUpper = Infinity, maxLower = -Infinity;
+    let minUpper = Infinity, maxLower = -Infinity, bore = -Infinity;
     for (const b of branches) {
       const a = b.gap;
       const inTunnel = this.inSpans(this.opts.tunnels, b.distance, 0);
       if (inTunnel >= 0) {
-        // the hill stays; over the bore it stands clear of the roof
-        if (a < C.boreHalf) ground = Math.max(ground, b.y + C.boreTop + (C.boreHalf - a) * 0.15);
+        // the hill stays, but climbs back from the mouth as a slope: left at its full height it stood
+        // over the portal as one sheer, flat wall
+        const across = b.y - C.crownDrop - C.shoulderFall - C.gutterDepth + Math.max(0, a - bench - C.cutSetback) * C.cutSlope;
+        const over = b.y + C.boreTop + C.mouthCap - Math.max(0, a - C.boreHalf - 3.4) * 1.5;
+        let upper = Math.max(across, over) + Math.max(0, inTunnel - C.mouthSetback) * C.mouthSlope;
+        const fade = smooth01((a - C.reach * 0.62) / (C.reach * 0.3));
+        if (fade > 0) upper += fade * 600;
+        if (upper < minUpper) minUpper = upper;
+        // over the bore it stands clear of the roof
+        if (a < C.boreHalf) bore = Math.max(bore, b.y + C.boreTop + (C.boreHalf - a) * 0.15);
         continue;
       }
       // (the bench runs a metre and a half into the abutment, so the step in the ground is inside the masonry)
@@ -164,7 +177,7 @@ export class LakeGround {
     }
     if (maxLower > -Infinity) ground = smax(ground, maxLower, 0.8);
     if (minUpper < Infinity) ground = smin(ground, minUpper, 0.8);
-    return ground;
+    return Math.max(ground, bore);
   }
 
   /** Terrain height at a world point: the landform with the road built in. */

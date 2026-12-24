@@ -121,7 +121,26 @@ export interface DressingColliders {
   remove(): void;
 }
 
-/** Creates fixed cuboid colliders for the boxes; returns their handles for lookup and disposal. */
+/** Kinds laid end to end along the road: a car slides along their faces, over the joints. */
+const RUNS: ReadonlySet<DressingColliderKind> = new Set<DressingColliderKind>(['guardrail', 'wall', 'rock', 'parapet', 'tunnel']);
+/** how far a run's piece reaches past its box at each end, and how far its faces have closed in by there, metres:
+ * steeper than any lead at a rail's end stands to its rail (14°), or the wedge would point into the road */
+const JOINT_REACH = 0.28;
+const JOINT_TAPER = 0.14;
+
+/**
+ * A box of a run as a hull: the box, and past each end a wedge whose faces draw back inside the
+ * next piece. With square ends, a car leaning a few millimetres into a rail could be caught by the
+ * end face of the next bay and stopped dead by a joint nobody can see.
+ */
+function runHull(h: Readonly<ColliderBox['half']>): Float32Array {
+  const tip = Math.max(0.004, h[2] - JOINT_TAPER);
+  const out: number[] = [];
+  for (const y of [-h[1], h[1]]) for (const x of [-1, 1]) for (const z of [-1, 1]) out.push(x * h[0], y, z * h[2], x * (h[0] + JOINT_REACH), y, z * tip);
+  return new Float32Array(out);
+}
+
+/** Creates fixed colliders for the boxes; returns their handles for lookup and disposal. */
 export function createDressingColliders(physics: PhysicsContext, boxes: readonly ColliderBox[], options: DressingColliderOptions = {}): DressingColliders {
   const { RAPIER, world } = physics;
   const made: ReturnType<typeof world.createCollider>[] = [];
@@ -130,7 +149,8 @@ export function createDressingColliders(physics: PhysicsContext, boxes: readonly
     if (!wanted(b.kind, options)) continue;
     const s = COLLIDER_SURFACE[b.kind];
     const round = b.kind === 'kerb' ? Math.min(KERB_EDGE_RADIUS, 0.8 * Math.min(b.half[0], b.half[1], b.half[2])) : 0;
-    const desc = (round > 0 ? RAPIER.ColliderDesc.roundCuboid(b.half[0] - round, b.half[1] - round, b.half[2] - round, round) : RAPIER.ColliderDesc.cuboid(b.half[0], b.half[1], b.half[2]))
+    const hull = RUNS.has(b.kind) && b.alone !== true ? RAPIER.ColliderDesc.convexHull(runHull(b.half)) : null;
+    const desc = (hull ?? (round > 0 ? RAPIER.ColliderDesc.roundCuboid(b.half[0] - round, b.half[1] - round, b.half[2] - round, round) : RAPIER.ColliderDesc.cuboid(b.half[0], b.half[1], b.half[2])))
       .setTranslation(b.center[0], b.center[1], b.center[2])
       .setRotation({ x: b.quat[0], y: b.quat[1], z: b.quat[2], w: b.quat[3] })
       .setFriction(s.friction)
@@ -162,7 +182,7 @@ interface Built {
  * its colliders listed, the same at every tier). Pure CPU work — no textures, no GPU — so it also
  * runs in Node.
  */
-export function buildDressingGeometry(plan: DressingPlan, surface: RoadSurface, tier: DressingTier, seed: number, colliders: DressingColliderOptions = {}): Built {
+export function buildDressingGeometry(plan: DressingPlan, surface: RoadSurface, tier: DressingTier, seed: number, colliders: DressingColliderOptions = {}, rockSetBack = 0): Built {
   const t0 = now();
   const road = surface.road;
   const layout = layoutSignAtlas(plan.signs.flatMap((p) => p.plates.map(plateKey)));
@@ -182,7 +202,7 @@ export function buildDressingGeometry(plan: DressingPlan, surface: RoadSurface, 
   for (const item of plan.delineators) {
     if (buildDelineator(item, surface, chunks.at(item.distance), { seed, rect, nearSide, guardrails: plan.guardrails, roadLength: road.length, closed: road.closed })) counts.delineators++;
   }
-  for (const run of plan.rockFaces) counts.rockFaceMetres += buildRockFace(run, surface, chunks, { seed, step: tier.rockStep, stones: tier.rockStones, growth: tier.growth }).length;
+  for (const run of plan.rockFaces) counts.rockFaceMetres += buildRockFace(run, surface, chunks, { seed, step: tier.rockStep, stones: tier.rockStones, growth: tier.growth, setBack: rockSetBack }).length;
   for (const run of plan.walls) {
     const r = run.kind === 'retaining' ? buildRetainingWall(run, surface, chunks, { seed, copings: tier.stoneDetail }) : buildDryStoneWall(run, surface, chunks, { seed, copings: tier.stoneDetail });
     counts.wallMetres += r.length;
@@ -227,7 +247,7 @@ export const LEAF_TINT: Readonly<Record<DressingScene, readonly [number, number,
   forest: [1.7, 1.25, 0.72],
   // (leaves that have lain a while in a gutter are a dull brown; the scan's own colour reads as a
   // rusty line along the kerb from the driving seat)
-  mountain: [0.78, 0.72, 0.66],
+  mountain: [1.12, 1.0, 0.78],
   open: [1.12, 1.03, 0.9],
 };
 
@@ -241,7 +261,7 @@ export async function buildDressing(ctx: DressingContext): Promise<DressingHandl
     relief: ctx.planOptions?.relief ?? (ctx.ground ? reliefFromGround(road, ctx.ground) : undefined),
   });
   const colliderOptions = ctx.colliders ?? {};
-  let built = buildDressingGeometry(plan, surface, DRESSING_TIERS[tierName], seed, colliderOptions);
+  let built = buildDressingGeometry(plan, surface, DRESSING_TIERS[tierName], seed, colliderOptions, ctx.rockSetBack);
 
   // ---- the sign atlas: one cell per distinct plate
   const layout = layoutSignAtlas(plan.signs.flatMap((p) => p.plates.map(plateKey)));
@@ -271,8 +291,8 @@ export async function buildDressing(ctx: DressingContext): Promise<DressingHandl
   let rock: Material | null = null;
   const make: Record<BucketName, () => Material> = {
     steelNear: () => steel, steelFar: () => steel, sheet: () => sheet.material,
-    rockNear: () => (rock ??= createRockMaterial(need(tex.rockA, 'rockA'), need(tex.rockB, 'rockB'), lamp).material),
-    rockFar: () => (rock ??= createRockMaterial(need(tex.rockA, 'rockA'), need(tex.rockB, 'rockB'), lamp).material),
+    rockNear: () => (rock ??= createRockMaterial(need(tex.rockA, 'rockA'), need(tex.rockB, 'rockB'), lamp, ctx.rockTone).material),
+    rockFar: () => (rock ??= createRockMaterial(need(tex.rockA, 'rockA'), need(tex.rockB, 'rockB'), lamp, ctx.rockTone).material),
     drystone: () => createMasonryMaterial(need(tex.drystone, 'drystone'), { name: 'drystone', moss: 1.15, normal: 1.25, joints: 0.25 }),
     retaining: () => createMasonryMaterial(need(tex.retaining, 'retaining'), { name: 'retaining', tint: [0.95, 0.95, 0.93], moss: 1, normal: 1.15, joints: 0.3 }),
     ashlar: () => createMasonryMaterial(need(tex.ashlar, 'ashlar'), { name: 'ashlar', tint: [1.0, 0.97, 0.92], moss: 0.75, normal: 1.45, jointSpacing: 0.46, joints: 0.6 }),
@@ -432,7 +452,7 @@ export async function buildDressing(ctx: DressingContext): Promise<DressingHandl
         if (disposed || next === tierName) return;
         const t1 = now();
         const tier = DRESSING_TIERS[next];
-        const nextBuilt = buildDressingGeometry(plan, surface, tier, seed, colliderOptions);
+        const nextBuilt = buildDressingGeometry(plan, surface, tier, seed, colliderOptions, ctx.rockSetBack);
         await ensureMaterials(nextBuilt.chunks);
         if (disposed) return;
         unmount();

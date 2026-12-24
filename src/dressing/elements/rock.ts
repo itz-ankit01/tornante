@@ -59,6 +59,8 @@ export interface RockOptions {
   stones: number;
   /** ivy and weeds, 0..1 */
   growth: number;
+  /** metres the drawn face stands back from its design plane (scanned cliffs stand in front of it); the colliders do not move */
+  setBack?: number;
 }
 
 export type BedKind = 'massive' | 'medium' | 'flaggy';
@@ -93,7 +95,7 @@ export function bedding(lo: number, hi: number, seed: number): Bed[] {
     if (pick < 0.24) {
       // a massive rib: stands proud
       push(lerp(1.25, 2.6, r(2)), 'massive', lerp(0.04, 0.36, r(3)), false, 0);
-    } else if (pick < 0.72) {
+    } else if (pick < 0.86) {
       const n = 1 + Math.floor(r(2) * 3);
       for (let k = 0; k < n && y < hi; k++) {
         const thick = lerp(0.36, 1.05, r(3, k) ** 1.4);
@@ -102,9 +104,10 @@ export function bedding(lo: number, hi: number, seed: number): Bed[] {
       }
     } else {
       // a packet of flags: thin beds weathered back a little, each its own amount
-      const n = 3 + Math.floor(r(2) * 5);
+      // (few and not too thin: a tall stack of them read as a pile of planks)
+      const n = 2 + Math.floor(r(2) * 3);
       const back = -lerp(0.04, 0.2, r(3));
-      for (let k = 0; k < n && y < hi; k++) push(lerp(0.1, 0.25, r(4, k)), 'flaggy', back + (r(5, k) - 0.5) * 0.12, false, k);
+      for (let k = 0; k < n && y < hi; k++) push(lerp(0.15, 0.32, r(4, k)), 'flaggy', back + (r(5, k) - 0.5) * 0.12, false, k);
     }
     unit++;
     group++;
@@ -521,7 +524,7 @@ export function buildRockFace(run: RockFaceRun, surface: RoadSurface, chunks: Ch
     // behind and no nose overhangs the road
     const relief = smoothstep(0, 0.4, h) * (0.35 + 0.65 * smoothstep(0, 1.2, c.H));
     D *= relief;
-    D = clamp(D, -Math.max(0.05, c.room - 0.18), ROCK.maxProud);
+    D = clamp(D - (opts.setBack ?? 0) * relief, -Math.max(0.05, c.room - 0.18), ROCK.maxProud);
 
     const cosB = c.slope / Math.hypot(c.slope, 1), sinB = 1 / Math.hypot(c.slope, 1);
     const back = h / c.slope;

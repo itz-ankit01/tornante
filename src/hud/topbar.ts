@@ -24,7 +24,7 @@ function roundButton(doc: Document, label: string, shortcut: string): HTMLButton
   button.setAttribute('aria-label', label);
   button.setAttribute('aria-keyshortcuts', shortcut);
   button.title = `${label} (${shortcut === 'Escape' ? 'Esc' : shortcut})`;
-  // a mouse click must not leave keyboard focus on the button: Space is the handbrake
+  // a mouse click must not leave keyboard focus on the button: Space is the brake
   button.addEventListener('mousedown', (event) => event.preventDefault());
   return button;
 }

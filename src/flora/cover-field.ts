@@ -64,12 +64,24 @@ export const FIELD_RULES: Readonly<Record<string, FieldRule>> = {
   dandelion: { spacing: 1.2, open: 0.35, broadleaf: 0.04, conifer: 0, verge: 0.45, clump: [4, 0.6, 0.12], scale: [0.7, 1.15] },
 };
 
+/**
+ * The far ring: past the field a slope was bare painted ground, one smooth sheet of colour. A few
+ * grasses go on out there as larger, sparser tussocks (cards only).
+ */
+export const FAR_RULES: Readonly<Record<string, FieldRule>> = {
+  'grass-low': { spacing: 2.1, open: 0.95, broadleaf: 0.3, conifer: 0.05, verge: 0.3, clump: [19, 0.3, 0.3], scale: [1.2, 1.9] },
+  'grass-tuft-a': { spacing: 2.6, open: 0.75, broadleaf: 0.12, conifer: 0.02, verge: 0.3, clump: [11, 0.44, 0.2], scale: [1.1, 1.7] },
+  'grass-tuft-b': { spacing: 2.4, open: 0.75, broadleaf: 0.3, conifer: 0.1, verge: 0.2, clump: [9, 0.42, 0.22], scale: [1.1, 1.7] },
+};
+
 /** How far the field reaches and how thickly it grows, per quality tier. */
 export interface FieldTier {
   /** plants have shrunk into the ground by this distance from the camera, metres */
   readonly radius: number;
   /** multiplies every rule's chance */
   readonly density: number;
+  /** nothing grows nearer than this (the far ring begins where the field ends), metres */
+  readonly inner?: number;
 }
 
 /** The world's raster as GPU textures (shared by every species' grids). */
@@ -111,14 +123,14 @@ export class FieldUniforms {
   /** spacing, salt (as a float), radius, density */
   readonly cell: N;
   readonly habitat: N;
-  /** clump cell, threshold, softness, unused */
+  /** clump cell, threshold, softness, inner radius */
   readonly clump: N;
   readonly scale: N;
 
   constructor(readonly rule: FieldRule, salt: number, tier: FieldTier) {
     this.cell = uniform(new Vector4(rule.spacing, salt, tier.radius, tier.density));
     this.habitat = uniform(new Vector4(rule.open, rule.broadleaf, rule.conifer, rule.verge));
-    this.clump = uniform(new Vector4(rule.clump[0], rule.clump[1], rule.clump[2], 0));
+    this.clump = uniform(new Vector4(rule.clump[0], rule.clump[1], rule.clump[2], Math.max(tier.inner ?? 0, 1e-3)));
     this.scale = uniform(new Vector2(rule.scale[0], rule.scale[1]));
   }
 }
@@ -185,7 +197,8 @@ export function fieldSource(ground: FieldGround, f: FieldUniforms, grid: FieldGr
       const clump: N = smoothstep(f.clump.y.sub(f.clump.z), f.clump.y.add(f.clump.z), n1.mul(0.75).add(n2.mul(0.25)));
       const chance: N = m.r.mul(habitat).mul(clump).mul(f.cell.w);
       // shrinks into the ground over the outer third of the radius
-      const fade: N = float(1).sub(smoothstep(f.cell.z.mul(0.62), f.cell.z, dist));
+      // (the far ring grows out of it over the same stretch the field sinks in)
+      const fade: N = float(1).sub(smoothstep(f.cell.z.mul(0.62), f.cell.z, dist)).mul(smoothstep(f.clump.w.mul(0.62), f.clump.w, dist));
       const size01: N = mix(f.scale.x, f.scale.y, r(4).mul(r(4)));
       const scale: N = select(r(3).lessThan(chance), size01.mul(fade), float(0));
       out.assign(vec4(px, y.sub(0.04), pz, scale));

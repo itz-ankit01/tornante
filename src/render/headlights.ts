@@ -60,7 +60,7 @@ function beamPattern(spread: number): LooseNode {
     const below = float(PITCH_DEG).sub(up);
     const cutoff = smoothstep(-0.7, 0.6, below);
     const knee = 1.3;
-    const fall = pow(float(knee).div(max(below, knee)), 2.2);
+    const fall = pow(float(knee).div(max(below, knee)), 1.6);
     const spill = exp(max(below.negate(), 0).div(9).pow(2).negate()).mul(0.04);
     const hot = exp(across.div(10 * spread).pow(2).negate());
     const wide = exp(across.div(30 * spread).pow(2).negate()).mul(0.3);

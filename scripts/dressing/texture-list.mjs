@@ -12,7 +12,7 @@
  * manifest so materials tile at true scale.
  */
 export const POLYHAVEN_SETS = [
-  { id: 'marble_cliff_03', tile: 5.75, packs: ['diff', 'nor', 'aoh'], use: 'rock faces: the large-scale fracture pattern of a cliff' },
+  { id: 'marble_cliff_01', tile: 4.3, packs: ['diff', 'nor', 'aoh'], use: 'rock faces: the large-scale fracture pattern of a cliff' },
   { id: 'cliff_side', tile: 1.83, packs: ['diff', 'nor'], use: 'rock faces: bedded close-up detail; fallen stones, tunnel rock, wall copings' },
   { id: 'broken_wall', tile: 3.0, packs: ['diff', 'nor', 'aoh'], use: 'dry-stone walls' },
   { id: 'castle_wall_slates', tile: 2.5, packs: ['diff', 'nor', 'aoh'], use: 'mortared retaining walls' },

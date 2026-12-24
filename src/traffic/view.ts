@@ -10,12 +10,12 @@
  * or yellow in front is a headlight, red at the rear tail and brake, amber an indicator.
  */
 import {
-  Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedInterleavedBuffer, InstancedMesh, Matrix4, type Material, type Mesh, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
-  type Node, type Object3D, Quaternion, type Scene, Sphere, type Texture, Vector3,
+  Color, DynamicDrawUsage, InstancedBufferAttribute, InstancedInterleavedBuffer, InstancedMesh, Matrix4, type Material, Mesh, MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial,
+  type Node, type Object3D, PlaneGeometry, Quaternion, type Scene, Sphere, type Texture, Vector3,
 } from 'three/webgpu';
 import {
   Fn, If, attribute, cross, dot, float, instancedBufferAttribute, instancedDynamicBufferAttribute, length, luminance, max, mix, normalLocal, positionGeometry, positionLocal, select, smoothstep, step, texture,
-  varyingProperty, vec3, vec4,
+  varyingProperty, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { TrafficVehicleInfo } from './config';
 import { TRAFFIC_DAMAGE } from './damage';
@@ -278,13 +278,33 @@ export function buildPartMeshes(scene: Scene, root: Object3D, key: string, info:
     }
   }
 
+  // --- the shade under it ------------------------------------------------------------------------
+  // the road under a car sees almost no sky: without this a car in soft light seems to hover (the
+  // player's own has its contact shadow in the render pipeline)
+  {
+    const L = (info.frontM + info.rearM) / 2, W = info.widthM / 2, middle = (info.frontM - info.rearM) / 2, pad = 0.55;
+    const plane = new PlaneGeometry(2 * (L + pad), 2 * (W + pad)).rotateX(-Math.PI / 2).translate(middle, 0.05, 0);
+    const m = new MeshBasicNodeMaterial({ name: `traffic-shade-${key}`, transparent: true, depthWrite: false });
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -3;
+    m.polygonOffsetUnits = -6;
+    m.colorNode = vec3(0, 0, 0);
+    const at = positionGeometry.xz.sub(vec2(middle, 0)).abs().sub(vec2(L - 0.35, W - 0.3)).max(vec2(0, 0));
+    m.opacityNode = float(1).sub(smoothstep(0, 0.85, at.length())).mul(0.82);
+    const shade = add(new Mesh(plane, m), m, false, capacity, false);
+    shade.name = `traffic-${key}-shade`;
+    shade.receiveShadow = false;
+    near.push(shade);
+  }
+
   // --- wheel ----------------------------------------------------------------------------------
   let wheel: InstancedMesh | null = null;
   const wheelMeshes = meshesUnder(root, 'wheel');
   if (wheelMeshes.length > 0) {
-    const m = new MeshStandardNodeMaterial({ name: `traffic-wheel-${key}`, metalness: 0.2, roughness: 0.7 });
+    const m = new MeshStandardNodeMaterial({ name: `traffic-wheel-${key}`, metalness: 0.35, roughness: 0.7 });
     const c = vertexColour();
-    m.colorNode = c.xyz;
+    // (road dust and brake dust: a clean white wheel cover glares against a car at dusk)
+    m.colorNode = c.xyz.mul(vec3(0.55, 0.54, 0.52));
     m.roughnessNode = c.w.clamp(0.1, 1);
     wheel = add(wheelMeshes[0]!, m, true, capacity * 4, false);
   }

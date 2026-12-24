@@ -67,11 +67,11 @@ export const SPECIES = [
   birch('birch-young-b', 'gt-birch-02', 4000, 850, 'sapling', { height: 6.2 }),
   {
     id: 'oak-a', kind: 'tree', tags: ['broadleaf', 'oak', 'forest', 'canopy', 'spreading'], src: 'ov:europan-tree-a',
-    near: ['*'], nearTris: 17500, midTris: 2800, woodShare: 0.3, midWoodShare: 0.2, impostor: IMP, look: { transmission: 0.65, bend: 0.55, moss: 0.4 },
+    near: ['*'], nearTris: 17500, midTris: 2800, woodShare: 0.3, midWoodShare: 0.2, impostor: IMP, look: { transmission: 0.65, bend: 0.55, moss: 0.4, leafTint: [1.9, 1.45, 1.7] },
   },
   {
     id: 'oak-b', kind: 'tree', tags: ['broadleaf', 'oak', 'forest', 'canopy'], src: 'ov:europan-tree-b',
-    near: ['*'], nearTris: 15500, midTris: 2500, woodShare: 0.25, midWoodShare: 0.2, impostor: IMP, look: { transmission: 0.65, bend: 0.55, moss: 0.4 },
+    near: ['*'], nearTris: 15500, midTris: 2500, woodShare: 0.25, midWoodShare: 0.2, impostor: IMP, look: { transmission: 0.65, bend: 0.55, moss: 0.4, leafTint: [1.9, 1.45, 1.7] },
   },
 
   // ---------------------------------------------------------------- shrubs
@@ -182,15 +182,15 @@ export const SPECIES = [
   // ---------------------------------------------------------------- cliffs and rock faces
   {
     id: 'cliff-a', kind: 'cliff', tags: ['cliff', 'rock-face', 'cutting', 'moss'], src: 'ph:rock_face_01',
-    near: ['rock_face_01'], nearTris: 12000, midTris: 2400, look: { moss: 0.5 },
+    near: ['rock_face_01'], nearTris: 12000, midTris: 2400, look: { moss: 0.5, desaturate: 0.5 },
   },
   {
     id: 'cliff-b', kind: 'cliff', tags: ['cliff', 'rock-face', 'cutting', 'moss'], src: 'ph:rock_face_02',
-    near: ['rock_face_02'], nearTris: 12000, midTris: 2400, look: { moss: 0.5 },
+    near: ['rock_face_02'], nearTris: 12000, midTris: 2400, look: { moss: 0.5, desaturate: 0.5 },
   },
   {
     id: 'cliff-c', kind: 'cliff', tags: ['cliff', 'rock-face', 'cutting', 'tall', 'lichen'], src: 'ph:mountainside',
-    near: ['mountainside_LOD3'], nearTris: 15000, midTris: 3000, look: { moss: 0.45 },
+    near: ['mountainside_LOD3'], nearTris: 15000, midTris: 3000, look: { moss: 0.45, desaturate: 0.5 },
   },
   {
     id: 'cliff-d', kind: 'cliff', tags: ['cliff', 'rock-face', 'cutting', 'long'], src: 'ph:namaqualand_cliff_02',

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { FIELD_RULES, fieldGrid, moveGrid } from '../../src/flora/cover-field';
+import { FAR_RULES, FIELD_RULES, fieldGrid, moveGrid } from '../../src/flora/cover-field';
 import { FLORA_TIERS } from '../../src/flora/tiers';
 
 const index = JSON.parse(readFileSync('public/assets/flora/index.json', 'utf8')) as { species: { id: string; kind: string; colliderRadius: number }[] };
@@ -28,6 +28,17 @@ describe('the ground-cover field', () => {
       let slots = 0;
       for (const rule of Object.values(FIELD_RULES)) slots += (Math.ceil((2 * tier.cover) / rule.spacing) + 1) ** 2;
       expect(slots, name).toBeLessThan(name === 'ultra' ? 160_000 : name === 'high' ? 90_000 : 50_000);
+    }
+  });
+
+  it('carries the slopes on past the field with a small, sparse ring', () => {
+    for (const id of Object.keys(FAR_RULES)) expect(FIELD_RULES[id], id).toBeDefined();
+    for (const [name, tier] of Object.entries(FLORA_TIERS)) {
+      if (tier.coverFar === 0) continue;
+      expect(tier.coverFar, name).toBeGreaterThan(tier.cover);
+      let slots = 0;
+      for (const rule of Object.values(FAR_RULES)) slots += (Math.ceil((2 * tier.coverFar) / rule.spacing) + 1) ** 2;
+      expect(slots, name).toBeLessThan(name === 'ultra' ? 50_000 : name === 'high' ? 30_000 : 16_000);
     }
   });
 

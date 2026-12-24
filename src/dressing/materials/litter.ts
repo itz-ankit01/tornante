@@ -36,13 +36,13 @@ export function createLitterMaterial(maps: PbrMaps, leafTint?: Node): MeshStanda
   const fine = grunge(w.mul(1.3).add(0.31));
 
   // ---- where the heap is: sure in the deep, leaf by leaf at the edge
-  const a = cover.mul(1.8).sub(0.5).add(height.sub(0.5).mul(1.25)).add(fine.r.sub(0.5).mul(0.45));
+  const a = cover.mul(1.35).sub(0.42).add(height.sub(0.5).mul(1.5)).add(fine.r.sub(0.5).mul(0.9)).add(big.g.sub(0.5).mul(0.6));
   mat.opacityNode = smoothstep(0.4, 0.6, a);
 
   // ---- colour: the scan's own coppers and browns; a heap differs a little from its neighbour,
   // and the leaves at the thin edge and in the wet are darker
   // (a shade browner and duller than the scan: last month's leaves, not this morning's)
-  let color: V3 = mix(c, vec3(luminance(c)), 0.22).mul(mix(vec3(1.02, 0.98, 0.9), vec3(0.9, 0.94, 0.95), tint));
+  let color: V3 = mix(c, vec3(luminance(c)), 0.42).mul(mix(vec3(1.02, 0.98, 0.9), vec3(0.9, 0.94, 0.95), tint));
   color = color.mul(mix(float(0.82), float(1.14), big.r));
   const thin = float(1).sub(smoothstep(0.004, 0.03, thickness));
   color = color.mul(mix(float(1), float(0.8), thin));

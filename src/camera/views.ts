@@ -95,6 +95,8 @@ export interface OrbitTuning {
   readonly minBoom: number;
   /** turns about the car, rad/s (0: a fixed place; the title screen's slow orbit uses it) */
   readonly orbitRate: number;
+  /** half the arc the orbit swings through either side of `offset`, radians (0: all the way round) */
+  readonly orbitSwing: number;
 }
 
 /** A camera fixed to the body (bonnet, boot lid): the car frame, +X forward, +Y up, +Z right. */
@@ -142,7 +144,9 @@ export function createOrbitRig(tuning: OrbitTuning, heightAt: HeightAt | null): 
   const yaw = createSpring1();
   const height = createSpring1();
   let boom = 1;
-  let orbit = 0;
+  // a swinging orbit starts near one end of its arc, already under way
+  let swingPhase = 0.5;
+  let orbit = tuning.orbitSwing * Math.cos(swingPhase);
   let lastYawTarget = 0;
   let lastHeightTarget = 0;
   let initialised = false;
@@ -166,7 +170,10 @@ export function createOrbitRig(tuning: OrbitTuning, heightAt: HeightAt | null): 
       } else if (dt > 0) {
         stepAngleSpring(yaw, yawTarget, wrapPi(yawTarget - lastYawTarget) / dt, tuning.yaw, dt);
         stepSpring1(height, heightTarget, (heightTarget - lastHeightTarget) / dt, tuning.height, dt);
-        orbit = wrapPi(orbit + tuning.orbitRate * dt);
+        if (tuning.orbitSwing > 0) {
+          swingPhase = wrapPi(swingPhase + (tuning.orbitRate / tuning.orbitSwing) * dt);
+          orbit = tuning.orbitSwing * Math.cos(swingPhase);
+        } else orbit = wrapPi(orbit + tuning.orbitRate * dt);
       }
       lastYawTarget = yawTarget;
       lastHeightTarget = heightTarget;
@@ -298,6 +305,11 @@ export interface ViewCarSize {
   readonly chaseHeightM: number;
 }
 
+/** the title's arc: metres from the car, its middle and half its sweep (radians to the left of the nose) */
+const SHOWCASE_REACH = 5.5;
+const SHOWCASE_MIDDLE = 1.4;
+const SHOWCASE_SWING = 0.95;
+
 const orbit = (o: Partial<OrbitTuning> & Pick<OrbitTuning, 'offset' | 'target'>): OrbitTuning =>
   Object.freeze({
     fovDeg: 50,
@@ -308,6 +320,7 @@ const orbit = (o: Partial<OrbitTuning> & Pick<OrbitTuning, 'offset' | 'target'>)
     clearance: 0.45,
     minBoom: 0.3,
     orbitRate: 0,
+    orbitSwing: 0,
     ...o,
   });
 
@@ -333,6 +346,8 @@ export function viewTunings(car: ViewCarSize): ViewTunings {
     top: orbit({ fovDeg: 55, near: 6, offset: { x: -0.6, y: 15, z: 0 }, target: { x: 1.8, y: 0, z: 0 }, up: 'heading', yaw: { omega: 3.5, feedForward: 0.9 }, minBoom: 1 }),
     topBack: orbit({ fovDeg: 55, near: 6, offset: { x: 0.6, y: 15, z: 0 }, target: { x: -1.8, y: 0, z: 0 }, up: 'back', yaw: { omega: 3.5, feedForward: 0.9 }, minBoom: 1 }),
     chaseBack: orbit({ fovDeg: 58, offset: { x: car.frontM + 3.3, y: car.chaseHeightM, z: 0 }, target: { x: -car.tailM - 4, y: H * 0.3, z: 0 }, minBoom: 0.6 }),
-    showcase: orbit({ fovDeg: 40, offset: { x: L * 0.75 + 2.2, y: H * 0.85, z: L * 0.35 }, target: { x: 0, y: H * 0.4, z: 0 }, orbitRate: 0.11, minBoom: 0.5 }),
+    // the title: to and fro on the open-road side of the car (its left), from its nose to its tail. Right
+    // round, the camera went behind the rail and the start gate, and a post stood across the car
+    showcase: orbit({ fovDeg: 42, offset: { x: SHOWCASE_REACH * Math.cos(SHOWCASE_MIDDLE), y: H * 0.85, z: -SHOWCASE_REACH * Math.sin(SHOWCASE_MIDDLE) }, target: { x: 0, y: H * 0.4, z: 0 }, orbitRate: 0.09, orbitSwing: SHOWCASE_SWING, minBoom: 0.5 }),
   });
 }

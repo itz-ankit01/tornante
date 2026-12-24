@@ -89,7 +89,7 @@ export interface GradeLook {
 }
 
 /** The look of a scene under a photographed sky, judged against the owner's screenshots. */
-export const DOME_LOOK: GradeLook = { curve: 'filmic', curveExposure: 0.56, contrast: 1.1, autoBalance: 0.4, domeStops: -1, punch: 1.1, vibrance: 1.12, vignette: 0.2, interiorStops: 0.6 };
+export const DOME_LOOK: GradeLook = { curve: 'filmic', curveExposure: 0.56, contrast: 1.1, autoBalance: 0.4, domeStops: -1, punch: 1.04, vibrance: 1.12, vignette: 0.2, interiorStops: 0.6 };
 /** The look of the beech tunnel (analytic sky). */
 export const FOREST_LOOK: GradeLook = { curve: 'agx', curveExposure: 1, contrast: 1, autoBalance: 0, domeStops: 0, punch: 1, vibrance: 1, vignette: 0.22, interiorStops: 0.6 };
 

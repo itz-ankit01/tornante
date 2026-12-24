@@ -22,7 +22,7 @@ import {
   BufferAttribute, BufferGeometry, CanvasTexture, DynamicDrawUsage, Group, InstancedBufferAttribute, InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh,
   MeshStandardNodeMaterial, type MeshStandardMaterial, type Object3D, Quaternion, RepeatWrapping, SRGBColorSpace, type Texture, TextureLoader, Vector3,
 } from 'three/webgpu';
-import { attribute, float, floor, hash, instancedBufferAttribute, mix, normalMap, positionLocal, positionWorld, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
+import { luminance, attribute, float, floor, hash, instancedBufferAttribute, min, mix, normalMap, positionLocal, positionWorld, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
 import type { PhysicsContext, QualityTierName, Vec3 } from '../../app/types';
 import { type Box, MODEL_CLASS, type ModelClass, type ModelKey, type ParkedCar, type Patch, type RoadsidePlan, ROADSIDE_MODELS, type Wire } from './layout';
 
@@ -124,7 +124,11 @@ function modelMaterial(source: MeshStandardMaterial, cls: ModelClass, windows: b
   const mat = new MeshStandardNodeMaterial();
   mat.name = `roadside/${source.name}`;
   const map = source.map;
-  const base = map ? texture(map).rgb : vec3(source.color.r, source.color.g, source.color.b);
+  const raw = map ? texture(map).rgb : vec3(source.color.r, source.color.g, source.color.b);
+  // (how violet a texel is: red and blue both standing over the green)
+  const violet = min(raw.r, raw.b).sub(raw.g).max(0);
+  // (and the pink plaster of another becomes the ochre these lake houses are washed in)
+  const base = cls === 'building' ? mix(raw, vec3(raw.r.mul(0.2).add(raw.g.mul(0.8))).mul(vec3(1.28, 1.06, 0.58)), smoothstep(0.015, 0.06, violet)) : raw;
   // weathering: the bottom of everything that stands on the ground is darker and browner (splash,
   // soil, damp); a building more so and higher up than a bench
   const reach = cls === 'building' ? 1.1 : cls === 'small' ? 0.18 : 0.45;
@@ -221,7 +225,7 @@ function boxesGeometry(boxes: readonly Box[]): BufferGeometry {
  * above it, texture coordinates in world metres, and `aEdge` (metres inside the rectangle's edge)
  * for a ragged border where gravel meets grass.
  */
-function patchesGeometry(patches: readonly Patch[], height: (x: number, z: number) => number): BufferGeometry {
+function patchesGeometry(patches: readonly Patch[], height: (x: number, z: number) => number, lift: number): BufferGeometry {
   const pos: number[] = [], nor: number[] = [], uvs: number[] = [], edge: number[] = [], idx: number[] = [];
   const STEP = 0.8;
   for (const p of patches) {
@@ -232,7 +236,7 @@ function patchesGeometry(patches: readonly Patch[], height: (x: number, z: numbe
       for (let i = 0; i <= nx; i++) {
         const lx = -p.hx + (2 * p.hx * i) / nx, lz = -p.hz + (2 * p.hz * k) / nz;
         const x = p.x + lx * c + lz * s, z = p.z - lx * s + lz * c;
-        const y = height(x, z) + 0.05;
+        const y = height(x, z) + lift;
         pos.push(x, y, z);
         const e = 0.6;
         const gx = height(x + e, z) - height(x - e, z), gz = height(x, z + e) - height(x, z - e);
@@ -519,7 +523,8 @@ export function createRoadside(opts: RoadsideOptions): Roadside {
     loadTexture(`${dressingTex}broken_wall/broken_wall_diff_1k.webp`, true), loadTexture(`${dressingTex}broken_wall/broken_wall_nor_1k.jpg`, false),
     loadTexture(`${dressingTex}gravel_040/gravel_040_diff_1k.webp`, true), loadTexture(`${dressingTex}gravel_040/gravel_040_nor_1k.jpg`, false),
     loadTexture(`${assetsUrl}roadside/tex/cobble_diff.webp`, true), loadTexture(`${assetsUrl}roadside/tex/cobble_nor.webp`, false),
-  ]).then(([stoneD, stoneN, gravelD, gravelN, cobbleD, cobbleN]) => {
+    loadTexture(`${assetsUrl}roadside/tex/lawn_diff.webp`, true), loadTexture(`${assetsUrl}roadside/tex/lawn_nor.webp`, false),
+  ]).then(([stoneD, stoneN, gravelD, gravelN, cobbleD, cobbleN, lawnD, lawnN]) => {
     if (plan.plinths.length > 0) {
       const geo = boxesGeometry(plan.plinths);
       const mat = new MeshStandardNodeMaterial({ roughness: 0.9 });
@@ -534,24 +539,24 @@ export function createRoadside(opts: RoadsideOptions): Roadside {
       ground.add(mesh);
       disposables.push(geo, mat);
     }
-    for (const kind of ['gravel', 'cobble'] as const) {
+    for (const kind of ['lawn', 'gravel', 'cobble'] as const) {
       const list = plan.patches.filter((p) => p.kind === kind);
       if (list.length === 0) continue;
-      const geo = patchesGeometry(list, opts.height);
-      const tile = kind === 'gravel' ? 2.2 : 2.6;
-      const [d, n] = kind === 'gravel' ? [gravelD, gravelN] : [cobbleD, cobbleN];
+      const geo = patchesGeometry(list, opts.height, kind === 'lawn' ? 0.03 : 0.05);
+      const tile = kind === 'gravel' ? 2.2 : kind === 'lawn' ? 2.1 : 2.6;
+      const [d, n] = kind === 'gravel' ? [gravelD, gravelN] : kind === 'lawn' ? [lawnD, lawnN] : [cobbleD, cobbleN];
       const st = uv().div(tile);
-      const mat = new MeshStandardNodeMaterial({ roughness: kind === 'gravel' ? 0.95 : 0.8 });
+      const mat = new MeshStandardNodeMaterial({ roughness: kind === 'cobble' ? 0.8 : 0.95 });
       const col = texture(d, st).rgb;
       // a ragged border: the gravel thins out into the grass over its last half metre
       const ragged = attribute('aEdge', 'float').add(hash(floor(positionWorld.x.mul(3)).add(floor(positionWorld.z.mul(3)).mul(131))).mul(0.45));
-      mat.colorNode = kind === 'gravel' ? col.mul(vec3(0.92, 0.9, 0.86)) : col;
+      mat.colorNode = kind === 'gravel' ? col.mul(vec3(0.92, 0.9, 0.86)) : kind === 'lawn' ? vec3(luminance(col)).mul(0.31).mul(vec3(0.62, 1.12, 0.3)).mul(0.5).add(col.mul(vec3(0.14, 0.36, 0.20)).mul(0.5)).mul(texture(lawnD, uv().div(17)).g.mul(4.29).clamp(0.75, 1.25)) : col;
       mat.opacityNode = smoothstep(float(0.05), float(0.3), ragged);
       mat.alphaTest = 0.5;
       mat.normalNode = normalMap(texture(n, st));
       mat.polygonOffset = true;
-      mat.polygonOffsetFactor = -2;
-      mat.polygonOffsetUnits = -2;
+      mat.polygonOffsetFactor = kind === 'lawn' ? -1 : -2;
+      mat.polygonOffsetUnits = kind === 'lawn' ? -1 : -2;
       const mesh = new Mesh(geo, mat);
       mesh.name = `roadside/${kind}`;
       mesh.receiveShadow = true;
@@ -559,7 +564,7 @@ export function createRoadside(opts: RoadsideOptions): Roadside {
       ground.add(mesh);
       disposables.push(geo, mat);
     }
-    disposables.push(stoneD, stoneN, gravelD, gravelN, cobbleD, cobbleN);
+    disposables.push(stoneD, stoneN, gravelD, gravelN, cobbleD, cobbleN, lawnD, lawnN);
   }).catch((error: unknown) => { failed.push('ground textures'); console.warn('[roadside] the ground textures did not load', error); });
   if (plan.wires.length > 0) {
     const geo = wiresGeometry(plan.wires);

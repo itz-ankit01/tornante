@@ -889,7 +889,7 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
         tyreRadius: radius,
         frontBrakeMax: wheels[0]!.brakeTorque * 0.75,
         rearBrakeMax: wheels[2]!.brakeTorque * 0.75,
-        available: !out0.reversing && contacts >= 3 && !controls.handbrake,
+        available: !out0.reversing && contacts >= 3,
       },
       mode.stability,
       dt,
@@ -966,7 +966,9 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
         // a stability-control pulse never asks for more than the tyre can turn into force
         let brake = brakeShare[i]! * w.brakeTorque + Math.min(stability.brake[i as 0], 0.85 * k.muX * k.load * radius);
         if (drive.hold) brake = Math.max(brake, w.brakeTorque * 0.7);
-        if (controls.handbrake) brake += w.handbrakeTorque;
+        // the parking brake proper only holds a car that has stopped: on the move it would lock the rear
+        // wheels alone and throw the tail out, so there Space is the anti-lock service brake (drivetrain.ts)
+        if (controls.handbrake && Math.abs(speed) < 1) brake += w.handbrakeTorque;
         brake += k.rolling * k.load * radius;
         k.brake = brake;
         k.inertia = w.inertia + (axle.driven ? (drive.wheelInertia * axle.driveShare) / 2 : 0);
@@ -1127,7 +1129,7 @@ export function createVehicle(physics: PhysicsContext, road: RoadPath, spawnDist
     telemetry.steerAngle = steerAngle;
     telemetry.steerLock = steering.lock;
     telemetry.steerAssist = steering.assist;
-    telemetry.brakeLight = Math.max(drive.brakeLight, controls.handbrake ? 0.8 : 0);
+    telemetry.brakeLight = drive.brakeLight;
     telemetry.reversing = drive.reversing;
     telemetry.hold = drive.hold;
     telemetry.wheelsInContact = contacts;

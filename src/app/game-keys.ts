@@ -7,6 +7,8 @@
  *   B       look back, for as long as it is held
  *   T       time trial (start, or start again)
  *   N       route map of the whole loop, on and off
+ *   F       photo mode
+ *   J       garage: challenges and paint
  *   Enter   the lap summary's default action
  *
  * One listener on the window in the bubble phase: the HUD's capture-phase listener runs first and
@@ -21,6 +23,8 @@ export type GameKey =
   | { readonly kind: 'lookBack' }
   | { readonly kind: 'trial' }
   | { readonly kind: 'map' }
+  | { readonly kind: 'photo' }
+  | { readonly kind: 'garage' }
   | { readonly kind: 'confirm' };
 
 const VIEW_BY_DIGIT: readonly CameraView[] = ['chase', 'cockpit', 'bonnet', 'left', 'right', 'front', 'top', 'roadside'];
@@ -36,6 +40,8 @@ export const GAME_KEYS: Readonly<Record<string, GameKey>> = Object.freeze({
   KeyB: Object.freeze({ kind: 'lookBack' }),
   KeyT: Object.freeze({ kind: 'trial' }),
   KeyN: Object.freeze({ kind: 'map' }),
+  KeyF: Object.freeze({ kind: 'photo' }),
+  KeyJ: Object.freeze({ kind: 'garage' }),
   Enter: Object.freeze({ kind: 'confirm' }),
   NumpadEnter: Object.freeze({ kind: 'confirm' }),
 }) as Readonly<Record<string, GameKey>>;
@@ -46,6 +52,8 @@ const KEY_TO_CODE: Readonly<Record<string, string>> = Object.freeze({
   b: 'KeyB',
   t: 'KeyT',
   n: 'KeyN',
+  f: 'KeyF',
+  j: 'KeyJ',
   enter: 'Enter',
 });
 
@@ -71,6 +79,8 @@ export interface GameKeyHandlers {
   lookBack(held: boolean): void;
   trial(): void;
   map(): void;
+  photo(): void;
+  garage(): void;
   /** Enter; return true when it was used (the browser's own Enter action is then cancelled) */
   confirm(): boolean;
 }
@@ -112,6 +122,12 @@ export function bindGameKeys(win: Window, handlers: GameKeyHandlers): () => void
         break;
       case 'map':
         handlers.map();
+        break;
+      case 'photo':
+        handlers.photo();
+        break;
+      case 'garage':
+        handlers.garage();
         break;
       case 'confirm':
         if (handlers.confirm()) event.preventDefault();

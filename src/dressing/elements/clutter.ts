@@ -180,7 +180,7 @@ export function buildLeafDrift(item: LeafDriftItem, surface: RoadSurface, parts:
         const p = floor(item.distance + a, off);
         const h = heap(a, t);
         // how sure the leaves are to be there: thin toward the road and the ends, solid against the obstacle
-        const acrossCover = leaning ? smoothstep(0, 0.55, t) : Math.sin(Math.PI * t) ** 0.7;
+        const acrossCover = leaning ? smoothstep(0, 0.7, t) : Math.sin(Math.PI * t);
         const cover = clamp(acrossCover * smoothstep(0, 0.3, 0.5 - Math.abs(u - 0.5)) * 1.25, 0, 1);
         mb.vertex([p.x + p.up[0] * (h + 0.004), p.y + p.up[1] * (h + 0.004), p.z + p.up[2] * (h + 0.004)], p.up, p.x, p.z, [cover, h, tint, damp]);
       }

@@ -36,12 +36,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * (d2, lateral2). drive: the autopilot drives from d - 120 and the shot is taken after `secs`.
  */
 const VIEWS = {
-  'hamlet-chase': { car: 1060, kind: 'chase' },
-  'hamlet-chase-2': { car: 1118, kind: 'chase' },
-  'hamlet-stand': { car: 1090, kind: 'stand', from: [1078, -6.2, 1.7], to: [1112, -2, 1.4] },
-  'hamlet-cafe': { car: 1090, kind: 'stand', from: [1088, 6.5, 1.7], to: [1101, -12, 2.2] },
-  'hamlet-air': { car: 1120, kind: 'air', from: [1050, 60, 55], to: [1135, 0, 0] },
-  'hamlet-drive': { car: 1000, kind: 'drive', secs: 7 },
+  'hamlet-chase': { car: 1260, kind: 'chase' },
+  'hamlet-chase-2': { car: 1318, kind: 'chase' },
+  'hamlet-stand': { car: 1290, kind: 'stand', from: [1278, -6.2, 1.7], to: [1312, -2, 1.4] },
+  'hamlet-cafe': { car: 1290, kind: 'stand', from: [1288, 6.5, 1.7], to: [1301, -12, 2.2] },
+  'hamlet-air': { car: 1320, kind: 'air', from: [1250, 60, 55], to: [1335, 0, 0] },
+  'hamlet-drive': { car: 1200, kind: 'drive', secs: 7 },
   'farm-hairpin': { car: 3360, kind: 'chase' },
   'farm-stand': { car: 3370, kind: 'stand', from: [3370, 5.2, 1.7], to: [3392, -20, 3] },
   'farm-ledge': { car: 3740, kind: 'chase' },

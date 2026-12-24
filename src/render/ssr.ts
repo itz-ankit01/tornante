@@ -58,6 +58,7 @@ import { traceLinear } from 'three/addons/tsl/utils/traceLinear.js';
 import type { ReflectionSettings } from '../config/quality';
 import type { SurfaceBuffer } from './gbuffer';
 import { ReducedPassNode } from './reduced-pass';
+import { openWaterReflectance } from './surface-hints';
 import { getScreenPositionAndDepth, type LooseNode } from './tsl-extras';
 
 const GOLDEN = 0.61803398875;
@@ -297,7 +298,9 @@ export function reflectionComposite(inputs: ReflectionCompositeInputs): Reflecti
             const reflectance = environmentReflectance(rough, cosTheta);
             // rougher surfaces hand over to their environment reflection
             const gloss = float(1).sub(smoothstep(limit.mul(0.55), limit, rough));
-            const weight = reflectance.mul(gloss).mul(reflections.uniforms.strength);
+            // (the share the material itself added: open water gives back less of the sky with distance)
+            const share = mix(float(1), openWaterReflectance(length(position) as LooseNode), surface.openWaterAt(uvNode));
+            const weight = reflectance.mul(share).mul(gloss).mul(reflections.uniforms.strength);
             out.assign(traced.rgb.sub((environment as LooseNode).mul(traced.a)).mul(weight));
           });
         });

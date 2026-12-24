@@ -13,7 +13,7 @@
  */
 export { buildDressing } from './dressing';
 export { DRESSING_TIERS, type DressingTier } from './tiers';
-export { createDressingPlan, clipPlan, occupiedStrips, PLAN_RULES, SCENE_RULES, type OccupiedStrip } from './plan';
+export { createDressingPlan, clipPlan, cutProfile, occupiedStrips, PLAN_RULES, SCENE_RULES, type OccupiedStrip } from './plan';
 export { createHillsideRelief, reliefFromGround, type HillsideOptions, type HillsideRelief } from './relief';
 export { puddleMaskData, type PuddleMaskData, type PuddleMaskOptions } from './puddle-mask';
 export { DEFAULT_ASSET_BASE, dressingTextureIds } from './assets';

@@ -30,12 +30,12 @@ export interface ControlHint {
 
 /**
  * The game's controls as the HUD presents them. The keys mirror the input domain's bindings
- * (`src/input/keyboard.ts`) and the game's own keys (`src/app/game-keys.ts`: 1 to 8, B, T, N);
+ * (`src/input/keyboard.ts`) and the game's own keys (`src/app/game-keys.ts`: 1 to 8, B, T, N, F, J);
  * if those change, pass the new list as `HudOptions.controls`.
  */
 export const HUD_CONTROLS: readonly ControlHint[] = Object.freeze([
   { id: 'drive', label: 'Drive', detail: 'Drive', keys: [['W', 'A', 'S', 'D'], ['up', 'left', 'down', 'right']], title: true, hint: true },
-  { id: 'handbrake', label: 'Handbrake', detail: 'Handbrake', keys: [['Space']], title: true, hint: true },
+  { id: 'handbrake', label: 'Brake', detail: 'Brake with ABS', keys: [['Space']], title: true, hint: true },
   { id: 'gears', label: 'Gears', detail: 'Shift down, shift up', keys: [['Z', 'X']], title: false, hint: false },
   { id: 'mode', label: 'Drive mode', detail: 'Next drive mode', keys: [['G']], title: false, hint: false },
   { id: 'camera', label: 'Camera', detail: 'Next camera view', keys: [['C']], title: true, hint: true },
@@ -47,6 +47,8 @@ export const HUD_CONTROLS: readonly ControlHint[] = Object.freeze([
   { id: 'sound', label: 'Sound', detail: 'Sound on or off', keys: [['M']], title: true, hint: false },
   { id: 'trial', label: 'Time trial', detail: 'Start a time trial', keys: [['T']], title: false, hint: false },
   { id: 'map', label: 'Route map', detail: 'Route map', keys: [['N']], title: false, hint: false },
+  { id: 'photo', label: 'Photo', detail: 'Photo mode', keys: [['F']], title: false, hint: false },
+  { id: 'garage', label: 'Garage', detail: 'Garage and challenges', keys: [['J']], title: true, hint: false },
   { id: 'pause', label: 'Pause', detail: 'Pause menu', keys: [['Esc']], title: true, hint: true },
   { id: 'quality', label: 'Quality', detail: 'Cycle picture quality', keys: [['Q']], title: false, hint: false },
   { id: 'display', label: 'Display', detail: 'Readout, then hide display', keys: [['H']], title: false, hint: false },

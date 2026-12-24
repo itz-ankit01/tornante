@@ -130,6 +130,12 @@ interface Station {
 
 interface Dent { m: number; half: number; depth: number; row: number }
 
+/** how far the collision box of a rail's free end stands back from the line of the rail, metres */
+const END_LEAD = 0.9;
+const LEAD_LENGTH = 3.5;
+/** how far each box reaches past its posts, metres */
+const LAP = 0.03;
+
 export function buildGuardrail(run: GuardrailRun, surface: RoadSurface, chunks: ChunkSet, opts: GuardrailOptions): GuardrailResult {
   const { side, offset } = run;
   const length = edgeLength(surface, side, offset, run.from, run.to);
@@ -349,22 +355,37 @@ export function buildGuardrail(run: GuardrailRun, surface: RoadSurface, chunks: 
   if (run.startTerminal === 'flare') nose(false);
   if (run.endTerminal === 'flare') nose(true);
 
-  // ---- colliders: one box per bay, from the ground to the top of the beam
-  for (let k = 0; k < bays; k++) {
-    const a = postStations[k]!, c = postStations[k + 1]!;
+  // ---- colliders: one box per bay, from the ground to the top of the beam. The bay at a free end
+  // turns away from the road: a car brushing past is led along the rail, where the square end of a
+  // box stopped it dead from any speed.
+  const lead = (st: Station, terminal: GuardrailRun['startTerminal']): V3 => (terminal === 'anchor' ? st.c : madd3(st.c, st.f.out, END_LEAD));
+  const box = (a: Station, c: Station, ca: V3, cc: V3, at: number): void => {
     const topA = a.c[1] + RAIL.halfHeight, topC = c.c[1] + RAIL.halfHeight;
     const hA = topA - a.f.ground, hC = topC - c.f.ground;
-    if (Math.max(hA, hC) < 0.3) continue;
-    const pa: V3 = [a.c[0], (topA + a.f.ground) / 2, a.c[2]];
-    const pc: V3 = [c.c[0], (topC + c.f.ground) / 2, c.c[2]];
+    if (Math.max(hA, hC) < 0.3) return;
+    const pa: V3 = [ca[0], (topA + a.f.ground) / 2, ca[2]];
+    const pc: V3 = [cc[0], (topC + c.f.ground) / 2, cc[2]];
     const ex = norm3(sub3(pc, pa));
     const outMid = norm3([a.f.out[0] + c.f.out[0], 0, a.f.out[2] + c.f.out[2]]);
     const ez = norm3(sub3(outMid, [ex[0] * dot3(outMid, ex), ex[1] * dot3(outMid, ex), ex[2] * dot3(outMid, ex)]));
     const ey = cross3(ez, ex);
-    const half: V3 = [Math.hypot(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]) / 2 + 0.03, Math.max(0.15, (hA + hC) / 4), 0.09];
+    const half: V3 = [Math.hypot(pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]) / 2 + LAP, Math.max(0.15, (hA + hC) / 4), 0.09];
     const center: V3 = madd3([(pa[0] + pc[0]) / 2, (pa[1] + pc[1]) / 2, (pa[2] + pc[2]) / 2], ez, 0.09);
-    chunks.at((posts[k]! + posts[k + 1]!) / 2).colliders.push({ center, half, quat: quatFromAxes(ex, ey, ez), kind: 'guardrail' });
+    chunks.at(at).colliders.push({ center, half, quat: quatFromAxes(ex, ey, ez), kind: 'guardrail' });
+  };
+  for (let k = 0; k < bays; k++) {
+    const a = postStations[k]!, c = postStations[k + 1]!;
+    // (a lead starts where the next box's end reaches, 3 cm past the post: no lip at the joint)
+    const freeStart = k === 0 && run.startTerminal !== 'anchor', freeEnd = k === bays - 1 && run.endTerminal !== 'anchor';
+    const ca = freeStart ? lead(a, run.startTerminal) : freeEnd && bays > 1 ? madd3(a.c, a.f.along, LAP) : a.c;
+    const cc = freeEnd ? lead(c, run.endTerminal) : freeStart && bays > 1 ? madd3(c.c, c.f.along, -LAP) : c.c;
+    box(a, c, ca, cc, (posts[k]! + posts[k + 1]!) / 2);
   }
+  // an end that meets a rock face or a parapet may stand in front of it: the same lead, past the end
+  // (inside whatever it meets, where that stands as far forward as the rail)
+  const first = postStations[0]!, last = postStations[bays]!;
+  if (run.startTerminal === 'anchor') box(first, first, madd3(madd3(first.c, first.f.along, -LEAD_LENGTH), first.f.out, END_LEAD), madd3(first.c, first.f.along, -LAP), run.from);
+  if (run.endTerminal === 'anchor') box(last, last, madd3(last.c, last.f.along, LAP), madd3(madd3(last.c, last.f.along, LEAD_LENGTH), last.f.out, END_LEAD), run.to);
 
   return { bays, posts: postCount, length, baySize };
 }

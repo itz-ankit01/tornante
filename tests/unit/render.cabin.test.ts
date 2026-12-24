@@ -53,7 +53,8 @@ describe('sky library: the moods’ own skies and their suggestions', () => {
       // that the dome sits within three stops of its light
       const environment = info.suggestedEnvironment ?? 1;
       expect(environment, key).toBeGreaterThan(0);
-      expect(environment, key).toBeLessThanOrEqual(1);
+      // a sky may light the land a little more than the reference (open shade in the evening), never much
+      expect(environment, key).toBeLessThanOrEqual(1.5);
       expect(Math.abs((info.suggestedDomeExposure ?? 0) - Math.log2(environment)), key).toBeLessThanOrEqual(3);
       // the visible dome's exposure (with the dome look's own stops) stays inside SkyDome's clamp
       expect(Math.abs((info.suggestedDomeExposure ?? 0) + DOME_LOOK.domeStops), key).toBeLessThanOrEqual(6);

@@ -64,6 +64,8 @@ export interface FloraContext {
   readonly baseUrl?: string;
   /** optional: 0 dry .. 1 soaked; darkens and glosses wood, rock and leaves (default 0.5) */
   readonly wetness?: number;
+  /** optional: colours of leaves and wood, for daylight ('green', the default) or the warm evening ('autumn') */
+  readonly palette?: 'autumn' | 'green';
   /** optional: load the streamed (large) textures straight away; for viewers and captures */
   readonly preferLarge?: boolean;
 }
@@ -132,7 +134,8 @@ export interface FloraAtlas {
 export interface Flora {
   readonly species: readonly FloraSpecies[];
   /** Adds one chunk's placements. Chunk ids are the caller's; adding an existing id replaces it. */
-  addChunk(id: string, batches: readonly FloraBatch[]): void;
+  /** `solid: false`: its rocks and trunks get no colliders (something else already stops the car there) */
+  addChunk(id: string, batches: readonly FloraBatch[], options?: { readonly solid?: boolean }): void;
   removeChunk(id: string): void;
   /** Once per rendered frame: level-of-detail selection, culling and wind. */
   update(dt: number, camera: PerspectiveCamera): void;

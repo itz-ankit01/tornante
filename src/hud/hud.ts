@@ -300,6 +300,16 @@ export function createHud(root: HTMLElement, options: HudOptions = {}): HudV2 {
       refresh();
       emit({ type: 'restart' });
     },
+    garage(): void {
+      pause.hide();
+      refresh();
+      emit({ type: 'openGarage' });
+    },
+    photo(): void {
+      pause.hide();
+      refresh();
+      emit({ type: 'openPhoto' });
+    },
     tier(tier: QualityTierName): void {
       pause.setTier(tier);
       emit({ type: 'setTier', tier });

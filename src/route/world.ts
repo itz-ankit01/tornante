@@ -12,7 +12,7 @@ import {
 } from 'three/webgpu';
 import type { AssetLoader, PhysicsContext, QualityTierName, SceneData, Vec3, WorldHandle } from '../app/types';
 import { LAKE_GENERATED, LAKE_LANDFORM, LAKE_MOODS, LAKE_SECTIONS, LAKE_VILLAGE, LAKE_VILLAGES, lakeMoodOf, type LakeSectionId } from '../config/scene-lake';
-import { buildDressing, occupiedStrips, type DressingHandle } from '../dressing';
+import { buildDressing, cutProfile, occupiedStrips, type DressingHandle } from '../dressing';
 import { createFlora, FLORA_TIERS, type Flora } from '../flora';
 import { createRoadPath, type CatmullRomRoadPath } from '../world/road-path';
 import { CoverMap } from './cover';
@@ -22,11 +22,12 @@ import { createLandform, type Landform } from './landform';
 import { placeLamps, type LakeLamp } from './lights';
 import { createLakeRoadMaterial } from './materials/road-material';
 import { createTerrainMaterial } from './materials/terrain-material';
+import { claddingChunks, layoutCladding } from './cladding';
 import { placeFlora, type PlacementStats } from './placement';
 import { buildRibbon, type AsphaltArrays } from './road-ribbon';
 import { buildGridTile, GridLevel, insideRect, type TileArrays } from './terrain-grid';
 import { createBoats, layoutBoats, type Boats } from './boats';
-import { addRoadsideColliders, createRoadside, planRoadside, type Roadside, type RoadsidePlan } from './roadside';
+import { addRoadsideColliders, createRoadside, HAMLET_SPAN, planRoadside, type Roadside, type RoadsidePlan } from './roadside';
 import { createStartLine, type StartLine } from './start-line';
 import { createVillage, villageLamps, type Village, type VillagePlacement } from './village';
 import VILLAGE_DATA from './village-data.json' with { type: 'json' };
@@ -344,6 +345,9 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
       heightAt(distance: number, lateral: number): number {
         const h = ground.relief.heightAt(distance, lateral);
         const a = Math.abs(lateral);
+        // no guard rail through the hamlet: gentle ground, garden walls and front yards along the road
+        const along = road.wrap(distance);
+        if (along > HAMLET_SPAN.from - 6 && along < HAMLET_SPAN.to + 6 && a < 30) return Math.max(h, -0.8);
         if (a > ground.bench + 2.2 && a < ground.bench + 9 && waterBeside[lateral > 0 ? 1 : 0]![Math.min(bins - 1, Math.max(0, Math.floor(road.wrap(distance) / BIN)))] === 1) return Math.min(h, -2.6);
         return h;
       },
@@ -355,9 +359,13 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
         scene: 'mountain', relief: planRelief, shoulderWidth: sceneData.road.shoulderWidth, designSpeedKmh: 70,
         viaducts: [LAKE_GENERATED.viaduct], tunnels: [LAKE_GENERATED.tunnel], dryStoneWalls: false,
         // rails for the water and for real drops, and round the hairpins; not round every easy bend
-        rules: { railRadius: 42 },
+        rules: { railRadius: 42, verges: LAKE_MOODS[lakeMoodOf(sceneData)].surroundings === 'green' },
       },
       addToScene: false,
+      // scanned cliffs stand in front of the kit's faces (cladding.ts)
+      rockSetBack: ctx.skip?.flora === true ? 0 : 1.3,
+      // by day the evening's dark stone went black wherever the sun did not reach it
+      rockTone: LAKE_MOODS[lakeMoodOf(sceneData)].surroundings === 'green' ? 1.6 : 1,
     });
     root.add(dressing.root);
     // the kit sets its tunnel lamps against the sun, and this sun is a weak evening one: turned up,
@@ -395,6 +403,7 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
   }
   // the overlook's clearing lies over its lay-by (the last of the ledges), wide enough that the view down the lake is open
   const overlook = LAKE_GENERATED.pads[LAKE_GENERATED.pads.length - 1] ?? road.sample(LAKE_GENERATED.overlook).position;
+  const surroundings = LAKE_MOODS[lakeMoodOf(sceneData)].surroundings;
   const cover = new CoverMap({
     land, grid: g1, roadGap, seed: sceneData.forest.seed, treeLine: TREE_LINE, texel: 6, treeReach: settings.treeReach,
     roadShore: (deg) => roadShoreCache[((Math.round(deg) % 360) + 360) % 360]!,
@@ -430,12 +439,12 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
   mark('textures');
   const terrain = createTerrainMaterial(
     { meadowDiff, meadowNao, floorDiff, floorNao, needleDiff, rockDiff, rockNao, cover: coverTexture },
-    { coverRect: [cover.rect.minX, cover.rect.minZ, cover.rect.maxX - cover.rect.minX, cover.rect.maxZ - cover.rect.minZ], waterLevel: level, snowLine: SNOW_LINE, treeLine: TREE_LINE, wetness: sceneData.wetness ?? 0 },
+    { coverRect: [cover.rect.minX, cover.rect.minZ, cover.rect.maxX - cover.rect.minX, cover.rect.maxZ - cover.rect.minZ], waterLevel: level, snowLine: SNOW_LINE, treeLine: TREE_LINE, wetness: sceneData.wetness ?? 0, surroundings },
   );
   // the painted woods take over where the library's impostors fade out
   terrain.setCanopyFade(FLORA_TIERS[tier].far * settings.floraDetail * 0.55, FLORA_TIERS[tier].far * settings.floraDetail * 0.95);
   // ...and from there on the woods stand as cards, as they do wherever no real trees were planted
-  const farTrees = createFarTrees(layoutFarTrees({ inner: g1, outer: g2, cover, level, treeLine: TREE_LINE, seed: sceneData.forest.seed, cellIn: settings.farCell, cellOut: settings.farCell * 1.8 }));
+  const farTrees = createFarTrees(layoutFarTrees({ inner: g1, outer: g2, cover, level, treeLine: TREE_LINE, seed: sceneData.forest.seed, cellIn: settings.farCell, cellOut: settings.farCell * 1.8 }), { surroundings });
   farTrees.setFade(FLORA_TIERS[tier].far * settings.floraDetail * 0.8, FLORA_TIERS[tier].far * settings.floraDetail * 1.1);
   root.add(farTrees.group);
   mark('farTrees');
@@ -578,7 +587,7 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
   let placement: PlacementStats | null = null;
   if (ctx.skip?.flora !== true) {
     try {
-      flora = await createFlora({ scene, assets, tier, physics, wetness: sceneData.wetness ?? 0.5, onProgress: (f) => ctx.onProgress?.(0.7 + 0.18 * f, 'Planting the woods') });
+      flora = await createFlora({ scene, assets, tier, physics, wetness: sceneData.wetness ?? 0.5, palette: surroundings, onProgress: (f) => ctx.onProgress?.(0.7 + 0.18 * f, 'Planting the woods') });
     } catch (error) {
       // the road is drivable without its trees: say so and carry on
       console.warn('[route] the flora library did not load; the scene has no planting', error);
@@ -586,27 +595,54 @@ export async function buildLakeWorld(ctx: LakeWorldContext): Promise<LakeWorld> 
     mark('floraLibrary');
     if (flora) {
       const keepOut = dressing ? occupiedStrips(dressing.plan).map((s) => ({ from: s.from, to: s.to, side: s.side, inner: s.inner, outer: s.outer })) : [];
-      // the lay-by at the overlook is kept clear: cars stand there
-      keepOut.push({ from: LAKE_GENERATED.overlook - 18, to: LAKE_GENERATED.overlook + 18, side: 1, inner: 0, outer: 32 });
+      // (trees keep clear of a cutting's top edge; grass grows right up to it and hangs over)
+      const grassKeepOut = dressing ? occupiedStrips(dressing.plan).map((s) => ({ from: s.from, to: s.to, side: s.side, inner: s.inner, outer: s.kind === 'rockFace' ? Math.max(s.inner, s.outer - 3) : s.outer })) : [];
+      // the lay-by at the overlook is kept clear: cars stand there (gravel, laid by roadside/layout.ts; grass grows beyond it)
+      const layBy = { from: LAKE_GENERATED.overlook - 18, to: LAKE_GENERATED.overlook + 18, side: 1 as const, inner: 0, outer: 11 };
+      keepOut.push(layBy);
+      grassKeepOut.push(layBy);
       // nature lane: the ground cover (grass, ferns, herbs, flowers) grows on the GPU all round the
       // camera on a raster of the drawn ground (src/flora/cover-field.ts), not one by one here
+      // (in the autumn evening too, in its own tawny colours, beside the verge plants the look had)
       const groundCover = typeof flora.setGround === 'function';
       // (roadside lane: no planted trees in the hamlet, round the farms or under the power line)
-      const placed = placeFlora({ ground, cover, species: flora.species, surface, roadGap, keepOut: roadsidePlan ? [...keepOut, ...roadsidePlan.keepOut] : keepOut, tunnels, viaducts, seed: sceneData.forest.seed, density: settings.density, treeReach: settings.treeReach, vergePlants: !groundCover });
+      const placed = placeFlora({ ground, cover, species: flora.species, surface, roadGap, keepOut, plots: roadsidePlan?.keepOut ?? [], paved: (x, z) => roadsidePlan?.groundMask(x, z) ?? 0, tunnels, viaducts, seed: sceneData.forest.seed, density: settings.density, treeReach: settings.treeReach, vergePlants: !groundCover || surroundings === 'autumn', surroundings });
       for (const [id, batches] of placed.chunks) flora.addChunk(id, batches);
       placement = placed.stats;
+      if (dressing) {
+        const pieces = layoutCladding({
+          faces: dressing.plan.rockFaces.map((r) => ({ ...r, heightAt: (d: number) => cutProfile(ground.relief, road.wrap(d), r.side, r.offset).height })),
+          frameAt: (d, out) => road.frameAt(road.wrap(d), out as Parameters<typeof road.frameAt>[1]),
+          surface, has: (id) => flora!.species.some((s) => s.id === id), seed: sceneData.forest.seed,
+        });
+        for (const [id, batches] of claddingChunks(pieces, sceneData.forest.seed)) flora.addChunk(id, batches, { solid: false });
+      }
+      if (roadsidePlan && roadsidePlan.garden.length > 0) {
+        const bySpecies = new Map<string, typeof roadsidePlan.garden>();
+        for (const g of roadsidePlan.garden) {
+          if (!flora.species.some((s) => s.id === g.species)) continue;
+          const l = bySpecies.get(g.species);
+          if (l) l.push(g); else bySpecies.set(g.species, [g]);
+        }
+        flora.addChunk('garden', [...bySpecies].map(([species, l]) => ({
+          species,
+          transforms: Float32Array.from(l.flatMap((g) => [g.x, g.y, g.z, g.yaw, g.scale])),
+          normals: Float32Array.from(l.flatMap(() => [0, 1, 0])),
+          tints: Float32Array.from(l, (g) => (g.yaw * 7.3) % 1),
+        })));
+      }
       flora.setWind(0.25, ((sceneData.sun.azimuthDeg + 180) * Math.PI) / 180);
       flora.setDetailScale?.(settings.floraDetail);
       if (groundCover) {
         mark('placement');
         flora.setGround?.(cover.groundField({
-          cell: 2, surface, roadGap, level, bench: ground.bench, insertCore: (x, z) => Math.max(land.insertCore(x, z), roadsidePlan?.groundMask(x, z) ?? 0), road, keepOut,
+          cell: 2, surface, roadGap, level, bench: ground.bench, insertCore: (x, z) => Math.max(land.insertCore(x, z), roadsidePlan?.groundMask(x, z) ?? 0), road, keepOut: grassKeepOut,
           spans: [...tunnels.map((t) => ({ from: t.from, to: t.to, margin: 5, halfWidth: 16 })), ...viaducts.map((v) => ({ from: v.from, to: v.to, margin: 3, halfWidth: road.halfWidth + 7 }))],
         }));
         mark('groundCover');
       }
       // nature lane: the far woods drawn from our own trees' impostor views
-      farTrees.setAtlases({ conifer: flora.impostorAtlas?.('fir-a') ?? null, broadleaf: flora.impostorAtlas?.('oak-b') ?? null });
+      if (surroundings === 'green') farTrees.setAtlases({ conifer: flora.impostorAtlas?.('fir-a') ?? null, broadleaf: flora.impostorAtlas?.('oak-b') ?? null });
     }
     mark('planting');
   }

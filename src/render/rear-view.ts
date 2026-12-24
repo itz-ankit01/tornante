@@ -29,7 +29,7 @@ import {
   Vector3,
   type WebGPURenderer,
 } from 'three/webgpu';
-import { abs, cameraPosition, float, max, normalWorld, positionWorld, reflect, smoothstep, step, texture, uniform, vec2, vec4 } from 'three/tsl';
+import { cameraPosition, float, max, normalWorld, positionWorld, reflect, step, texture, uniform, vec2, vec4 } from 'three/tsl';
 import type { VehicleLink } from './headlights';
 
 /** How the rear view is made on a tier. */
@@ -60,25 +60,29 @@ const placeholder = blackTexture();
 const rearMap = texture(placeholder);
 const rearViewProjection = uniform(new Matrix4());
 const rearWeight = uniform(0);
+/** 1 while the cabin is shown but its rear view is still being compiled: the glass stays dim, not sky-white */
+const rearPending = uniform(0);
 
 /**
  * The rear view along a perfect mirror's reflected ray at this fragment: pre-exposed radiance to
  * add as emission (already multiplied by `weight`), and `weight` (0..1), how much of the mirror
  * the rear view covers here. Shared by every material that calls it.
  */
-export function rearViewReflection(): { radiance: Node<'vec3'>; weight: Node<'float'> } {
+export function rearViewReflection(): { radiance: Node<'vec3'>; weight: Node<'float'>; pending: Node<'float'> } {
   const view = positionWorld.sub(cameraPosition).normalize();
   const ray = reflect(view, normalWorld);
   const aim = positionWorld.add(ray.mul(REAR_DEPTH));
   const clip = rearViewProjection.mul(vec4(aim, 1));
-  const ndc = clip.xy.div(max(clip.w, 1e-4));
-  // in front of the rear camera and inside its picture, fading over the last 8 % of it
-  const inside = step(0, clip.w).mul(smoothstep(1, 0.92, max(abs(ndc.x), abs(ndc.y))));
+  const wide = clip.xy.div(max(clip.w, 1e-4));
+  // a ray past the picture's edge is bent back inside it, more the further out it points: beyond the
+  // edge there is only the bare sky's reflection, and the glass went blank white from there on
+  const ndc = wide.div(wide.mul(wide).mul(wide).mul(wide).add(1).pow(0.25)).mul(0.98);
+  const inside = step(0, clip.w);
   const weight = rearWeight.mul(inside);
   // texture coordinates run down from the top row on both backends (three flips WebGL's to match)
   const uv = vec2(ndc.x.mul(0.5).add(0.5), float(0.5).sub(ndc.y.mul(0.5)));
   const radiance = rearMap.sample(uv).rgb.mul(weight);
-  return { radiance: radiance as unknown as Node<'vec3'>, weight: float(weight) as unknown as Node<'float'> };
+  return { radiance: radiance as unknown as Node<'vec3'>, weight: float(weight) as unknown as Node<'float'>, pending: float(rearPending) as unknown as Node<'float'> };
 }
 
 const _position = new Vector3();
@@ -139,9 +143,11 @@ export class RearView {
     const settings = this.settings;
     if (!active || target === null || settings === null || vehicle === null || this.disposed) {
       rearWeight.value = 0;
+      rearPending.value = 0;
       return;
     }
     this.place(vehicle, far);
+    rearPending.value = this.compiled ? 0 : 1;
     if (!this.compiled) {
       rearWeight.value = 0;
       this.compile(target, vehicle);

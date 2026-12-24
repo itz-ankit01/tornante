@@ -78,6 +78,9 @@ export type HudCommand =
   | { readonly type: 'resume' }
   /** "Restart drive" — put the car back at the start; the menu is already closed */
   | { readonly type: 'restart' }
+  /** Garage or Photo mode in the pause menu; the menu is already closed */
+  | { readonly type: 'openGarage' }
+  | { readonly type: 'openPhoto' }
   /** sound button or M; `muted` is the state the HUD now shows */
   | { readonly type: 'toggleSound'; readonly muted: boolean }
   /** volume slider in the pause menu, 0..1 */

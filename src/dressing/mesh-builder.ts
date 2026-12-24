@@ -40,6 +40,8 @@ export interface ColliderBox {
   /** x, y, z, w */
   quat: [number, number, number, number];
   kind: 'guardrail' | 'wall' | 'rock' | 'parapet' | 'deck' | 'tunnel' | 'post' | 'kerb';
+  /** a piece that stands alone across its x axis, not one of a run laid end to end: it keeps its square ends */
+  alone?: boolean;
 }
 
 export class MeshBuilder {

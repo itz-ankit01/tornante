@@ -19,7 +19,7 @@
  * depth, fill height, unused).
  */
 import { type DataTexture, MeshStandardNodeMaterial, type Texture, Vector2, Vector4 } from 'three/webgpu';
-import { attribute, cameraPosition, clamp, dot, float, length, luminance, max, min, mix, normalMap, normalize, normalWorldGeometry, positionWorld, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
+import { abs, attribute, cameraPosition, clamp, dot, float, length, luminance, max, min, mix, normalMap, normalize, normalWorldGeometry, positionWorld, select, smoothstep, texture, uniform, vec2, vec3 } from 'three/tsl';
 import { fbm01, noise01, packNormal, rotate2, unpackRG, type F, type V2, type V3 } from '../../world/materials/tsl-utils';
 
 /** 1 below `from`, 0 above `to` (a smoothstep running down; its edges must rise for the shader). */
@@ -47,6 +47,8 @@ export interface TerrainMaterialOptions {
   treeLine: number;
   /** 0 dry … 1 soaked */
   wetness: number;
+  /** colours of the grass and the wood floors (config/scene-lake.ts Surroundings); default 'green' */
+  surroundings?: 'autumn' | 'green';
 }
 
 export interface TerrainMaterial {
@@ -60,6 +62,7 @@ interface Layer { color: V3; n: V3; ao: F }
 
 export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOptions): TerrainMaterial {
   const mat = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
+  const autumn = opts.surroundings === 'autumn';
   mat.name = 'route/terrain';
 
   const world = positionWorld.xz;
@@ -75,10 +78,16 @@ export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOp
   const nMid = fbm01(world.mul(1 / 31).add(5.3));
   const nFine = noise01(world.mul(1 / 6.5));
 
+  // ---- steep ground takes its scans from the side, or they smear down the face: along x or along z,
+  // whichever the face runs more nearly along (one fixed diagonal smeared every face across it)
+  const alongFace = select(abs(normalWorldGeometry.x).greaterThan(abs(normalWorldGeometry.z)), world.y, world.x);
+  const sideUv = vec2(alongFace, positionWorld.y);
+  const ground2d = select(slope.greaterThan(0.34), sideUv, world) as unknown as V2;
+
   // ---- a layer: near sample, plus a larger rotated one that carries it into the distance
   const layer = (diff: Texture, nao: Texture | null, size: number, far: number, angle: number): Layer => {
-    const uvNear: V2 = world.div(size);
-    const uvFar: V2 = rotate2(world, float(angle)).div(far).add(vec2(0.37, 0.71));
+    const uvNear: V2 = ground2d.div(size);
+    const uvFar: V2 = rotate2(ground2d, float(angle)).div(far).add(vec2(0.37, 0.71));
     const cNear = texture(diff, uvNear).rgb, cFar = texture(diff, uvFar).rgb;
     // the far sample takes over with distance; up close it only varies the tone
     const dist = length(positionWorld.sub(cameraPosition));
@@ -94,11 +103,15 @@ export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOp
   const needles = layer(maps.needleDiff, null, 3.0, 19, 0.7);
 
   // rock: laid flat on gentle ground, wrapped down the face where it is steep
-  const rockTop = world.div(11), rockSide = vec2(positionWorld.x.add(positionWorld.z).mul(0.7071), positionWorld.y).div(9);
-  const sideW = smoothstep(0.42, 0.7, slope);
-  const rockColor = mix(texture(maps.rockDiff, rockTop).rgb, texture(maps.rockDiff, rockSide).rgb, sideW) as V3;
-  const rockBig = texture(maps.rockDiff, rotate2(world, float(0.9)).div(61)).rgb;
-  const rockNao = texture(maps.rockNao, rockTop);
+  const rockTop = world.div(13), rockSide = sideUv.div(13);
+  // (from about 35 degrees: laid from above, a scan on a 60 degree slope is drawn out to twice its length and read as bark)
+  const sideW = smoothstep(0.16, 0.24, slope);
+  // (two pieces of the scan at two sizes change places in patches, or a high bank repeats every 13 m)
+  const swap = smoothstep(0.44, 0.58, nMid.mul(0.5).add(nFine.mul(0.5)));
+  const rockSideB = rotate2(sideUv, float(0.35)).div(21).add(vec2(0.31, 0.17));
+  const rockColor = mix(texture(maps.rockDiff, rockTop).rgb, mix(texture(maps.rockDiff, rockSide).rgb, texture(maps.rockDiff, rockSideB).rgb, swap), sideW) as V3;
+  const rockBig = texture(maps.rockDiff, rotate2(ground2d, float(0.9)).div(61)).rgb;
+  const rockNao = texture(maps.rockNao, select(slope.greaterThan(0.2), rockSide, rockTop) as unknown as V2);
   const rock: Layer = { color: rockColor.mul(mix(vec3(1, 1, 1), rockBig.mul(3.2).clamp(0.6, 1.5), 0.5)) as V3, n: unpackRG(rockNao.xy), ao: rockNao.z };
 
   // ---- where the woods are
@@ -130,7 +143,10 @@ export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOp
   // meadow tone: lush in the hollows, drier on the ribs. The scan averages olive (R as high as G,
   // almost no blue: linear 0.083, 0.078, 0.014), which read as tan sand on the slopes in daylight;
   // grass is green: about 0.045, 0.075, 0.02 lush and 0.07, 0.083, 0.021 dry (nature lane, round 4)
-  const meadowTint = mix(vec3(0.6, 1.04, 1.3), vec3(0.9, 1.12, 1.4), smoothstep(0.35, 0.7, nBroad)).mul(mix(float(0.85), float(1.15), nMid));
+  // (autumn: the scan's own gold, lit by a low sun, is the evening look)
+  const meadowTint = autumn
+    ? mix(vec3(0.7, 1.08, 0.5), vec3(1.05, 1.1, 0.62), smoothstep(0.35, 0.7, nBroad)).mul(mix(float(0.9), float(1.25), nMid))
+    : mix(vec3(0.6, 1.04, 1.3), vec3(0.9, 1.12, 1.4), smoothstep(0.35, 0.7, nBroad)).mul(mix(float(0.85), float(1.15), nMid));
   let color = meadow.color.mul(meadowTint) as V3;
   let n = meadow.n;
   let ao = meadow.ao;
@@ -145,23 +161,36 @@ export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOp
   // (forest floor scan averages 0.29, 0.25, 0.12 and the needle scan 0.35, 0.23, 0.14: under a
   // wood they read as a sunlit lawn and as salmon-pink sand)
   const moss = smoothstep(0.45, 0.7, nMid.mul(0.7).add(nFine.mul(0.3)));
-  blend(floorL, floorW, 0.93, mix(vec3(0.27, 0.28, 0.26), vec3(0.2, 0.3, 0.2), moss) as V3);
-  blend(needles, needleW, 0.95, mix(vec3(0.24, 0.25, 0.21), vec3(0.15, 0.27, 0.13), moss.mul(0.8)) as V3);
+  blend(floorL, floorW, 0.93, autumn ? vec3(0.9, 1.04, 0.74) as V3 : mix(vec3(0.27, 0.28, 0.26), vec3(0.2, 0.3, 0.2), moss) as V3);
+  // (autumn: russet needles, moss and bracken; the scan's own tan read as bare orange sand)
+  blend(needles, needleW, 0.95, autumn ? mix(vec3(0.2, 0.28, 0.2), vec3(0.15, 0.29, 0.12), moss) as V3 : mix(vec3(0.15, 0.25, 0.2), vec3(0.11, 0.26, 0.13), moss.mul(0.8)) as V3);
   // rock: a little greyer than the drone scan's ochre
-  const rockGrey = mix(rock.color, vec3(luminance(rock.color)), 0.35).mul(vec3(0.95, 0.98, 1.06)) as V3;
-  blend({ color: rockGrey, n: rock.n, ao: rock.ao }, rockW, 0.84, mix(vec3(0.82, 0.82, 0.84), vec3(1.0, 0.97, 0.92), nBroad) as V3);
+  const rockGrey = autumn ? rock.color : mix(rock.color, vec3(luminance(rock.color)), 0.35).mul(vec3(0.95, 0.98, 1.06)) as V3;
+  blend({ color: rockGrey, n: rock.n, ao: rock.ao }, rockW, 0.84, (autumn ? mix(vec3(0.8, 0.8, 0.82), vec3(1.0, 0.97, 0.9), nBroad) : mix(vec3(0.82, 0.82, 0.84), vec3(1.0, 0.97, 0.92), nBroad)) as V3);
+  // autumn: grass is tussocks with shade between them, tawny here and still green there; without this
+  // a slope past the reach of the grown grass is one smooth sheet of colour
+  if (autumn) {
+    const near = float(1).sub(smoothstep(120, 420, length(positionWorld.sub(cameraPosition))));
+    const tuft = noise01(ground2d.div(1.35)).mul(0.6).add(noise01(ground2d.div(0.55).add(7.7)).mul(0.4));
+    const shade = mix(float(1), mix(float(0.42), float(1.18), smoothstep(0.28, 0.62, tuft)), near.mul(0.85));
+    const patch = smoothstep(0.42, 0.68, nMid.mul(0.6).add(nFine.mul(0.4)));
+    // (under firs the floor is mostly moss and bilberry, so greener and darker there)
+    const hue = mix(mix(vec3(1, 1, 1), vec3(0.62, 0.86, 0.72), patch.mul(0.75)), vec3(0.4, 0.68, 0.42), needleW.mul(patch.mul(0.6).add(0.3))) as V3;
+    const grown = float(1).sub(rockW).mul(float(1).sub(bare.mul(0.5)));
+    color = color.mul(mix(vec3(1, 1, 1), hue.mul(shade), grown)) as V3;
+  }
   // past the reach of the ground-cover field (src/flora/cover-field.ts, 30 m on Medium) the wood
   // floor is what its low plants make of it from a distance: a mottled dark green, not bare earth
   const camDist = length(positionWorld.sub(cameraPosition));
   const carpet = smoothstep(14, 34, camDist).mul(clamp(floorW.add(needleW.mul(0.7)).mul(1.3), 0, 1)).mul(float(1).sub(rockW)).mul(float(1).sub(bare));
   const carpetColor = mix(vec3(0.016, 0.03, 0.009), vec3(0.045, 0.068, 0.019), smoothstep(0.3, 0.75, nFine.mul(0.6).add(nMid.mul(0.4)))) as V3;
-  color = mix(color, carpetColor, carpet.mul(0.72)) as V3;
+  if (!autumn) color = mix(color, carpetColor, carpet.mul(0.72)) as V3;
   // grass and litter seen edge-on are darker and deeper in colour than seen from above: the blades'
   // sides and the shade between them (the slopes beside the road are nearly always seen edge-on)
   const toEye = normalize(cameraPosition.sub(positionWorld));
   const edgeOn = float(1).sub(smoothstep(0.04, 0.5, dot(normalWorldGeometry, toEye).clamp(0, 1)));
   const soft = float(1).sub(rockW).mul(float(1).sub(bare.mul(0.6)));
-  color = color.mul(mix(vec3(1, 1, 1), vec3(0.7, 0.78, 0.6), edgeOn.mul(soft))) as V3;
+  if (!autumn) color = color.mul(mix(vec3(1, 1, 1), vec3(0.7, 0.78, 0.6), edgeOn.mul(soft))) as V3;
 
   // ---- painted canopy where real trees are no longer drawn
   const dist = length(positionWorld.sub(cameraPosition));
@@ -195,7 +224,7 @@ export function createTerrainMaterial(maps: TerrainMaps, opts: TerrainMaterialOp
   const ribs = fbm01(vec2(world.x.add(world.y.mul(0.35)).div(57), height.div(240)).add(4.7));
   const steepness = smoothstep(0.25, 0.6, slope);
   const relief = mix(float(1), mix(float(0.58), float(1.32), smoothstep(0.3, 0.72, ribs.mul(0.7).add(streak.mul(0.3)))), alpine.mul(steepness.mul(0.7).add(0.3)));
-  color = color.mul(relief).mul(mix(vec3(1, 1, 1), vec3(0.95, 0.97, 1.03), alpine)) as V3;
+  if (!autumn) color = color.mul(relief).mul(mix(vec3(1, 1, 1), vec3(0.95, 0.97, 1.03), alpine)) as V3;
   const snowW = smoothstep(opts.snowLine - 110, opts.snowLine + 140, height.add(nBroad.sub(0.5).mul(280)).add(streak.sub(0.5).mul(260)).add(nMid.sub(0.5).mul(90))).mul(fall(0.42, 0.74, slope.add(nFine.sub(0.5).mul(0.16)).add(streak.sub(0.5).mul(0.2))));
   color = mix(color, vec3(0.8, 0.84, 0.9).mul(mix(float(0.86), float(1.04), nFine)), snowW) as V3;
   rough = mix(rough, float(0.62), snowW);

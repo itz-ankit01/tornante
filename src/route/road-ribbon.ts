@@ -83,6 +83,8 @@ const COLLIDER_REACH = 45;
 const JOIN_FROM = 30;
 const SKIRT_DROP = 1.6;
 const EPS = 0.02;
+/** how far beyond the paved edge the headwall stands in for the ground over a tunnel's mouth, metres */
+const MOUTH_REACH = 5;
 
 type RowKind = 'open' | 'tunnel' | 'gap';
 
@@ -104,7 +106,7 @@ function stations(road: CatmullRomRoadPath, opts: RibbonOptions): number[] {
   const L = road.length;
   const n = Math.max(8, Math.round(L / opts.rowStep));
   const special: number[] = [];
-  for (const t of opts.tunnels) special.push(t.from - EPS, t.from + EPS, t.to - EPS, t.to + EPS);
+  for (const t of opts.tunnels) special.push(t.from - EPS, t.from + EPS, t.to - EPS, t.to + EPS, t.from + CORRIDOR.mouthSetback, t.to - CORRIDOR.mouthSetback);
   // the ground's bench runs 1.5 m into each abutment (ground.ts)
   for (const v of opts.viaducts) special.push(v.from + 1.5 - EPS, v.from + 1.5 + EPS, v.to - 1.5 - EPS, v.to - 1.5 + EPS);
   const out: number[] = [];
@@ -244,15 +246,35 @@ export function buildRibbon(road: CatmullRomRoadPath, ground: LakeGround, opts: 
       // (its edges are the strips' first columns: the same points, the same heights)
       dPos[v + 1] = ground.heightAtRoad(row.distance, lat);
       dPos[v + 2] = row.pz + row.rz * lat;
-      dNor[v + 1] = 1;
+      // (the ground's own slope: lit as level ground, the strip over the bore showed as a pale band)
+      const e = 1.5;
+      const dx = ground.heightAt(dPos[v]! + e, dPos[v + 2]!) - ground.heightAt(dPos[v]! - e, dPos[v + 2]!);
+      const dz = ground.heightAt(dPos[v]!, dPos[v + 2]! + e) - ground.heightAt(dPos[v]!, dPos[v + 2]! - e);
+      const l = Math.hypot(dx, 2 * e, dz);
+      dNor[v] = -dx / l; dNor[v + 1] = (2 * e) / l; dNor[v + 2] = -dz / l;
     }
   }
+
+  /** Rows r, r+1 lie over a tunnel's mouth, in front of its headwall: ground there hung in the air as a dark sheet. */
+  const overMouth = (r: number): boolean => {
+    const mid = (rows[r]!.distance + rows[r + 1]!.distance) / 2;
+    return opts.tunnels.some((t) => mid > t.from && mid < t.to && Math.min(mid - t.from, t.to - mid) < CORRIDOR.mouthSetback);
+  };
 
   /** Whether the ground quad between rows r, r+1 and columns c, c+1 on a side is drawn. */
   const groundQuad = (s: number, r: number, c: number): boolean => {
     const a = rows[r]!, b = rows[r + 1]!;
     // the curtain across a portal: left open for the bore and its headwall
     if ((a.kind === 'tunnel') !== (b.kind === 'tunnel') && gOff[Math.min(c, GC - 2)]! < boreEdge) return false;
+    // (further out the headwall ends, and the hill beside the cut is what closes the view)
+    if (c < GC - 2 && gOff[c + 1]! < MOUTH_REACH && overMouth(r)) return false;
+    // just inside a portal the side of the ground over the bore would stand in front of the headwall,
+    // which leans back into the hill: a pale post beside the arch
+    if (a.kind === 'tunnel' && c < GC - 2 && gOff[c + 1]! < MOUTH_REACH) {
+      const P = gPos[s]!;
+      const near = opts.tunnels.some((t) => Math.min(a.distance - t.from, t.to - a.distance) < 5);
+      if (near && Math.abs(P[(r * GC + c + 1) * 3 + 1]! - P[(r * GC + c) * 3 + 1]!) > 2.5) return false;
+    }
     const F = gFlag[s]!;
     const f0 = F[r * GC + c]!, f1 = F[r * GC + c + 1]!, f2 = F[(r + 1) * GC + c]!, f3 = F[(r + 1) * GC + c + 1]!;
     if (f1 === 1 && f3 === 1) return false; // collapsed onto the inner column
@@ -311,7 +333,7 @@ export function buildRibbon(road: CatmullRomRoadPath, ground: LakeGround, opts: 
     let deckRows = 0;
     for (let r = 0; r < n - 1; r++) {
       const ka = rows[r0 + r]!.kind, kb = rows[r0 + r + 1]!.kind;
-      if (ka === 'open' || kb !== ka) continue;
+      if (ka === 'open' || kb !== ka || overMouth(r0 + r)) continue;
       deckRows++;
       for (let c = 0; c < DC - 1; c++) {
         const a = deckBase + r * DC + c, b = a + 1, d = a + DC, e = d + 1;

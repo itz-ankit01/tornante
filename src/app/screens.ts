@@ -53,6 +53,19 @@ export interface ScreenFrame {
   z: number;
 }
 
+/** copies a link with the best lap in it */
+export const SHARE_LABEL = 'Challenge a friend';
+
+/** What the challenges and the race add to a lap summary. */
+export interface SummaryExtras {
+  /** the race against a ghost: "You beat your friend by 1.24 s" */
+  readonly versus: string;
+  /** medals this lap won, else what is closest */
+  readonly medals: readonly string[];
+  /** copies a link to the best lap; the text to show on the button. Null when there is no lap to send. */
+  readonly share: (() => Promise<string>) | null;
+}
+
 export interface GameScreens {
   /** the lap summary is up (the app holds the game while it is) */
   readonly summaryOpen: boolean;
@@ -64,7 +77,7 @@ export interface GameScreens {
   /** A digit of the countdown, "Go" (which leaves by itself), or null to clear. */
   showCountdown(text: string | null): void;
   /** `autoContinueSeconds`: continue by itself after that long (a tour lap on autopilot). */
-  showSummary(summary: LapSummary, autoContinueSeconds?: number): void;
+  showSummary(summary: LapSummary, autoContinueSeconds?: number, extras?: SummaryExtras): void;
   hideSummary(): void;
   /** Runs the summary's default action (Enter), or a named one. */
   act(action?: ScreenAction): void;
@@ -237,6 +250,10 @@ const CSS = `
 .gs-split--best .gs-split__delta { color: var(--gold); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; font-size: ${fs(10.5, 10.5)}; }
 .gs-summary__note { margin: ${u(14)} 0 0; font-size: ${fs(12.5, 11.5)}; line-height: 1.45; color: var(--ink-3); }
 .gs-summary__note:empty { display: none; }
+.gs-won { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: ${u(18)}; margin-top: ${u(14)}; font-size: ${fs(14, 12.5)}; line-height: 1.6; color: var(--gold); }
+.gs-won:empty { display: none; }
+.gs-won > :first-child:last-child { grid-column: 1 / -1; }
+.gs-actions[data-share="true"] { grid-template-columns: repeat(3, minmax(0, auto)); }
 .gs-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${u(12)}; margin-top: ${u(24)}; }
 `;
 
@@ -428,9 +445,10 @@ export function createGameScreens(root: HTMLElement): GameScreens {
   const statResets = stat('Resets');
   const statImpacts = stat('Contacts');
   const splitList = el(doc, 'div', 'gs-splits');
+  const won = el(doc, 'div', 'gs-won');
   const note = el(doc, 'p', 'gs-summary__note', '');
   const actions = el(doc, 'div', 'gs-actions');
-  panel.append(sumHead, stats, splitList, note, actions);
+  panel.append(sumHead, stats, splitList, won, note, actions);
   summary.appendChild(panel);
 
   // under the HUD's own transient layer, title and menus; the summary under its graphics-reset overlay
@@ -674,7 +692,7 @@ export function createGameScreens(root: HTMLElement): GameScreens {
       }
     },
 
-    showSummary(s: LapSummary, autoContinueSeconds?: number): void {
+    showSummary(s: LapSummary, autoContinueSeconds?: number, extras?: SummaryExtras): void {
       stopAuto();
       const mph = isMph();
       const trial = s.mode === 'trial';
@@ -734,6 +752,19 @@ export function createGameScreens(root: HTMLElement): GameScreens {
       second.dataset.action = secondAction;
       second.addEventListener('click', () => run(secondAction));
       actions.append(primary, second);
+      won.replaceChildren(...[extras?.versus ?? '', ...(extras?.medals ?? [])].filter((line) => line !== '').map((line) => el(doc, 'div', '', line)));
+      const share = extras?.share ?? null;
+      actions.dataset.share = String(share !== null);
+      if (share !== null) {
+        const send = button(doc, SHARE_LABEL, '', false);
+        send.dataset.action = 'share';
+        send.addEventListener('click', () => {
+          void share().then((text) => {
+            send.firstElementChild!.textContent = text;
+          });
+        });
+        actions.append(send);
+      }
 
       summaryOpen = true;
       summary.dataset.visible = 'true';

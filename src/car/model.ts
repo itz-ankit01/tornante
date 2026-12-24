@@ -771,8 +771,9 @@ const LAMP = {
   drl: 30,
   dipped: 64,
   /** running tail light / with the dipped beam on */
-  tail: 10,
-  tailWithHeadlights: 14,
+  // (higher, and the night's open exposure burns them out to white)
+  tail: 6,
+  tailWithHeadlights: 3,
   /** added on top of the tail light at full braking */
   brake: 32,
   indicator: 30,
@@ -911,7 +912,7 @@ function makeMirror(): MeshStandardNodeMaterial {
   const m = new MeshStandardNodeMaterial({ name: 'mirror', color: new Color(0xf2f2f2), metalness: 1, roughness: 0.02 });
   const rear = rearViewReflection();
   // the environment's reflection gives way to the rear view where that is shown
-  m.colorNode = mix(vec3(MIRROR_REFLECTANCE), vec3(0), rear.weight);
+  m.colorNode = mix(vec3(MIRROR_REFLECTANCE), vec3(0), rear.weight).mul(float(1).sub(rear.pending.mul(0.8)));
   m.emissiveNode = rear.radiance.mul(MIRROR_REFLECTANCE);
   return m;
 }
@@ -1698,8 +1699,8 @@ export function createCarMaterials(options: CarLookOptions = {}): CarMaterials {
     copy.colorNode = vec4(tint, authored.a);
     // more of it from above than from below, so shapes still turn
     // the inside fill stands in for daylight bounced round the cabin: at night there is next to none
-    // (RENDER_HINTS.skyLight is 1 in every mood but night)
-    const strength = mix(u.power.mul(u.emissiveScale).mul(CABIN.fill), float(CABIN.insideFill).mul(max(RENDER_HINTS.skyLight, 0.12)), u.cameraInside);
+    // (RENDER_HINTS.skyLight is about 1 in every mood but night; a brighter sky does not raise the fill)
+    const strength = mix(u.power.mul(u.emissiveScale).mul(CABIN.fill), float(CABIN.insideFill).mul(RENDER_HINTS.skyLight.clamp(0.12, 1)), u.cameraInside);
     const below = mix(float(CABIN.fillBelow), float(CABIN.insideFillBelow), u.cameraInside);
     const fill = tint.mul(strength).mul(mix(below, float(1), partNormal.y.mul(0.5).add(0.5)));
     copy.emissiveNode = copy.emissiveNode === null ? fill : (copy.emissiveNode as Vec3Node).add(fill);

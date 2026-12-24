@@ -65,7 +65,8 @@ export const IMPACT_TUNING: ImpactTuning = Object.freeze({
   continueDeltaV: 0.07,
   maxSteps: 14,
   minSpeedChange: 0.5,
-  wreckDeltaV: 14,
+  // (72 km/h into something that does not move: at 14 a knock at town speed was a total wreck, with a fire)
+  wreckDeltaV: 20,
 });
 
 /** The contact the vehicle found for the present step (the one carrying the largest impulse). */

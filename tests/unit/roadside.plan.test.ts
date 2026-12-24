@@ -37,6 +37,15 @@ describe('the roadside plan on the lake road', () => {
     expect(plan.lamps.length).toBeGreaterThanOrEqual(6);
   });
 
+  it('leaves the open birch wood before the hamlet alone', () => {
+    // the owner's favourite stretch: no buildings, poles, lamps or parked cars from 860 to 1210 m
+    expect(plan.items.filter((p) => p.distance > 860 && p.distance < 1210).map((p) => `${p.key}@${p.distance}`)).toEqual([]);
+    for (const d of [900, 1000, 1060, 1130, 1190]) {
+      const p = road.sample(d).position;
+      expect(plan.treeMask(p.x, p.z), `${d} m`).toBe(0);
+    }
+  });
+
   it('keeps everything off the pavement and the shoulder', () => {
     for (const p of plan.items) {
       if (p.key === 'jetty') continue;
@@ -76,7 +85,7 @@ describe('the roadside plan on the lake road', () => {
   });
 
   it('hangs the wires well clear of the road', () => {
-    expect(plan.wires.length).toBeGreaterThan(40);
+    expect(plan.wires.length).toBeGreaterThanOrEqual(15); // five spans of three wires
     for (const w of plan.wires) {
       const mx = (w.a.x + w.b.x) / 2, mz = (w.a.z + w.b.z) / 2;
       expect((w.a.y + w.b.y) / 2 - w.sag - ground.heightAt(mx, mz)).toBeGreaterThan(4);
@@ -89,7 +98,7 @@ describe('the roadside plan on the lake road', () => {
     expect(plan.groundMask(house.x, house.z)).toBeGreaterThan(0.99);
     expect(plan.treeMask(0, 0)).toBe(0);
     expect(plan.groundMask(-2000, 3000)).toBe(0);
-    expect(plan.keepOut.some((k) => k.from <= 1100 && k.to >= 1100 && k.outer >= 20)).toBe(true);
+    expect(plan.keepOut.some((k) => k.from <= 1300 && k.to >= 1300 && k.outer >= 20)).toBe(true);
     expect(plan.treeMask(1e9, 0)).toBe(0);
   });
 

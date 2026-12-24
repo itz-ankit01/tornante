@@ -13,6 +13,7 @@ import {
   ClampToEdgeWrapping, RGBAFormat, UnsignedByteType, Color, Vector2,
 } from 'three/webgpu';
 import { cameraPosition, float, length, mix, normalMap, positionWorld, smoothstep, texture, time, uniform, vec2, vec3 } from 'three/tsl';
+import { markOpenWater, openWaterReflectance } from '../render';
 import type { Rect } from './terrain-grid';
 import { hash01 } from './noise';
 
@@ -143,9 +144,15 @@ export function createWater(opts: WaterOptions): Water {
   // (far out the sheet is a mirror: a tilt that is nothing close by throws a grazing reflection
   // from the hills to the sky, and the far water would be blotched with it)
   const broad = float(1).sub(smoothstep(160, 900, dist)).mul(0.25).add(0.03);
-  const nxy = w1.xy.sub(0.5).mul(fine.mul(0.85)).add(w2.xy.sub(0.5).mul(mid.mul(0.6).add(0.04))).mul(gust).add(w3.xy.sub(0.5).mul(broad)).mul(amount);
+  const nxy = w1.xy.sub(0.5).mul(fine.mul(0.6)).add(w2.xy.sub(0.5).mul(mid.mul(0.6).add(0.04))).mul(gust).add(w3.xy.sub(0.5).mul(broad)).mul(amount);
   mat.normalNode = normalMap(vec3(nxy.mul(0.2).add(0.5), 1), float(1));
-  const roughBase = mix(float(0.045), float(0.13), smoothstep(40, 1500, dist)).add(gust.mul(0.02));
+  const roughBase = mix(float(0.05), float(0.2), smoothstep(40, 900, dist)).add(gust.mul(0.02));
+
+  // seen at a low angle, the faces of the ripples that are not hidden behind others lean toward the
+  // eye: a rippled lake gives back about half of what a flat sheet would (a mirror's full share turned
+  // the far water whiter than the sky over it)
+  mat.specularIntensityNode = openWaterReflectance(dist);
+  markOpenWater(mat);
 
   const deep = new Color(opts.color);
   const d = texture(depth, world.sub(vec2(rect.minX, rect.minZ)).div(vec2(rect.maxX - rect.minX, rect.maxZ - rect.minZ))).r.mul(MAX_DEPTH);

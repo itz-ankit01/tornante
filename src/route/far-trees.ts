@@ -82,10 +82,14 @@ export function layoutFarTrees(input: FarTreeLayoutInput): FarTreeLayout {
         if (x >= ri.maxX || z >= ri.maxZ) continue;
         cover.sample(x, z, cov);
         const wood = cov.broadleaf + cov.conifer;
-        if (wood < 0.1 || hash01(i, k, 33, seed) > wood) continue;
+        // open meadow far from the road: groves and rows of trees with grass between, not a bare slope
+        // (never where real trees stand, nor on cleared ground: the villages, the shore)
+        const grove = wood < 0.35 && cov.planted < 0.02 && cov.bare < 0.1 ? 0.62 * smooth(0.5, 0.62, fbm(x / 74, z / 74, seed + 133, 3) * 0.5 + 0.5) + 0.035 : 0;
+        const share = Math.max(wood < 0.1 ? 0 : wood, grove);
+        if (hash01(i, k, 33, seed) >= share) continue;
         const y = inner.interp(x, z);
         if (y - level < 0.8) continue;
-        const broad = hash01(i, k, 34, seed) < cov.broadleaf / wood;
+        const broad = hash01(i, k, 34, seed) < (wood < 0.1 ? 0.7 : cov.broadleaf / wood);
         const r = hash01(i, k, 35, seed);
         const height = broad ? 11 + 8 * r : 15 + 3 * r + 9 * r * r;
         // where the route planted real trees the card shows only from beyond their reach
@@ -174,7 +178,8 @@ export interface FarTreeAtlas {
   readonly height: number;
 }
 
-export function createFarTrees(layout: FarTreeLayout): FarTrees {
+export function createFarTrees(layout: FarTreeLayout, opts: { surroundings?: 'autumn' | 'green' } = {}): FarTrees {
+  const autumn = opts.surroundings === 'autumn';
   const fade = uniform(new Vector2(640, 900));
   const mat = new MeshStandardNodeMaterial({ roughness: 1, metalness: 0 });
   mat.name = 'route/far-trees';
@@ -249,7 +254,13 @@ export function createFarTrees(layout: FarTreeLayout): FarTrees {
   // (round 4: lighter than before, which read as black cut-outs from the air, and each tree a little
   // different in hue, so a slope is a canopy of many trees, not one stamp repeated)
   const hue = fract(rnd.mul(13.7));
-  const tone = mix(vec3(0.02, 0.042, 0.026), vec3(0.045, 0.078, 0.026), isBroadleaf)
+  // (autumn: the dark, even fir slopes of the evening look)
+  const tone = autumn
+    ? mix(vec3(0.013, 0.031, 0.019), vec3(0.032, 0.06, 0.021), isBroadleaf)
+      .mul(mix(float(0.7), float(1.25), rnd))
+      .mul(mix(float(0.5), float(1.2), y))
+      .mul(mix(float(0.55), float(1.35), clump))
+    : mix(vec3(0.02, 0.042, 0.026), vec3(0.045, 0.078, 0.026), isBroadleaf)
     .mul(mix(vec3(0.9, 1.05, 1.05), vec3(1.12, 1.0, 0.82), hue))
     .mul(mix(float(0.72), float(1.3), rnd))
     .mul(mix(float(0.5), float(1.25), y))

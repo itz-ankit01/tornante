@@ -18,7 +18,7 @@ export const DEFAULT_ASSET_BASE = `${SITE_BASE.replace(/\/?$/, '/')}assets/dress
 
 /** PBR sets by role → manifest id and fallback tile size (metres per repeat). */
 export const DRESSING_SETS = {
-  rockA: { id: 'marble_cliff_03', tile: 5.75, aoh: true },
+  rockA: { id: 'marble_cliff_01', tile: 4.3, aoh: true },
   rockB: { id: 'cliff_side', tile: 1.83, aoh: false },
   drystone: { id: 'broken_wall', tile: 3.0, aoh: true },
   retaining: { id: 'castle_wall_slates', tile: 2.5, aoh: true },

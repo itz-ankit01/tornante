@@ -47,6 +47,7 @@ import { applyGrade, type GradeUniforms, type ToneCurve } from './grade';
 import { createGlow, type GlowUniforms } from './bloom';
 import { createSceneMRT, readSurface, SURFACE } from './gbuffer';
 import { createReflections, reflectionComposite, type ReflectionUniforms } from './ssr';
+import { createFinish, type Finish } from './finish';
 import type { ContactShadow } from './contact';
 import type { LooseNode } from './tsl-extras';
 import { RENDER_HINTS } from './surface-hints';
@@ -101,9 +102,30 @@ export interface PipelineInputs {
   readonly rain?: Rain | null;
 }
 
-/** Temporal anti-aliasing whose history can be dropped for a camera cut. */
+interface DepthHistory {
+  previousDepthNode: LooseNode;
+  getPreviousDepth(uvNode: LooseNode, nearFar: LooseNode): LooseNode;
+}
+
+/**
+ * Temporal anti-aliasing whose history can be dropped for a camera cut, and which keeps the history
+ * of what travels with the camera. TRAANode takes last frame's depth for a point standing still in
+ * the world: the car ahead of a chase camera then seems newly uncovered every frame at speed, and is
+ * drawn without anti-aliasing. A pixel keeps its history when its old depth fits either a point
+ * standing still in the world or one standing still before the camera; something far behind an object
+ * that has moved away fits neither.
+ */
 class CuttableTRAANode extends TRAANode {
   private cut = false;
+
+  constructor(...args: ConstructorParameters<typeof TRAANode>) {
+    super(...args);
+    const history = (this as unknown as { _reprojection?: DepthHistory })._reprojection;
+    if (history === undefined) return;
+    const standing = history.getPreviousDepth.bind(history);
+    history.getPreviousDepth = (uvNode, nearFar) =>
+      max(standing(uvNode, nearFar), projectionDepth(history.previousDepthNode.sample(uvNode).r, nearFar.x, nearFar.y));
+  }
 
   requestCut(): void {
     this.cut = true;
@@ -144,6 +166,7 @@ export function buildPipeline(inputs: PipelineInputs): PipelineBuild {
   let glowUniforms: GlowUniforms | null = null;
   let reflectionUniforms: ReflectionUniforms | null = null;
   let traaNode: CuttableTRAANode | null = null;
+  let finish: Finish | null = null;
   let setEnvironment: (texture: Texture) => void = () => undefined;
   const occlusion: OcclusionUniforms = { strength: uniform(1), release: uniform(1.6) };
   // materials draw standing water only where it is mirrored properly (surface-hints.ts)
@@ -266,8 +289,14 @@ export function buildPipeline(inputs: PipelineInputs): PipelineBuild {
     // TRAANode.getTextureNode() exists at runtime (r188) but is missing from @types/three 0.187
     const resolved = (traa as unknown as { getTextureNode(): TextureNode }).getTextureNode();
 
-    // rain, glow, then grade and the display transfer
-    pipeline.outputNode = display(addGlow(resolved, addRain(resolved, resolved, sceneDepth) as Node<'vec4'>));
+    // sharpening and the open shutter, rain, glow, then grade and the display transfer
+    const finished = createFinish(resolved, sceneVelocity, uv() as unknown as Node<'vec2'>);
+    finish = finished;
+    updaters.push(() => {
+      renderer.getDrawingBufferSize(_bufferSize);
+      finished.update(_bufferSize.x, _bufferSize.y, performance.now() / 1000);
+    });
+    pipeline.outputNode = display(addGlow(resolved, addRain(resolved, finished.node, sceneDepth) as Node<'vec4'>));
   } else {
     const scenePass = pass(scene, camera);
     scenePass.name = 'Scene';
@@ -305,6 +334,7 @@ export function buildPipeline(inputs: PipelineInputs): PipelineBuild {
     },
     resetHistory(): void {
       traaNode?.requestCut();
+      finish?.cut();
     },
     setEnvironment(texture: Texture): void {
       setEnvironment(texture);

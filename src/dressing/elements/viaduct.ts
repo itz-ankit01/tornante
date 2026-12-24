@@ -54,6 +54,10 @@ export const VIADUCT = {
   minLength: 12,
 } as const;
 
+/** the lead onto each end of the parapet: how far it stands back from the face at its start, over what length, metres */
+const END_LEAD = 0.9;
+const END_LEAD_LENGTH = 3.5;
+
 export interface ViaductLayout {
   length: number;
   spans: number;
@@ -581,6 +585,30 @@ export function buildViaduct(spec: ViaductSpec, surface: RoadSurface, parts: Par
       parts.colliders.push({ center: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + hgt / 2, (a[2] + b[2]) / 2], half: [half, hgt / 2, VIADUCT.parapetThickness / 2], quat: quatFromAxes(ex, ey, ez), kind: 'parapet' });
       const kerbAt = hw + 0.04;
       parts.colliders.push(...upstandColliders(PS(x0, kerbAt * sgn, 0, sgn), PS(x1, kerbAt * sgn, 0, sgn), [f.right[0] * sgn, 0, f.right[2] * sgn], VIADUCT.kerbHeight, 'kerb', VIADUCT.footway));
+    }
+  }
+
+  // the parapet's square ends stand a little nearer the road than the rails bolted to them, and
+  // stopped a car sliding along the rail dead: a box behind the rail leads it onto the parapet's face
+  for (const [x, dir] of [[0, -1], [L, 1]] as const) {
+    const f = F(x);
+    for (const sgn of [1, -1] as const) {
+      const out: V3 = [f.right[0] * sgn, 0, f.right[2] * sgn];
+      const e = PS(x, Win * sgn, 0, sgn);
+      // (it ends where the parapet's own box starts, 3 cm out: no lip at the joint)
+      const b: V3 = [e[0] + f.along[0] * dir * 0.03, e[1] + f.along[1] * dir * 0.03, e[2] + f.along[2] * dir * 0.03];
+      const a: V3 = [b[0] + f.along[0] * dir * END_LEAD_LENGTH + out[0] * END_LEAD, b[1] + f.along[1] * dir * END_LEAD_LENGTH, b[2] + f.along[2] * dir * END_LEAD_LENGTH + out[2] * END_LEAD];
+      const ex = norm3([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
+      const dotE = out[0] * ex[0] + out[2] * ex[2];
+      const ez = norm3([out[0] - ex[0] * dotE, -ex[1] * dotE, out[2] - ex[2] * dotE]);
+      const ey: V3 = [ez[1] * ex[2] - ez[2] * ex[1], ez[2] * ex[0] - ez[0] * ex[2], ez[0] * ex[1] - ez[1] * ex[0]];
+      const up = ey[1] < 0 ? -1 : 1;
+      const hgt = VIADUCT.parapetHeight + 0.14, thick = 0.09;
+      parts.colliders.push({
+        center: [(a[0] + b[0]) / 2 + ez[0] * thick, (a[1] + b[1]) / 2 + ez[1] * thick + hgt / 2, (a[2] + b[2]) / 2 + ez[2] * thick],
+        half: [Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2, hgt / 2, thick],
+        quat: quatFromAxes([ex[0] * up, ex[1] * up, ex[2] * up], [ey[0] * up, ey[1] * up, ey[2] * up], ez), kind: 'parapet',
+      });
     }
   }
 

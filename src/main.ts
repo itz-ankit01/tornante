@@ -10,7 +10,7 @@
  *   6. Hide the loading screen and start the fixed-step loop.
  *   7. After the first drive frames, start streaming the 2k assets.
  *
- * Keys (input/): W A S D or arrows drive · Space handbrake · Z/X gears · G drive mode · L headlights ·
+ * Keys (input/): W A S D or arrows drive · Space ABS brake · Z/X gears · G drive mode · L headlights ·
  * C next camera · P autopilot · Q quality · R reset the car to the road. HUD (hud/): Esc pause · M sound ·
  * H display. Game (app/game-keys.ts): 1–8 camera views · hold B to look back · T time trial ·
  * N route map · Enter on the lap summary.
@@ -34,7 +34,10 @@ import { createHud, type HudDriveState, type HudV2 } from './hud';
 import { createGameSound, type GameSound } from './app/sound';
 import { createPlay, type HoldReason } from './app/play';
 import { bindGameKeys } from './app/game-keys';
-import { forestRoute, lakeRoute, type GameRoute } from './game';
+import { createExtras, type ExtraName, takePicture } from './app/extras';
+import { createGhostCar, type GhostCar } from './app/ghost-car';
+import { createPhotoCamera } from './app/photo-camera';
+import { DEFAULT_PAINT_ID, forestRoute, type GameRoute, lakeRoute, type OvertakeCar, type Paint, RACE_PARAM } from './game';
 import { createFixedStepLoop, createFrameTimer, type FixedStepLoop } from './app/loop';
 import { createPhysics, type StradaPhysics } from './app/physics';
 import {
@@ -155,6 +158,11 @@ const MAX_FRAME_FAILURES = 30;
 /** frames over which an autopilot request made at start-up is retried (see run()) */
 const AUTOPILOT_START_FRAMES = 180;
 const CURSOR_IDLE_MS = 2500;
+/** frames drawn after a change in the garage or photo mode, until the picture is still */
+const EXTRA_SETTLE_FRAMES = 24;
+/** how far left of the middle the car stands in the garage, beside the panel */
+const GARAGE_ASIDE = 0.36;
+const NO_CARS: readonly OvertakeCar[] = [];
 
 interface Game {
   readonly assets: WorldAssetLoader;
@@ -177,6 +185,8 @@ interface Game {
   readonly sound: GameSound;
   /** other cars on the lake loop (src/traffic); null with `?traffic=0`, in the forest, or if they failed to load */
   readonly traffic: Traffic | null;
+  /** the lap the player races, drawn as a car of light */
+  readonly ghost: GhostCar;
 }
 
 function localStore(): Storage | null {
@@ -517,6 +527,9 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
   const first = car.visualState();
   const camera = cameras.update(first, car.cockpitAnchor, 0);
   tracker.update(first.position);
+  // in place and in view while the shaders are built, so that the first race does not stutter
+  const ghost = createGhostCar({ scene: render.scene, model: car.model, road, startDistance: route.startDistance });
+  ghost.show({ offset: startDistance - route.startDistance, lateral: 0, drift: 0, finished: false }, first.position);
   world.update(0, camera.position);
   render.setFocus(first.position);
 
@@ -537,7 +550,7 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
 
   const autopilotAtStart = resume?.autopilot === true || options.autopilot;
   if (autopilotAtStart) autopilot.engaged = true; // may be refused until the car stands on its wheels: run() retries
-  return { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, autopilotAtStart, resumed: resume !== null, spawnDistance, route, sound, traffic };
+  return { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, autopilotAtStart, resumed: resume !== null, spawnDistance, route, sound, traffic, ghost };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -545,7 +558,7 @@ async function boot(hud: HudV2, canvas: HTMLCanvasElement, options: ReturnType<t
 // ---------------------------------------------------------------------------------------------
 
 function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions>): void {
-  const { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, sound, traffic } = game;
+  const { assets, render, physics, world, car, autopilot, cameras, input, loop, tracker, sound, traffic, ghost } = game;
   const timer = createFrameTimer();
   const clock = new FrameClock();
   const recovery = createRecoveryMonitor();
@@ -613,6 +626,7 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
     else holds.delete(reason);
     const now = holds.size > 0;
     live.held = now;
+    if (now) play.career.save();
     if (now === before) return;
     sound.setHeld(now);
     input.setEnabled(!now && play.started);
@@ -640,7 +654,92 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
       carTeleported(distance);
     },
     onHold: setHold,
+    mood: SCENE_ID === 'lake' ? LAKE_MOOD : '',
+    race: QUERY.get(RACE_PARAM),
+    resumed: game.resumed,
+    cars: () => (traffic?.enabled === true ? traffic.sim.cars : NO_CARS),
+    setTraffic: (on) => {
+      if (traffic !== null && traffic.enabled !== on) traffic.setEnabled(on);
+    },
+    onMedal: (event) => extras.toast(event),
   });
+
+  // --- garage and photo mode -----------------------------------------------------------------
+  const ownPaint = car.materials.paintColor;
+  const paintColor = (paint: Paint): string => (paint.id === DEFAULT_PAINT_ID ? ownPaint : paint.color);
+  car.materials.setPaintColor(paintColor(play.career.paint));
+  const photoCamera = createPhotoCamera(physics, (x, z) => world.heightAt(x, z), () => SCENE_ID === 'lake' && (world as LakeWorld).enclosureAt(tracker.distance) > 0.02, cameras.camera.far);
+  /** a picture is to be taken from the next frame */
+  let shotPending = false;
+  /** the held picture is drawn again until the anti-aliasing has settled */
+  const redrawExtra = (): void => {
+    redraw = EXTRA_SETTLE_FRAMES;
+  };
+  const extras = createExtras(document.body, play.career, paintColor, {
+    pickPaint(paint) {
+      car.materials.setPaintColor(paintColor(paint));
+      sound.ui('click');
+      redrawExtra();
+    },
+    turn(yaw, pitch) {
+      photoCamera.turn(yaw, pitch);
+      redrawExtra();
+    },
+    dolly(factor) {
+      photoCamera.dolly(factor);
+      redrawExtra();
+    },
+    zoom(factor) {
+      photoCamera.zoom(factor);
+      redrawExtra();
+    },
+    shoot() {
+      shotPending = true;
+      redraw = Math.max(redraw, 1);
+    },
+    close: () => closeExtra(),
+  });
+  const openExtra = (name: ExtraName): void => {
+    if (!play.started || stopped || extras.open !== null) return;
+    setHold('extra', true);
+    setHold('menu', false);
+    const state = car.visualState();
+    const q = state.quaternion;
+    photoCamera.frame(state.position, { x: 1 - 2 * (q.y * q.y + q.z * q.z), y: 0, z: 2 * (q.x * q.z - q.w * q.y) }, window.innerWidth / Math.max(1, window.innerHeight), name === 'garage' ? GARAGE_ASIDE : 0);
+    render.setCamera(photoCamera.camera);
+    render.diagnostics.lockRenderScale(1); // a still picture has time for every pixel
+    render.resetHistory?.();
+    extras.show(name);
+    redrawExtra();
+  };
+  const closeExtra = (): void => {
+    if (extras.open === null) return;
+    extras.hide();
+    shotPending = false;
+    render.setCamera(cameras.camera);
+    render.diagnostics.lockRenderScale(null);
+    render.resetHistory?.();
+    setHold('extra', false);
+    redraw = 2; // a lap summary may still be up, over the game's own view
+  };
+  /** Called in the frame that was just drawn: a canvas holds its picture only until then. */
+  const savePicture = (): void => {
+    void takePicture(render.canvas, GAME_TITLE).then((blob) => {
+      if (blob === null) {
+        extras.say('The photo could not be saved');
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `${GAME_TITLE.toLowerCase()}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
+      sound.ui('confirm');
+      const before = play.career.medals;
+      const fresh = play.notePhoto();
+      extras.say(play.career.medals > before ? 'Saved to your downloads \u00b7 new medal' : fresh ? 'Saved to your downloads \u00b7 a new place for Postcards' : 'Saved to your downloads');
+    });
+  };
 
   /** The title screen is gone: sound, the player's camera and controls, and the tour. */
   const beginDrive = (): void => {
@@ -664,6 +763,12 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
         beginDrive();
         break;
       case 'pause':
+        if (extras.open !== null) {
+          // Esc in the garage or photo mode goes back to the drive
+          hud.hidePause();
+          closeExtra();
+          break;
+        }
         setHold('menu', true);
         break;
       case 'resume':
@@ -677,6 +782,12 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
         setHold('menu', false);
         if (command.mode === 'trial') play.startTrial();
         else play.startTour();
+        break;
+      case 'openGarage':
+        openExtra('garage');
+        break;
+      case 'openPhoto':
+        openExtra('photo');
         break;
       case 'toggleSound':
         sound.setMuted(command.muted);
@@ -719,6 +830,8 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
     map() {
       if (play.started) play.toggleMap();
     },
+    photo: () => openExtra('photo'),
+    garage: () => openExtra('garage'),
     confirm: () => play.confirm(),
   });
 
@@ -842,6 +955,10 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
   const onResize = (): void => {
     render.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
     cameras.setAspect(window.innerWidth / Math.max(1, window.innerHeight));
+    if (extras.open !== null) {
+      photoCamera.setAspect(window.innerWidth / Math.max(1, window.innerHeight));
+      redrawExtra();
+    }
   };
   window.addEventListener('resize', onResize);
   const watchPixelRatio = (): void => {
@@ -938,13 +1055,24 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
       if (SCENE_ID === 'lake') render.setShelter((world as LakeWorld).enclosureAt(fix.distance));
       const directed = cameras.update(car.visualState(), car.cockpitAnchor, held ? 0 : frameDt);
       // look harness: a free camera overrides the director (which keeps running) until cleared
-      const camera = look?.camera ?? directed;
+      const camera = look?.camera ?? (extras.open !== null ? photoCamera.camera : directed);
+      // the ghost stands as high over the road as the car does, measured on the grid
+      if (play.holdCar && !simPaused) {
+        const up = roadHere.up;
+        const p = roadHere.position;
+        ghost.setRise((state.position.x - p.x) * up.x + (state.position.y - p.y) * up.y + (state.position.z - p.z) * up.z);
+      }
+      ghost.show(play.ghost, state.position);
       car.damage.view(camera.position); // damage: smoke drawn in front of or behind the car's glass
       traffic?.frame(alpha, simDt, camera, render.headlights);
       world.update(frameDt, camera.position);
       render.setFocus(look?.focus ?? state.position);
       const tUpdate = performance.now();
       render.render(frameDt);
+      if (shotPending) {
+        shotPending = false;
+        savePicture();
+      }
       const tRender = performance.now();
 
       const r = render.stats();
@@ -961,7 +1089,7 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
       hud.update(stats); // the HUD throttles its own DOM writes (speed 50 ms, perf 250 ms)
       car.hudDrive(drive);
       drive.autopilot = autopilot.engaged;
-      drive.damage01 = Math.max(play.damage01, car.damage.total01); // the meter agrees with the dents on screen
+      drive.damage01 = car.damage.total01; // the meter is the damage seen on the car
       drive.routeDistance = fix.distance;
       hud.updateDrive(drive);
       // the car's sound, heard from where the camera is
@@ -1030,7 +1158,7 @@ function run(game: Game, hud: HudV2, options: ReturnType<typeof parseBootOptions
           connected: typeof (input as Partial<{ setSteering: unknown }>).setSteering === 'function' || typeof (car as Partial<{ setSteering: unknown }>).setSteering === 'function',
         },
         sound: { state: sound.handle.state, engine: sound.handle.engine, voice: sound.handle.voice, muted: sound.handle.muted, paused: sound.handle.paused },
-        car: { gear: t.gear, rpm: t.rpm, driveMode: car.driveMode, headlights: car.headlights, beams: render.headlights, damage01: play.damage01 },
+        car: { gear: t.gear, rpm: t.rpm, driveMode: car.driveMode, headlights: car.headlights, beams: render.headlights, damage01: car.damage.total01 },
       };
     };
   }
@@ -1067,7 +1195,9 @@ function hideIdleCursor(): void {
 function main(): void {
   document.title = `${GAME_TITLE} — ${GAME_TAGLINE}`;
   const canvas = requireCanvas();
-  const hud = createHud(document.body);
+  // the loading screen shows the view it opens on (a still of the evening, the default)
+  const titleArt = SCENE_ID === 'lake' && LAKE_MOOD === 'dusk' ? `${import.meta.env.BASE_URL}assets/title/evening.webp` : undefined;
+  const hud = createHud(document.body, titleArt === undefined ? {} : { titleArt });
   const options = parseBootOptions(window.location.search, readStoredTier());
   let game: Game | null = null;
   installDiagnostics(options, () => game);

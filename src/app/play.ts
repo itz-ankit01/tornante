@@ -17,26 +17,43 @@
 import type { RoadAutopilot } from '../car';
 import {
   applySteering,
+  type Career,
+  createCareer,
+  createGhostRecorder,
   createGameSession,
+  createOvertakeCounter,
   createStuckDetector,
+  decodeGhost,
   formatDelta,
   formatLapTime,
   type GameEvent,
   type GameRoute,
   type GameSession,
   type GameStore,
+  ghostAt,
+  type GhostLap,
+  type GhostPlace,
+  ghostTime,
+  loadGhost,
   loadSteering,
+  type MedalEvent,
   normaliseSteering,
+  OFF_ROAD_MARGIN,
+  offsetFromStart,
+  type OvertakeCar,
+  raceLink,
+  saveGhost,
   saveSteering,
   type SteeringSettings,
 } from '../game';
 import type { HudV2 } from '../hud';
-import { createGameScreens, type GameScreens, type ScreenAction } from './screens';
+import { medalText, nextText } from './extras';
+import { createGameScreens, type GameScreens, type ScreenAction, SHARE_LABEL } from './screens';
 import type { GameSound } from './sound';
 import type { RoadPath } from './types';
 
-/** Why the simulation is held: the pause menu, or a lap summary on screen. */
-export type HoldReason = 'menu' | 'summary';
+/** Why the simulation is held: the pause menu, a lap summary, or the garage or photo mode. */
+export type HoldReason = 'menu' | 'summary' | 'extra';
 
 export interface PlayContext {
   readonly hud: HudV2;
@@ -51,6 +68,17 @@ export interface PlayContext {
   readonly steeringTargets: readonly unknown[];
   /** where the car stood at the start of the drive (a tour restart goes back there) */
   readonly spawnDistance: number;
+  /** the time of day in force (a challenge counts them) */
+  readonly mood: string;
+  /** a friend's lap from the address (`?race=`), and whether the drive only resumes (no new race then) */
+  readonly race: string | null;
+  readonly resumed: boolean;
+  /** the other cars on the road now */
+  cars(): readonly OvertakeCar[];
+  /** the time trial has the road to itself, so that laps can be compared */
+  setTraffic(on: boolean): void;
+  /** a medal won while driving (the ones a lap wins are on its summary) */
+  onMedal(event: MedalEvent): void;
   /** the car's road distance now */
   carDistance(): number;
   /** puts the car at rest on its lane at a road distance (car.resetTo and the bookkeeping after it) */
@@ -84,12 +112,15 @@ export interface PlayFrame {
 export interface Play {
   readonly session: GameSession;
   readonly screens: GameScreens;
+  readonly career: Career;
+  /** where the ghost is, or null when there is none to race */
+  readonly ghost: GhostPlace | null;
+  /** a photo was taken where the car stands; true when this place had none yet */
+  notePhoto(): boolean;
   /** the drive has begun (the title screen was dismissed) */
   readonly started: boolean;
   /** the car must stand still (time-trial countdown) */
   readonly holdCar: boolean;
-  /** 0 pristine .. 1 wrecked, from the hits since the last reset */
-  readonly damage01: number;
   readonly steering: SteeringSettings;
   /** The title screen was dismissed: the tour begins where the car stands. */
   begin(): void;
@@ -115,11 +146,10 @@ export interface Play {
 
 /** a hit this strong or more is a contact on the lap summary */
 const CONTACT_STRENGTH = 0.15;
-/** a hit this strong or more dents the car */
-const DAMAGE_STRENGTH = 0.3;
-const DAMAGE_PER_HIT = 0.3;
 /** seconds the route map stays up when the drive begins */
 const BRIEFING_MS = 7000;
+/** seconds of driving before a new player is told about the challenges */
+const TIP_AFTER_S = 14;
 /** a tour lap driven by the autopilot moves on by itself after this long */
 const AUTO_CONTINUE_S = 8;
 
@@ -135,10 +165,45 @@ export function createPlay(ctx: PlayContext): Play {
   let stuckFor = 0;
   let stuckHinted = false;
   let started = false;
-  let damage = 0;
   let recovery: number | null = null;
   let summaryHeld = false;
   let steering = loadSteering(ctx.store);
+
+  // --- challenges ------------------------------------------------------------------------------
+  const career = createCareer({ store: ctx.store, bestLap: session.best?.time ?? null });
+  const overtakes = createOvertakeCounter(route.length);
+  /** medals of the lap being summed up; null while driving */
+  let lapMedals: MedalEvent[] | null = null;
+  career.onMedal((event) => {
+    if (lapMedals !== null) lapMedals.push(event);
+    else {
+      sound.ui('confirm');
+      ctx.onMedal(event);
+    }
+  });
+  let tipIn = career.medals === 0 ? TIP_AFTER_S : 0;
+
+  // --- the ghost: a friend's lap from a link until it is beaten, else the player's own best ------
+  const recorder = createGhostRecorder(route.length);
+  const gridBehind = route.length - offsetFromStart(route, route.gridDistance);
+  let friend: GhostLap | null = decodeGhost(ctx.race, route.length);
+  let own: GhostLap | null = loadGhost(ctx.store, route.id, route.length, session.best?.time ?? null);
+  let opponent: GhostLap | null = null;
+  let racingFriend = false;
+  let lateral = 0;
+  const place: GhostPlace = { offset: 0, lateral: 0, drift: 0, finished: false };
+
+  /** Puts the best lap on the clipboard as a link; the text for the button. */
+  const share = async (lap: GhostLap): Promise<string> => {
+    const link = raceLink(window.location.href, lap, ctx.mood === '' ? null : ctx.mood);
+    try {
+      await navigator.clipboard.writeText(link);
+      return 'Link copied';
+    } catch {
+      window.prompt('Copy this link and send it to a friend', link);
+      return SHARE_LABEL;
+    }
+  };
 
   const hold = (on: boolean): void => {
     if (summaryHeld === on) return;
@@ -170,7 +235,33 @@ export function createPlay(ctx: PlayContext): Play {
       case 'lap': {
         const summary = event.summary;
         const auto = summary.mode === 'tour' && autopilot.engaged;
-        screens.showSummary(summary, auto ? AUTO_CONTINUE_S : undefined);
+        lapMedals = [];
+        career.noteLap(summary, ctx.mood);
+        // the best medal of each challenge, then the paints together
+        const medals = [...new Map(lapMedals.map((m) => [m.challenge.id, medalText(m).title])).values()];
+        const paints = lapMedals.flatMap((m) => m.unlocked.map((paint) => paint.name));
+        if (paints.length > 0) medals.push(`New paint: ${paints.join(', ')}`);
+        lapMedals = null;
+        if (medals.length === 0) {
+          const next = career.nearest();
+          if (next !== null) medals.push(`Next medal: ${next.challenge.name} \u00b7 ${nextText(next)}`);
+        }
+        let versus = '';
+        if (summary.mode === 'trial') {
+          const driven = summary.assisted || !summary.full ? null : recorder.finish(summary.time, lateral);
+          if (summary.best?.isNew === true) {
+            own = driven;
+            if (driven !== null) saveGhost(ctx.store, route.id, driven);
+          }
+          if (racingFriend && opponent !== null && !summary.assisted) {
+            const gap = Math.abs(summary.time - ghostTime(opponent)).toFixed(2);
+            const beaten = summary.full && summary.time < ghostTime(opponent);
+            versus = beaten ? `You beat your friend by ${gap} s. Send your lap back!` : `Your friend was ${gap} s quicker`;
+            if (beaten) friend = null;
+          }
+        }
+        const best = own;
+        screens.showSummary(summary, auto ? AUTO_CONTINUE_S : undefined, { versus, medals, share: summary.mode === 'trial' && best !== null ? () => share(best) : null });
         sound.ui('confirm');
         hold(true);
         break;
@@ -191,17 +282,25 @@ export function createPlay(ctx: PlayContext): Play {
     autopilot.engaged = false;
     screens.setMapVisible(false);
     ctx.moveCarTo(route.gridDistance);
-    damage = 0;
     stuck.reset();
+    recorder.reset();
+    opponent = friend ?? own;
+    racingFriend = friend !== null;
+    ctx.setTraffic(false);
     session.startTrial();
     hud.setMode('trial');
     hud.rearmLandmarks();
-    hud.flash('Time trial \u2014 one lap against the clock');
+    hud.flash(
+      opponent === null
+        ? 'Time trial \u2014 one lap against the clock'
+        : `${racingFriend ? 'Race your friend\u2019s lap' : 'Race your best lap'} \u00b7 ${formatLapTime(ghostTime(opponent))}`,
+    );
   };
 
   const startTour = (): void => {
     screens.hideSummary();
     hold(false);
+    ctx.setTraffic(true);
     session.startTour(ctx.carDistance());
     hud.setMode('tour');
     hud.rearmLandmarks();
@@ -229,14 +328,22 @@ export function createPlay(ctx: PlayContext): Play {
   return {
     session,
     screens,
+    career,
+    get ghost(): GhostPlace | null {
+      if (session.mode !== 'trial' || opponent === null || session.phase === 'idle') return null;
+      return ghostAt(opponent, route.length, session.phase === 'countdown' ? 0 : session.lapTime, gridBehind, place);
+    },
+    notePhoto(): boolean {
+      // the place passed last, going round from the line
+      const at = offsetFromStart(route, ctx.carDistance());
+      const passed = route.landmarks.filter((mark) => offsetFromStart(route, mark.distance) <= at).at(-1);
+      return passed !== undefined && career.notePhoto(passed.name);
+    },
     get started() {
       return started;
     },
     get holdCar() {
       return session.holdCar;
-    },
-    get damage01() {
-      return damage;
     },
     get steering() {
       return steering;
@@ -247,7 +354,9 @@ export function createPlay(ctx: PlayContext): Play {
       started = true;
       session.startTour(ctx.carDistance());
       hud.setMode('tour');
-      screens.setMapVisible(true, BRIEFING_MS);
+      // a friend's link goes straight to the race
+      if (friend !== null && !ctx.resumed) startTrial();
+      else screens.setMapVisible(true, BRIEFING_MS);
     },
 
     startTrial,
@@ -262,7 +371,6 @@ export function createPlay(ctx: PlayContext): Play {
       screens.hideSummary();
       hold(false);
       ctx.moveCarTo(ctx.spawnDistance);
-      damage = 0;
       stuck.reset();
       session.startTour(ctx.spawnDistance);
       hud.rearmLandmarks();
@@ -287,7 +395,7 @@ export function createPlay(ctx: PlayContext): Play {
 
     noteReset(): void {
       session.noteReset();
-      damage = 0;
+      career.noteMistake();
       stuck.reset();
       stuckAt = null;
       stuckFor = 0;
@@ -297,7 +405,7 @@ export function createPlay(ctx: PlayContext): Play {
     noteImpact(strength01: number): void {
       if (!(strength01 >= CONTACT_STRENGTH)) return;
       session.noteImpact();
-      if (strength01 >= DAMAGE_STRENGTH) damage = Math.min(1, damage + DAMAGE_PER_HIT * strength01);
+      career.noteMistake();
     },
 
     setSteering(settings: unknown): SteeringSettings {
@@ -308,6 +416,7 @@ export function createPlay(ctx: PlayContext): Play {
     },
 
     update(frame: PlayFrame): boolean {
+      lateral = frame.lateral;
       session.update({
         dt: frame.dt,
         routeDistance: frame.distance,
@@ -316,6 +425,16 @@ export function createPlay(ctx: PlayContext): Play {
         speedMps: frame.speedMps,
         autopilot: autopilot.engaged,
       });
+      if (session.mode === 'trial' && session.phase === 'running') recorder.record(session.offset, session.lapTime, frame.lateral);
+      if (started && !session.holdCar) {
+        career.drive({ dt: frame.dt, speedMps: frame.speedMps, offRoad: Math.abs(frame.lateral) > frame.halfWidth + OFF_ROAD_MARGIN, autopilot: autopilot.engaged });
+        const passed = overtakes.update(frame.dt, frame.distance, frame.speedMps, ctx.cars());
+        if (!autopilot.engaged) for (let i = 0; i < passed; i++) career.noteOvertake();
+        if (tipIn > 0 && !autopilot.engaged) {
+          tipIn -= frame.dt;
+          if (tipIn <= 0) hud.flash('Win medals to unlock new paint \u00b7 press J for the challenges');
+        }
+      }
       const best = session.best;
       screens.update({
         mode: session.mode,
@@ -372,6 +491,7 @@ export function createPlay(ctx: PlayContext): Play {
     },
 
     dispose(): void {
+      career.save();
       offEvent();
       screens.dispose();
     },

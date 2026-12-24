@@ -360,6 +360,10 @@ export interface DressingContext {
   planOptions?: DressingPlanOptions;
   /** world ground height; without it everything sits on the road's own plane */
   ground?: GroundSampler;
+  /** metres the drawn rock faces stand back from their colliders, for scanned cliffs stood in front of them (default 0) */
+  rockSetBack?: number;
+  /** how light the rock faces' stone is (1 = the evening's dark stone) */
+  rockTone?: number;
   /**
    * How far the drawn ground may ride above `ground(x, z)`, metres (default 0.014): a terrain mesh
    * chords across hollows, and leaves, twigs and branches set exactly on the formula would be

@@ -128,7 +128,7 @@ test('roadside plan', () => {
     road.frameAt(d, fr);
     return { minX: fr.px - r, maxX: fr.px + r, minZ: fr.pz - r, maxZ: fr.pz + r };
   };
-  overlay('map-hamlet', around(1120, 120), 0.25);
+  overlay('map-hamlet', around(1320, 120), 0.25);
   overlay('map-farm-hairpin', around(3390, 60), 0.2);
   overlay('map-farm-ledge', around(3770, 60), 0.2);
   overlay('map-lakeside', around(325, 70), 0.2);

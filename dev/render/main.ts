@@ -190,7 +190,7 @@ async function boot(): Promise<void> {
       }
     }
   } else {
-    const [asphalt, rock] = await Promise.all([optionalTexture('clean_asphalt/diff', true), optionalTexture('marble_cliff_03/diff', true)]);
+    const [asphalt, rock] = await Promise.all([optionalTexture('clean_asphalt/diff', true), optionalTexture('marble_cliff_01/diff', true)]);
     const lake = buildLakeSandbox(ctx.scene, { asphalt, rock });
     sandbox = lake;
     const model = await loadCar();

@@ -25,3 +25,7 @@ export { countLabel, formatClock, formatDelta, formatLapTime, MODE_LABEL, MODE_O
 export { applySteering, DEFAULT_STEERING, loadSteering, normaliseSteering, sameSteering, saveSteering, steeringStep, STEERING_MAX, STEERING_MIN, STEERING_STORAGE_KEY } from './steering';
 export type { SteeringSettings, SteeringTarget } from './steering';
 export type { GameEvent, GameFrame, GameMode, GamePhase, GameStore, LapRating, LapSummary, SplitResult } from './types';
+export { CAREER_STORAGE_KEY, CHALLENGES, createCareer, createOvertakeCounter, DEFAULT_PAINT_ID, formatFigure, MEDAL_LABEL, MEDALS, medalsFor, PAINTS } from './career';
+export type { Career, CareerDrive, Challenge, ChallengeId, ChallengeStatus, Medal, MedalEvent, OvertakeCar, Paint } from './career';
+export { createGhostRecorder, decodeGhost, encodeGhost, ghostAt, ghostPoints, ghostTime, loadGhost, RACE_PARAM, raceLink, saveGhost } from './ghost';
+export type { GhostLap, GhostPlace, GhostRecorder } from './ghost';

@@ -13,8 +13,9 @@
       "elevationDeg": 5,
       "illuminance": 5500,
       "color": "#ffb46f",
-      "fogColor": "#ffc5bb"
+      "fogColor": "#dcc3cd"
     },
+    "suggestedEnvironment": 1.3,
     "suggestedDomeExposure": 0,
     "suggestedGrade": {
       "exposure": 0.7,
@@ -39,11 +40,12 @@
       "color": "#fff6e8",
       "fogColor": "#bccbdb"
     },
+    "suggestedEnvironment": 1.5,
     "suggestedDomeExposure": 1,
     "suggestedGrade": {
-      "exposure": -0.35,
+      "exposure": 0.2,
       "contrast": 1,
-      "saturation": 0.82,
+      "saturation": 0.92,
       "warmth": 0
     },
     "suggestedLook": {
@@ -69,7 +71,7 @@
     },
     "suggestedDomeExposure": 0.3,
     "suggestedGrade": {
-      "exposure": 0,
+      "exposure": 0.35,
       "contrast": 1.04,
       "saturation": 0.9,
       "warmth": 0.1
@@ -98,7 +100,7 @@
     },
     "suggestedDomeExposure": 0.1,
     "suggestedGrade": {
-      "exposure": 0.55,
+      "exposure": 0.95,
       "contrast": 1.09,
       "saturation": 0.9,
       "warmth": -0.08
@@ -125,10 +127,10 @@
       "color": "#c6d3ef",
       "fogColor": "#8aa0bd"
     },
-    "suggestedEnvironment": 0.0255,
+    "suggestedEnvironment": 0.041,
     "suggestedDomeExposure": -4.05,
     "suggestedGrade": {
-      "exposure": 3.4,
+      "exposure": 4,
       "contrast": 1.04,
       "saturation": 0.72,
       "warmth": -0.22

@@ -32,12 +32,22 @@ import { InstanceList, packBatch, packChunk, selectBatch, sphereInFrustum, type 
 import { FloraColliders } from './colliders';
 import { cardGeometry, levelParts, type LevelPart } from './geometry';
 import { createFloraAssets, type FloraAssets } from './assets';
-import { FloraUniforms, createFoliageMaterial, createImpostorMaterial, createShadowMaterial, createSolidMaterial, setTemporalDither, speciesUniforms, type FloraMaterialHandle, type SpeciesUniforms } from './materials';
-import { FIELD_RULES, FieldGround, FieldUniforms, fieldGrid, fieldMesh, fieldSource, moveGrid, type FieldGrid } from './cover-field';
+import { FloraUniforms, createFoliageMaterial, createImpostorMaterial, createShadowMaterial, createSolidMaterial, floraPalette, leafRepeat, setFloraPalette, setTemporalDither, speciesUniforms, type FloraMaterialHandle, type SpeciesUniforms } from './materials';
+import { FAR_RULES, FIELD_RULES, FieldGround, FieldUniforms, fieldGrid, fieldMesh, fieldSource, moveGrid, type FieldGrid, type FieldRule } from './cover-field';
 import { QUALITY_TIERS } from '../config/quality';
 import { createNoiseImage } from './noise';
 import { FLORA_TIERS, KIND_POLICY, lodRanges, type FloraTier, type LodRanges } from './tiers';
 import type { Flora, FloraAtlas, FloraBatch, FloraContext, FloraGround, FloraGroundStats, FloraSpecies, FloraStats } from './types';
+
+/** the evening's grasses against their own green: straw, tawny and olive, so a meadow is not one colour */
+const AUTUMN_GRASS: Readonly<Record<string, Vector3>> = {
+  'grass-low': new Vector3(1.25, 0.95, 0.6), 'grass-tuft-a': new Vector3(1.7, 1.08, 0.62), 'grass-tuft-b': new Vector3(1.05, 0.9, 0.62),
+};
+
+/** by day: three grasses, three greens (fresh, seed-head straw, deep), or a meadow is one flat lime */
+const GREEN_GRASS: Readonly<Record<string, Vector3>> = {
+  'grass-low': new Vector3(0.72, 0.68, 0.6), 'grass-tuft-a': new Vector3(1.12, 0.8, 0.6), 'grass-tuft-b': new Vector3(0.6, 0.66, 0.62),
+};
 
 /** Extra distance (m) the per-instance lists are valid for, so a fast camera never outruns them. */
 const SELECT_MARGIN = 6;
@@ -289,7 +299,7 @@ class FloraRenderer implements Flora {
 
   // ------------------------------------------------------------------------------ contract
 
-  addChunk(id: string, batches: readonly FloraBatch[]): void {
+  addChunk(id: string, batches: readonly FloraBatch[], options?: { readonly solid?: boolean }): void {
     if (this.chunks.has(id)) this.removeChunk(id);
     const packed: PackedBatch[] = [];
     for (const batch of batches) {
@@ -307,7 +317,7 @@ class FloraRenderer implements Flora {
     const chunk = packChunk(id, packed);
     this.chunks.set(id, chunk);
     this.impostorsDirty = true;
-    this.colliders?.add(id, packed, this.draws.map((d) => d.record));
+    if (options?.solid !== false) this.colliders?.add(id, packed, this.draws.map((d) => d.record));
   }
 
   removeChunk(id: string): void {
@@ -381,18 +391,22 @@ class FloraRenderer implements Flora {
       const ranges = { ...d.ranges, nearEnd, nearBand: nearEnd * 0.25, midEnd: 1e5, midBand: 1 };
       const su = speciesUniforms(d.record, ranges);
       // grass grown wall to wall reads lime against the ground: a deeper, cooler green
-      if (d.record.kind === 'grass') su.leafTint.value.multiply(new Vector3(0.8, 0.86, 0.84));
-      const build = (level: 0 | 1, parts: LevelDraw['parts'], reach: number, renderOrder: number): void => {
-        const n = Math.ceil((2 * reach) / rule.spacing) + 1;
+      // (autumn: tawny grass, and half the ferns turned to bracken)
+      const autumn = floraPalette() === 'autumn';
+      if (d.record.kind === 'grass') su.leafTint.value.multiply(autumn ? AUTUMN_GRASS[d.record.id] ?? AUTUMN_GRASS['grass-low']! : GREEN_GRASS[d.record.id] ?? GREEN_GRASS['grass-low']!);
+      else if (autumn && (d.record.id === 'fern-b' || d.record.id === 'fern-d')) su.leafTint.value.multiply(new Vector3(1.5, 0.92, 0.5));
+      const build = (level: 0 | 1, parts: LevelDraw['parts'], reach: number, renderOrder: number, far?: { rule: FieldRule; uniforms: FieldUniforms }): void => {
+        const spacing = far?.rule.spacing ?? rule.spacing;
+        const n = Math.ceil((2 * reach) / spacing) + 1;
         const grid = fieldGrid(n);
-        const source = fieldSource(fg, fu, grid, this.uniforms.viewPosition, this.uniforms.viewCone, this.shared.noise);
-        const out: FieldLevel = { grid, spacing: rule.spacing, meshes: [], geometries: [], materials: [], triangles: 0 };
+        const source = fieldSource(fg, far?.uniforms ?? fu, grid, this.uniforms.viewPosition, this.uniforms.viewCone, this.shared.noise);
+        const out: FieldLevel = { grid, spacing, meshes: [], geometries: [], materials: [], triangles: 0 };
         for (const part of parts) {
           const slotIndex = part.slot ?? 0;
           const slot = d.record.slots[slotIndex]!;
           const inputs = { uniforms: this.uniforms, species: su, kind: d.record.kind, level, scattered: true, color: d.maps[slotIndex]!.color, nr: null, roughness: slot.roughness, noise: this.shared.noise, source };
           const material = (slot.cutout ? createFoliageMaterial(inputs) : createSolidMaterial(inputs)).material;
-          const { mesh, geometry } = fieldMesh(`flora/${d.record.id}/field-${level === 0 ? 'near' : 'cards'}/${slot.name}`, part.geometry, material, grid, renderOrder, this.tier.coverShadows);
+          const { mesh, geometry } = fieldMesh(`flora/${d.record.id}/field-${far ? 'far' : level === 0 ? 'near' : 'cards'}/${slot.name}`, part.geometry, material, grid, renderOrder, this.tier.coverShadows);
           this.group.add(mesh);
           out.meshes.push(mesh); out.geometries.push(geometry); out.materials.push(material);
         }
@@ -403,6 +417,11 @@ class FloraRenderer implements Flora {
         levels.push(out);
       };
       build(1, d.mid.parts, tier.radius, 2);
+      const farRule = FAR_RULES[d.record.id];
+      if (farRule && this.tier.coverFar > tier.radius) {
+        const far = { rule: farRule, uniforms: new FieldUniforms(farRule, salt + 41, { radius: this.tier.coverFar, density: 1, inner: tier.radius }) };
+        build(1, d.mid.parts, this.tier.coverFar, 2, far);
+      }
       // (the shaders' distance jitter lets a plant keep its mesh out to 1.25 × nearEnd)
       if (meshes && d.near) build(0, d.near.parts, nearEnd * 1.25 + 0.5, 1);
     }
@@ -632,7 +651,7 @@ async function loadSpecies(record: SpeciesRecord, assets: FloraAssets, tier: Flo
     color.anisotropy = tier.anisotropy;
     // atlases whose cards stay inside the image are clamped, so mips never bleed across its edges
     const inside = [record.levels.near, record.levels.mid].every((lvl) => lvl.groups.every((g) => record.slots[g.slot] !== slot || (g.uv[0] > -0.01 && g.uv[1] > -0.01 && g.uv[0] + g.uv[2] < 1.01 && g.uv[1] + g.uv[3] < 1.01)));
-    if (slot.cutout && inside) color.wrapS = color.wrapT = ClampToEdgeWrapping;
+    if (slot.cutout && inside) color.wrapS = color.wrapT = leafRepeat(record.id) > 1 ? RepeatWrapping : ClampToEdgeWrapping;
     // detail maps are not part of the first load: they arrive later and are swapped in
     const nr = slot.nr && !slot.cutout && tier.detailMaps ? assets.texture(slot.nr, 'linear').then((t) => { t.anisotropy = tier.anisotropy; return t; }) : null;
     nr?.catch(() => undefined);
@@ -666,6 +685,7 @@ export async function createFlora(ctx: FloraContext): Promise<Flora> {
   const tier = FLORA_TIERS[ctx.tier];
   // the dither moves every frame where the temporal anti-aliasing can average it
   setTemporalDither(QUALITY_TIERS[ctx.tier]?.antialias === 'traa');
+  setFloraPalette(ctx.palette ?? 'green');
   const assets = createFloraAssets(assetsUrl, ctx.assets, ctx.preferLarge === true);
   let done = 0;
   const tick = (): void => { done++; ctx.onProgress?.(done / Math.max(1, records.length)); };

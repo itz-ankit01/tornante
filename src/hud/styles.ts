@@ -718,6 +718,7 @@ ${solid(':is(.hud2-pause, .hud2-lost)')} {
 .hud2-pause__cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: ${u(52)}; }
 .hud2-pause__main { display: flex; flex-direction: column; justify-content: space-between; }
 .hud2-pause__actions { display: flex; flex-direction: column; gap: ${u(10)}; }
+.hud2-pause__pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: ${u(10)}; }
 /* the drive so far: three figures between hairlines */
 .hud2-trip {
   display: grid;
@@ -876,6 +877,12 @@ ${solid(':is(.hud2-pause, .hud2-lost)')} {
   .hud2-title__controls { gap: ${u(16)} ${u(26)}; }
 }
 /* below this width the interface stops shrinking, so the top row has no room left for messages */
+/* laptop windows: the whole menu, its last line too, without scrolling */
+@media (max-height: 860px) and (min-width: 901px) {
+  .hud2-pause__panel { padding-top: ${u(28)}; padding-bottom: ${u(20)}; }
+  .hud2-pause__head { margin-bottom: ${u(20)}; }
+  .hud2-pause__note { margin-top: ${u(16)}; padding-top: ${u(12)}; }
+}
 @media (max-width: 1250px) {
   .hud2-flash { top: ${u(140)}; max-width: calc(100vw - ${u(80)}); }
   .hud2-reveal { top: ${u(204)}; }

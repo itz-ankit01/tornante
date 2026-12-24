@@ -3,7 +3,7 @@ import { AntiLock, StabilityControl, TractionControl } from '../../src/car/assis
 import { Drivetrain, type DrivetrainInput, rpmFor } from '../../src/car/drivetrain';
 import { RAD_TO_RPM, netEngineTorque, torqueAt } from '../../src/car/engine';
 import { Gearbox, HYSTERESIS } from '../../src/car/gearbox';
-import { ImpactDetector, type ChassisPose, impactZone } from '../../src/car/impact';
+import { ImpactDetector, IMPACT_TUNING, type ChassisPose, impactZone } from '../../src/car/impact';
 import { axisAngle, quatFromForwardUp, quatMul, rotate, rotateInv, slerp, wrapTau } from '../../src/car/math';
 import { DRIVE_MODES, DRIVE_MODE_ORDER, type DriveModeId, findDriveMode, nextDriveMode } from '../../src/car/modes';
 import { type CarSetup, deriveSetup } from '../../src/car/setup';
@@ -1340,7 +1340,7 @@ describe('impact detector', () => {
     expect(e.pan).toBeCloseTo(0.1, 9); // a touch right of centre
     expect(e.otherCollider).toBe(7);
     expect(e.otherFixed).toBe(true);
-    expect(e.strength01).toBe(1);
+    expect(e.strength01).toBeCloseTo(15 / IMPACT_TUNING.wreckDeltaV, 6);
     expect(d.busy).toBe(false);
   });
 
@@ -1359,7 +1359,7 @@ describe('impact detector', () => {
     expect(e!.point.z).toBeGreaterThan(0);
     expect(e!.pan).toBe(1);
     expect(e!.otherCollider).toBeNull();
-    expect(e!.strength01).toBeCloseTo(4 / 14, 6);
+    expect(e!.strength01).toBeCloseTo(4 / IMPACT_TUNING.wreckDeltaV, 6);
   });
 
   it('names the side that was hit from the direction of the push', () => {

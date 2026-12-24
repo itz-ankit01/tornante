@@ -14,7 +14,7 @@ TOKEN=$(gh auth token --user itz-ankit01)
 # keep the published repository's history: rebuild into a fresh folder and move its .git over
 TMP=tools/state/deploy-play.new
 rm -rf "$TMP"
-npx vite build --base /tornante-play/ --sourcemap false --outDir "$TMP" --emptyOutDir
+SITE_URL=https://itz-ankit01.github.io/tornante-play/ npx vite build --base /tornante-play/ --sourcemap false --outDir "$TMP" --emptyOutDir
 touch "$TMP/.nojekyll"
 if [ -d "$OUT/.git" ]; then mv "$OUT/.git" "$TMP/.git"; else git -C "$TMP" init -q -b main && git -C "$TMP" remote add origin "$REPO"; fi
 rm -rf "$OUT" && mv "$TMP" "$OUT"

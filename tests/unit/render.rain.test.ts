@@ -121,7 +121,8 @@ describe('the lake’s times of day', () => {
   it('lights the night land far less than the evening, with the moon as a key light over the sky', () => {
     const night = LAKE_SCENES.night;
     expect(night.environment.intensity).toBeLessThan(0.1);
-    expect(LAKE_SCENES.dusk.environment.intensity).toBe(1);
+    expect(LAKE_SCENES.dusk.environment.intensity).toBeGreaterThanOrEqual(1);
+    expect(night.environment.intensity).toBeLessThan(LAKE_SCENES.dusk.environment.intensity * 0.1);
     // the moon against the night sky's own light: a key you can see, not a second sun
     const key = night.sun.illuminance / (DOME_SKY_LUX * night.environment.intensity);
     expect(key).toBeGreaterThan(1.5);

@@ -270,6 +270,17 @@ export function buildTunnel(spec: TunnelSpec, surface: RoadSurface, parts: Parts
       return surface.ground(p[0], p[2]) - (f.base + f.tilt * lat);
     };
 
+    /** the lowest ground just outside the portal and under the headwall's lean, above the road's edge plane */
+    const groundBefore = (lat: number): number => {
+      if (!surface.ground) return 0;
+      let low = 0;
+      for (const ahead of [0.1, 1.2]) {
+        const p = pt(f, lat, 0, dir * ahead);
+        low = Math.min(low, surface.ground(p[0], p[2]) - (f.base + f.tilt * lat));
+      }
+      return Math.max(low, -12);
+    };
+
     // the stone ring: face, outer edge, and the reveal running into the bore
     tally(parts, 'ashlar', 'tunnel', () => {
       const mb = parts.ashlar;
@@ -299,13 +310,14 @@ export function buildTunnel(spec: TunnelSpec, surface: RoadSurface, parts: Parts
       const t = reach[j]!;
       let lat = p.lat + p.nx * (TUNNEL.ring + t), y = p.y + p.ny * (TUNNEL.ring + t);
       // spread the foot of the fan along the ground rather than under it
-      if (y < 0.1) { y = -0.3; lat += Math.sign(p.lat) * t * 0.25; }
+      // (and down to it where the bank falls away beside the road: the lake showed through the gap under the rock)
+      if (y < 0.1) { lat += Math.sign(p.lat) * t * 0.25; y = Math.min(-0.3, groundBefore(lat) - 0.5); }
       const top = groundAbove(lat, 3 + t * 0.5);
       const hillTop = Math.max(top, 2.5);
       y = Math.min(y, hillTop + 0.4);
       const u = j / (J - 1);
       // lean back with height and dive into the hill at the rim
-      const back = y * 0.16 + u * u * 2.6 + (j === J - 1 ? 1.2 : 0);
+      const back = Math.max(0, y) * 0.16 + u * u * 2.6 + (j === J - 1 ? 1.2 : 0);
       const bump = j === 0 ? 0 : (noise3(lat / 2.3, y / 1.9, end * 7.7, seed + 21) - 0.45) * 0.9 * smoothstep(0, 0.3, u) + (ridged2(lat / 0.9, y / 0.8, seed + 23) - 0.5) * 0.22;
       crown = Math.max(crown, y);
       return [lat, y, back - bump];
@@ -344,20 +356,30 @@ export function buildTunnel(spec: TunnelSpec, surface: RoadSurface, parts: Parts
       const ground = surface.ground;
       tally(parts, 'gravel', 'browSoil', () => {
         const mb = parts.gravel;
-        const first = mb.vertexCount;
+        let first = mb.vertexCount;
         const across = [0.08, 0.4, 0.75, 1];
-        let rowsMade = 0;
+        let rowsMade = 0, last = NaN;
+        // rows run round the rim (right → left), columns back into the hill: that faces down at the far portal
+        const close = (): void => {
+          if (rowsMade > 1) mb.grid(first, rowsMade, across.length, dir === 1);
+          first = mb.vertexCount;
+          rowsMade = 0;
+        };
         for (let k = 2; k < K - 2; k++) {
           const [lat, , back] = fan[k]![J - 2]!;
           const fade = smoothstep(0, 0.35, Math.min(k - 2, K - 3 - k) / (K / 2));
+          // where the hill steps down beside the bore the strip ends: carried on, it stood there as a post of earth
+          const foot = pt(f, lat, 0, -dir * (back + 0.6));
+          const h = ground(foot[0], foot[2]);
+          if (Math.abs(h - last) > 2) close();
+          last = h;
           for (let c = 0; c < across.length; c++) {
             const q = pt(f, lat, 0, -dir * (back - 0.7 + across[c]! * 2.6));
             mb.vertex([q[0], ground(q[0], q[2]) + 0.04, q[2]], UP, q[0], q[2], [across[c]!, fade * 2, 1, GRAVEL_KIND.soil]);
           }
           rowsMade++;
         }
-        // rows run round the rim (right → left), columns back into the hill: that faces down at the far portal
-        mb.grid(first, rowsMade, across.length, dir === 1);
+        close();
       });
     }
 
@@ -392,7 +414,7 @@ export function buildTunnel(spec: TunnelSpec, surface: RoadSurface, parts: Parts
     // rock either side of the opening stops a car
     for (const sgn of [1, -1] as const) {
       const c = pt(f, (W + TUNNEL.ring + 4) * sgn, 3, -dir * 0.9);
-      parts.colliders.push({ center: c, half: [4, 3.2, 0.9], quat: quatFromAxes([f.right[0], 0, f.right[2]], UP, [-f.right[2], 0, f.right[0]]), kind: 'tunnel' });
+      parts.colliders.push({ center: c, half: [4, 3.2, 0.9], quat: quatFromAxes([f.right[0], 0, f.right[2]], UP, [-f.right[2], 0, f.right[0]]), kind: 'tunnel', alone: true });
     }
   }
 

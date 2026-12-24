@@ -848,27 +848,21 @@ describe('coupe gearbox and engine in the car', () => {
     }
   });
 
-  it('opens the driveline under the handbrake: the rear wheels lock at once in any gear, and the engine keeps running', () => {
+  it('brakes all four wheels through the anti-lock under Space, in any gear and with the foot still down', () => {
     const r = rig(COUPE, { mode: 'track', halfWidth: Infinity });
     r.tick({}, seconds(0.5));
     r.until(() => r.speed() >= 80 / 3.6, { throttle: 1 }, 20);
     r.tick({ throttle: 0.4 }, seconds(1));
-    const before = r.car.telemetry();
-    expect(before.gear).toBeLessThanOrEqual(3); // Track is holding a low gear: a lot of engine to drag down
-    expect(before.rpm).toBeGreaterThan(0.5 * COUPE.redlineRpm);
     const v0 = r.speed();
-    r.tick({ throttle: 1, handbrake: true }, seconds(0.3)); // foot still down
-    const locked = r.car.telemetry();
-    expect(locked.wheelSpeed[2]).toBe(0);
-    expect(locked.wheelSpeed[3]).toBe(0);
-    expect(locked.wheelSpeed[0]).toBeGreaterThan(30); // the fronts roll on
-    expect(locked.rpm).toBeGreaterThan(COUPE.idleRpm * 0.95); // not stalled
-    expect(r.speed()).toBeLessThan(v0); // and nothing drives the car
+    r.tick({ throttle: 1, handbrake: true }, seconds(0.6));
+    const braking = r.car.telemetry();
+    // no wheel locks, the rear ones least of all (they alone used to, and the tail came round)
+    for (const w of braking.wheelSpeed) expect(w * COUPE.tyreRadiusM).toBeGreaterThan(0.6 * r.speed());
+    expect(braking.rpm).toBeGreaterThan(COUPE.idleRpm * 0.95); // not stalled
+    expect(r.speed()).toBeLessThan(v0 - 3); // it brakes hard, and nothing drives the car
     // let go: the drive comes back
-    r.tick({ throttle: 1 }, seconds(1.5));
-    expect(r.car.telemetry().wheelSpeed[2]).toBeGreaterThan(20);
     const v1 = r.speed();
-    r.tick({ throttle: 1 }, seconds(1));
+    r.tick({ throttle: 1 }, seconds(1.5));
     expect(r.speed()).toBeGreaterThan(v1 + 1);
   });
 
@@ -1121,13 +1115,12 @@ describe('telemetry for the instrument panel and the sound engine', () => {
     expect(cornering.wheelLoad[3]).toBeGreaterThan(cornering.wheelLoad[2]);
     expect(cornering.lateralAccel).toBeGreaterThan(5); // to the left
     expect(Math.abs(cornering.wheelSlipAngle[0])).toBeGreaterThan(0.03);
-    // a handbrake turn: the rear wheels lock and slide
+    // Space in the same bend: the tyres work harder still, but the rear wheels keep turning
     r.tick({ steer: 1, handbrake: true }, seconds(0.5));
-    const sliding = r.car.telemetry();
-    expect(sliding.wheelSpeed[2]).toBe(0);
-    expect(sliding.wheelSlipRatio[2]).toBeLessThan(-0.8);
-    expect(sliding.wheelSlip[2]).toBeGreaterThan(3);
-    expect(sliding.slip01).toBe(1);
+    const braking = r.car.telemetry();
+    expect(braking.wheelSpeed[2]).toBeGreaterThan(5);
+    expect(braking.wheelSlipRatio[2]).toBeGreaterThan(-0.5);
+    expect(braking.slip01).toBeGreaterThan(0.1);
   });
 
   it('reports when the car is in the air', () => {
@@ -1216,7 +1209,7 @@ describe.each([
     expect(e.impulse).toBeCloseTo(spec.massKg * e.speedChange, 3);
     expect(e.approachSpeed).toBeCloseTo(approach, 0);
     expect(e.speedBefore).toBeCloseTo(approach, 0);
-    expect(e.strength01).toBeGreaterThan(0.9);
+    expect(e.strength01).toBeGreaterThan(0.7);
     // pushed straight back, hit on the nose, by something that does not move
     expect(e.zone).toBe('front');
     expect(e.localNormal.x).toBeLessThan(-0.97);

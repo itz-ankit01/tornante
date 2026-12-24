@@ -53,12 +53,13 @@ export const FX = Object.freeze({
   /** steam and thick smoke (linear albedo) */
   steam: [0.6, 0.61, 0.62] as const,
   soot: [0.07, 0.066, 0.062] as const,
-  flameRate: 60,
+  /** flames per second at a full fire (by the root of its strength: a small fire is still one fire, not five loose tongues) */
+  flameRate: 110,
   /** embers thrown up out of a fire, per second */
   emberRate: 14,
   flameLife: [0.28, 0.6] as const,
   /** a flame's emission at its hottest (pre-exposed units; additive, so overlapping flames add up) */
-  flameGlow: 3.2,
+  flameGlow: 1.5,
   /** broken pieces thrown off by a hit: how many at most, per unit of strength, how long they lie on the road */
   debris: 96,
   debrisPerHit: 34,
@@ -256,7 +257,7 @@ export function createDamageFx(scene: Scene): DamageFx {
     })();
     const k = corner.mul(2);
     const lick = mx_noise_float(vec3(k.x.mul(2.2), k.y.mul(1.4).sub(c.x.mul(3)), c.x)) as LooseNode;
-    const shape = float(1).sub(smoothstep(0.2, 1.0, length(vec3(k.x.mul(1.3), k.y.mul(0.8).add(0.15), 0)).add(lick.mul(0.3))));
+    const shape = float(1).sub(smoothstep(0.2, 1.0, length(vec3(k.x.add(lick.mul(0.35).mul(k.y.add(1))).mul(mix(float(1.15), float(2.6), k.y.mul(0.5).add(0.5))), k.y.mul(0.85).add(0.15), 0)).add(lick.mul(0.35))));
     const core = smoothstep(0.35, 1.0, shape);
     const flame = mix(vec3(0.9, 0.16, 0.02), vec3(1, 0.42, 0.06), smoothstep(0.15, 0.7, b.x));
     const colour = mix(flame, vec3(1, 0.68, 0.22), core.mul(b.x).mul(0.55));
@@ -486,7 +487,7 @@ export function createDamageFx(scene: Scene): DamageFx {
             d[o + 10] = Math.random();
             d[o + 11] = 0;
           }
-          flameCarry += FX.flameRate * fire * step;
+          flameCarry += FX.flameRate * Math.sqrt(fire) * step;
           const n = Math.min(8, Math.floor(flameCarry));
           flameCarry -= n;
           for (let i = 0; i < n; i++) {
@@ -498,11 +499,11 @@ export function createDamageFx(scene: Scene): DamageFx {
             d[o + 1] = p.y;
             d[o + 2] = p.z;
             d[o + 3] = velocity.x * 0.6 + rand(-0.2, 0.2);
-            d[o + 4] = velocity.y * 0.6 + rand(1.0, 2.4);
+            d[o + 4] = velocity.y * 0.6 + rand(0.5, 1.5);
             d[o + 5] = velocity.z * 0.6 + rand(-0.2, 0.2);
             d[o + 6] = 0;
             d[o + 7] = rand(FX.flameLife[0], FX.flameLife[1]);
-            d[o + 8] = rand(0.16, 0.34) * Math.sqrt(fire);
+            d[o + 8] = rand(0.3, 0.55) * (0.5 + 0.5 * Math.sqrt(fire));
             d[o + 9] = 0;
             d[o + 10] = Math.random() * 10;
             d[o + 11] = 0;

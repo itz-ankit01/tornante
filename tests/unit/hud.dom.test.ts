@@ -692,7 +692,7 @@ describe('createHud — the first HUD\'s contract (Hud)', () => {
   it('lists the game\'s controls, or the list it is given', () => {
     const labels = (overlay: FakeElement, name: string): string[] => collect(overlay, (node) => node.hasClass(name)).map((node) => node.textContent);
     // the title strip keeps to the essentials; the pause menu has everything
-    expect(labels(root, 'hud2-ctl__label')).toEqual(['Drive', 'Handbrake', 'Camera', 'Views', 'Autopilot', 'Repair', 'Sound', 'Pause']);
+    expect(labels(root, 'hud2-ctl__label')).toEqual(['Drive', 'Brake', 'Camera', 'Views', 'Autopilot', 'Repair', 'Sound', 'Garage', 'Pause']);
     const all = labels(root, 'hud2-pause__control-label');
     expect(all).toEqual(
       expect.arrayContaining(['Drive', 'Shift down, shift up', 'Next drive mode', 'Headlights on or off', 'Pause menu', 'Readout, then hide display', 'Camera views', 'Look back (hold)', 'Start a time trial', 'Route map']),
@@ -700,7 +700,7 @@ describe('createHud — the first HUD\'s contract (Hud)', () => {
     // the camera views by number, under the list
     expect(text('hud2-pause__legend')).toContain('1 Chase');
     expect(text('hud2-pause__legend')).toContain('8 Roadside');
-    expect(labels(root, 'hud2-hint__label')).toEqual(['Drive', 'Handbrake', 'Camera', 'Views', 'Autopilot', 'Pause']);
+    expect(labels(root, 'hud2-hint__label')).toEqual(['Drive', 'Brake', 'Camera', 'Views', 'Autopilot', 'Pause']);
     const own = createHud(doc.body as unknown as HTMLElement, {
       persist: false,
       controls: [
@@ -868,11 +868,15 @@ describe('createHud — commands', () => {
       expect(data('hud2-pause', 'nav')).toBe('keys'); // the focus ring shows for a pad too
       tap(13);
       tap(13);
-      tap(13); // mode, quality, then units
+      tap(13);
+      tap(13); // garage, photo, mode, quality, then units
+      tap(13);
       expect(doc.activeElement!.textContent).toBe('km/h');
       tap(15); // D-pad right: mph
       expect(commands).toEqual([{ type: 'setUnits', units: 'mph' }]);
       expect(doc.activeElement!.textContent).toBe('mph');
+      tap(12);
+      tap(12);
       tap(12);
       tap(12);
       tap(12);
@@ -1591,6 +1595,10 @@ describe('createHud — pause menu by keyboard', () => {
     expect(down.defaultPrevented).toBe(true);
     expect(focusText()).toBe('Restart drive');
     doc.defaultView.key('KeyS');
+    expect(focusText()).toBe('GarageJ');
+    doc.defaultView.key('KeyS');
+    expect(focusText()).toBe('PhotoF');
+    doc.defaultView.key('KeyS');
     expect(focusText()).toBe('Tour'); // the mode row lands on the mode in force
     doc.defaultView.key('KeyS');
     expect(focusText()).toBe('High'); // the quality row lands on the tier in force
@@ -1613,9 +1621,7 @@ describe('createHud — pause menu by keyboard', () => {
   });
 
   it('changes a row\'s value with Left and Right, and with A and D', () => {
-    doc.defaultView.key('ArrowDown');
-    doc.defaultView.key('ArrowDown');
-    doc.defaultView.key('ArrowDown'); // quality
+    for (let i = 0; i < 5; i++) doc.defaultView.key('ArrowDown'); // quality
     doc.defaultView.key('ArrowRight');
     expect(commands).toEqual([{ type: 'pause' }, { type: 'setTier', tier: 'ultra' }]);
     expect(focusText()).toBe('Ultra');
@@ -1651,19 +1657,19 @@ describe('createHud — pause menu by keyboard', () => {
 
   it('keeps Tab inside the menu, one stop per control group', () => {
     const order: string[] = [];
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < 13; i++) {
       const tab = doc.defaultView.key('Tab');
       expect(tab.defaultPrevented).toBe(true);
       order.push(focusLabel() ?? focusText());
     }
-    expect(order).toEqual(['Restart drive', 'Tour', 'High', 'km/h', 'Sound', 'Volume', 'Sensitivity', 'Return speed', 'Off', 'ResumeEsc', 'Restart drive']);
+    expect(order).toEqual(['Restart drive', 'GarageJ', 'PhotoF', 'Tour', 'High', 'km/h', 'Sound', 'Volume', 'Sensitivity', 'Return speed', 'Off', 'ResumeEsc', 'Restart drive']);
     doc.defaultView.key('Tab', { shiftKey: true });
     doc.defaultView.key('Tab', { shiftKey: true });
     expect(focusText()).toBe('Off');
   });
 
   it('changes the steering settings one step at a time, keeps the menu open, and shows what the app says', () => {
-    for (let i = 0; i < 6; i++) doc.defaultView.key('ArrowDown');
+    for (let i = 0; i < 8; i++) doc.defaultView.key('ArrowDown');
     expect(focusLabel()).toBe('Sensitivity');
     doc.defaultView.key('ArrowRight');
     expect(commands.at(-1)).toEqual({ type: 'setSteering', steering: { sensitivity: 6, returnSpeed: 5, assist: false } });
@@ -1687,8 +1693,7 @@ describe('createHud — pause menu by keyboard', () => {
   });
 
   it('starts a time trial from the Mode row, closing the menu', () => {
-    doc.defaultView.key('ArrowDown');
-    doc.defaultView.key('ArrowDown');
+    for (let i = 0; i < 4; i++) doc.defaultView.key('ArrowDown');
     expect(focusText()).toBe('Tour');
     doc.defaultView.key('ArrowRight');
     expect(commands.at(-1)).toEqual({ type: 'setMode', mode: 'trial' });

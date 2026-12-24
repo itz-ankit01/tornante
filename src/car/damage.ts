@@ -11,7 +11,7 @@
  *
  * Everything is in the car frame (+X forward, +Y up, +Z right, metres; origin on the ground at
  * mid-wheelbase). A dent pushes the body in the direction the car was pushed, by an amount that
- * grows with the hit's strength (`strength01`: the change of speed over 14 m/s) and never beyond
+ * grows with the hit's strength (`strength01`: the change of speed over 20 m/s) and never beyond
  * what that part of the car can take: deep at the bumpers, shallow at the doors and the roof, so
  * nothing reaches the cabin. Hits add up; a dent near an older one deepens it instead of taking
  * another slot, so the list stays short (the GPU reads it every frame).
@@ -123,6 +123,8 @@ export const DAMAGE = Object.freeze({
   mergeFacing: 0.5,
   /** a later hit on the same dent adds this share of its own depth */
   mergeShare: 0.8,
+  /** however often it is hit, a dent grows no deeper than this many times what the present hit alone would make */
+  repeatLimit: 1.6,
   /** lamps: how much a hit at a corner breaks it (strength × gain × closeness) */
   lampGain: 2.4,
   /** closeness falls to 0 this far beyond the dent's radius, metres */
@@ -303,10 +305,11 @@ export function createDamageModel(shape: DamageBodyShape): DamageModel {
     let front = 0;
     for (const d of dents) {
       const severity = clamp01(d.depth / partCap(d.part));
+      // (a light dent is a cosmetic matter, a deep one a wreck: the square keeps small bumps small)
       // a dented door or roof is less of a wreck than a crushed end of the car
-      keep *= 1 - 0.9 * severity * (d.part === 'side' || d.part === 'top' ? DAMAGE.panelWeight : 1);
+      keep *= 1 - 0.9 * severity * severity * (d.part === 'side' || d.part === 'top' ? DAMAGE.panelWeight : 1);
       // the engine bay: dents at the front, by how far forward they reach
-      if (d.part === 'front') front += severity * smooth(shape.frontAxle - 0.6, shape.frontAxle + 0.2, d.centre.x);
+      if (d.part === 'front') front += severity ** 1.5 * smooth(shape.frontAxle - 0.6, shape.frontAxle + 0.2, d.centre.x);
     }
     let scraped = 0;
     for (const s of scrapes) scraped += s.intensity;
@@ -371,7 +374,8 @@ export function createDamageModel(shape: DamageBodyShape): DamageModel {
     into.push = unit({ x: into.push.x * a + fresh.push.x * b, y: into.push.y * a + fresh.push.y * b, z: into.push.z * a + fresh.push.z * b }, into.push);
     // the shallower part's limit holds (a hit on a door next to the boot does not let the door go deeper)
     const cap = Math.min(partCap(into.part), partCap(fresh.part));
-    into.depth = Math.min(Math.max(cap, a), a + b);
+    // light bumps on one spot do not add up to a wreck: metal that has folded takes a harder hit to fold further
+    into.depth = Math.min(Math.max(cap, a), Math.max(a, Math.min(a + b, fresh.depth * DAMAGE.repeatLimit)));
     into.crumple = Math.max(into.crumple, fresh.crumple, clamp01(into.depth / partCap(into.part)) * 0.8);
   };
 

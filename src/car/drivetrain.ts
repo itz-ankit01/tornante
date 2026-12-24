@@ -47,8 +47,8 @@ export interface DrivetrainInput {
   /** share of engine torque the traction and stability systems allow, 0..1 */
   readonly torqueLimit?: number;
   /**
-   * The handbrake is on: the driveline opens (as a gearbox does for a handbrake turn), so the
-   * rear wheels can lock at once in any gear and the engine neither drives nor stalls.
+   * The brake key (Space) is held: full pressure on all four wheels through the anti-lock, and the
+   * car is held where it stops. It never selects reverse, unlike the brake pedal held at rest.
    */
   readonly handbrake?: boolean;
   readonly dt: number;
@@ -164,7 +164,7 @@ export class Drivetrain {
     // --- direction: hold the brake at rest to reverse, the throttle to drive forward again -------
     if (this.direction > 0) {
       // only once the car has all but stopped: a light brake against the idle creep must not select reverse
-      if (brk > 0.05 && thr < 0.05 && Math.abs(v) < DRIVELINE.reverseSpeed) {
+      if (input.handbrake !== true && brk > 0.05 && thr < 0.05 && Math.abs(v) < DRIVELINE.reverseSpeed) {
         this.reverseHold += dt;
         if (this.reverseHold >= DRIVELINE.reverseDelay) {
           this.direction = -1;
@@ -187,8 +187,10 @@ export class Drivetrain {
       this.forwardHold = 0;
     }
     const reversing = this.direction < 0;
-    const drivePedal = reversing ? brk : thr;
-    const brakePedal = reversing ? thr : brk;
+    // the brake key (Space): full service brakes whichever way the car rolls, never reverse, no drive
+    const stop = input.handbrake === true;
+    const drivePedal = stop ? 0 : reversing ? brk : thr;
+    const brakePedal = stop ? 1 : reversing ? thr : brk;
 
     // --- auto-hold -------------------------------------------------------------------------------
     if (drivePedal > 0.05) this.hold = false;
@@ -233,7 +235,7 @@ export class Drivetrain {
 
     // --- converter: slipping below idle speed and while launching, locked otherwise -------------
     const unlockRpm = E.idleRpm * 1.03;
-    const open = this.hold || input.handbrake === true;
+    const open = this.hold;
     if (open) this.locked = false;
     else if (this.locked) {
       if (wheelRpm < unlockRpm) this.locked = false;

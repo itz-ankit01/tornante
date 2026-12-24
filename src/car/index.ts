@@ -31,7 +31,7 @@ import { createVehicle, type VehicleTelemetry } from './vehicle';
 export type { AutopilotOptions, AutopilotPhase, AutopilotTelemetry, EngageRefusal, EngageResult, RoadAutopilot } from './autopilot';
 export { canEngage, takeoverRequested } from './autopilot';
 export type { CarLookOptions, CarMaterials } from './model';
-export { CAR_ASSET_ID, CAR_ASSET_PATH } from './model';
+export { CAR_ASSET_ID, CAR_ASSET_PATH, CAR_PART_ZONE_KEY } from './model';
 export type { VehicleTelemetry } from './vehicle';
 export type { ImpactEvent, ImpactZone } from './impact';
 export type { DamageModel, DamageImpact, ScrapeSample, Dent, Scrape } from './damage';

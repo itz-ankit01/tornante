@@ -80,7 +80,7 @@ export interface Box {
 
 /** A surface laid on the ground: an oriented rectangle (half extents along its own x and z). */
 export interface Patch {
-  kind: 'cobble' | 'gravel';
+  kind: 'cobble' | 'gravel' | 'lawn';
   x: number;
   z: number;
   rotY: number;
@@ -115,8 +115,20 @@ export interface ParkedCar {
   color: string;
 }
 
+/** A garden plant (a species of the flora library), stood on the ground. */
+export interface GardenPlant {
+  species: string;
+  x: number;
+  y: number;
+  z: number;
+  yaw: number;
+  scale: number;
+}
+
 export interface RoadsidePlan {
   items: Placed[];
+  /** hedges, bushes and flowers of the hamlet's gardens */
+  garden: GardenPlant[];
   parked: ParkedCar[];
   /** stone plinths under buildings where the ground falls away */
   plinths: Box[];
@@ -153,7 +165,7 @@ export interface RoadsidePlanInput {
 /** The hamlet's name, our own. */
 export const HAMLET_NAME = 'Pradello';
 /** Where the hamlet is: road distances of its two name signs. */
-export const HAMLET_SPAN = { from: 1018, to: 1222 } as const;
+export const HAMLET_SPAN = { from: 1218, to: 1422 } as const;
 
 const DEG = Math.PI / 180;
 
@@ -173,23 +185,24 @@ interface BuildingSpec {
   wall?: number;
 }
 
-// Pradello: the road runs through it on the flat ground of the Betulleto (both sides within a metre
-// or two of the road for 40 m out, no rails, no rock: dev/roadside/tools/site.tool.ts).
+// Pradello: the road comes out of the birch wood into it, on the flat ground at the Betulleto's far
+// end (dev/roadside/tools/site.tool.ts). It must stay clear of 950 to 1210 m: the open birch wood
+// there is the stretch the owner likes best, and the hamlet once stood on it (2026-12-23).
 const HAMLET: BuildingSpec[] = [
-  { key: 'chalet', d: 1041, side: -1, front: 11.5, lights: 0.8, wall: 8.6 },
-  { key: 'house-a', d: 1072, side: -1, front: 11.0, lights: 0.7, wall: 8.4 },
-  { key: 'house-b', d: 1100, side: -1, front: 15.0, lights: 0.9, yard: 'cobble' },
-  { key: 'chapel', d: 1131, side: -1, front: 12.0, lights: 0, yard: 'gravel' },
-  { key: 'house-d', d: 1163, side: -1, front: 11.0, lights: 0.65, wall: 8.4 },
-  { key: 'house-c', d: 1194, side: -1, front: 11.0, lights: 0.75, wall: 8.4 },
-  { key: 'house-c', d: 1049, side: 1, front: 11.0, lights: 0.7, wall: 8.4 },
-  { key: 'kapelle', d: 1083, side: 1, front: 10.0, lights: 0, yard: 'gravel' },
-  { key: 'house-a', d: 1131, side: 1, front: 11.5, yaw: 2, lights: 0.6, wall: 8.6 },
-  { key: 'chalet', d: 1161, side: 1, front: 12.0, yaw: -2, lights: 0.7, wall: 8.6 },
-  { key: 'house-d', d: 1196, side: 1, front: 11.0, yaw: 1, lights: 0.8, wall: 8.4 },
+  { key: 'chalet', d: 1241, side: -1, front: 11.5, lights: 0.8, wall: 8.6 },
+  { key: 'house-a', d: 1272, side: -1, front: 11.0, lights: 0.7, wall: 8.4 },
+  { key: 'house-b', d: 1300, side: -1, front: 15.0, lights: 0.9, yard: 'cobble' },
+  { key: 'chapel', d: 1331, side: -1, front: 12.0, lights: 0, yard: 'gravel' },
+  { key: 'house-d', d: 1363, side: -1, front: 11.0, lights: 0.65, wall: 8.4 },
+  { key: 'house-c', d: 1394, side: -1, front: 11.0, lights: 0.75, wall: 8.4 },
+  { key: 'house-c', d: 1249, side: 1, front: 11.0, lights: 0.7, wall: 8.4 },
+  { key: 'kapelle', d: 1283, side: 1, front: 10.0, lights: 0, yard: 'gravel' },
+  { key: 'house-a', d: 1331, side: 1, front: 11.5, yaw: 2, lights: 0.6, wall: 8.6 },
+  { key: 'chalet', d: 1361, side: 1, front: 12.0, yaw: -2, lights: 0.7, wall: 8.6 },
+  { key: 'house-d', d: 1396, side: 1, front: 11.0, yaw: 1, lights: 0.8, wall: 8.4 },
   // a second row behind the first
-  { key: 'house-b', d: 1103, side: 1, front: 31.0, yaw: 4, lights: 0.6, yard: 'none' },
-  { key: 'house-a', d: 1147, side: -1, front: 33.0, yaw: -3, lights: 0.55, yard: 'none' },
+  { key: 'house-b', d: 1303, side: 1, front: 31.0, yaw: 4, lights: 0.6, yard: 'none' },
+  { key: 'house-a', d: 1347, side: -1, front: 33.0, yaw: -3, lights: 0.55, yard: 'none' },
 ];
 
 // Farms on the flat ledges below the hairpins and at the end of the wood; a lakeside house and its
@@ -203,7 +216,7 @@ const COUNTRY: BuildingSpec[] = [
 ];
 
 /** Street lamps in the hamlet: road distance and side (they stand 1 m beyond the shoulder). */
-const LAMPS: readonly [number, 1 | -1][] = [[1030, 1], [1056, -1], [1086, -1], [1110, 1], [1146, -1], [1176, 1], [1210, -1]];
+const LAMPS: readonly [number, 1 | -1][] = [[1230, 1], [1256, -1], [1286, -1], [1310, 1], [1346, -1], [1376, 1], [1410, -1]];
 
 export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
   const { road, height, level, seed, bench } = input;
@@ -218,6 +231,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
   const lamps: LakeLamp[] = [];
   const keepOut: KeepOut[] = [];
   const parked: ParkedCar[] = [];
+  const garden: GardenPlant[] = [];
   /** oriented rectangles for the masks: [x, z, rotY, hx, hz, feather, groundToo] */
   const treeRects: { x: number; z: number; rotY: number; hx: number; hz: number; feather: number; weight?: number }[] = [];
   const groundRects: { x: number; z: number; rotY: number; hx: number; hz: number; feather: number; weight?: number }[] = [];
@@ -272,7 +286,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
     const door = height(dx, dz);
     const floor = Math.max(door + 0.12, hi - 0.6);
     const water = spec.key === 'boathouse' || spec.key === 'jetty';
-    const y = water ? level : floor;
+    const y = water ? level : spec.key === 'chapel' ? floor - 0.3 : floor;
     place(spec.key, x, y, z, rotY, spec.d, [1, 1, 1], spec.lights ?? 0);
     // a plinth where the ground falls away under it
     if (!water && floor - lo > 0.06) {
@@ -280,12 +294,18 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
       const [cx, cz] = toWorld(x, z, rotY, (bx0 + bx1) / 2, (bz0 + bz1) / 2);
       plinths.push({ x: cx, y: (floor + 0.03 + bottom) / 2, z: cz, hx: (bx1 - bx0) / 2 + 0.04, hy: (floor + 0.03 - bottom) / 2, hz: (bz1 - bz0) / 2 + 0.04, rotY });
     }
+    // the chapel's scan ends in a ragged edge up to 1.3 m above its own ground: rubble stone stands
+    // just behind its walls, so the gaps show masonry instead of daylight
+    if (spec.key === 'chapel') {
+      const [cx, cz] = toWorld(x, z, rotY, (bx0 + bx1) / 2, (bz0 + bz1) / 2);
+      plinths.push({ x: cx, y: y + 0.7, z: cz, hx: (bx1 - bx0) / 2 - 0.3, hy: 0.85, hz: (bz1 - bz0) / 2 - 0.3, rotY });
+    }
     footprintCollider(spec.key, x, z, rotY, Math.min(lo, floor) - 0.5, floor + Math.min(m.size[1]!, 6));
     // the yard between the road and the front wall
     const yard = spec.yard ?? 'gravel';
     const yardFrom = bench + 0.4, yardTo = spec.front + 0.3;
     if (yard !== 'none' && yardTo - yardFrom > 1) {
-      const halfAlong = yard === 'cobble' ? (bx1 - bx0) / 2 + 3 : Math.min(2.6, (bx1 - bx0) / 2);
+      const halfAlong = yard === 'cobble' ? (bx1 - bx0) / 2 + 3 : Math.min(1.7, (bx1 - bx0) / 2);
       const mid = side * (yardFrom + yardTo) / 2;
       patches.push({ kind: yard, x: fr.px + fr.rx * mid, z: fr.pz + fr.rz * mid, rotY, hx: halfAlong, hz: (yardTo - yardFrom) / 2 });
     }
@@ -295,6 +315,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
       wallRun(spec.d - half, spec.d - 2.4, side, spec.wall);
       wallRun(spec.d + 2.4, spec.d + half, side, spec.wall);
     }
+    if (spec.wall !== undefined) gardenRound(spec, x, z, rotY, [bx0, bz0, bx1, bz1]);
     // life round a house: pots by the door, a bin at the corner, now and then a bench along the front
     // wall or a table and chairs in the garden (only on houses with a garden wall: the hamlet's)
     if (spec.wall !== undefined && (spec.lights ?? 0) > 0) {
@@ -336,6 +357,45 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
   };
 
   /** a run of the dry-stone wall along the road at a lateral offset (4 m stones, scaled to fit) */
+  function plant(species: string, x: number, z: number, scale: number, k: number): void {
+    garden.push({ species, x, y: height(x, z) - 0.04, z, yaw: hash01(k, 21, garden.length, seed) * Math.PI * 2, scale: scale * (0.88 + 0.24 * hash01(k, 22, garden.length, seed)) });
+  }
+
+  /** a garden round a hamlet house: mown lawn, hedges down both sides, a rail fence behind, flowers in front */
+  function gardenRound(spec: BuildingSpec, x: number, z: number, rotY: number, box: readonly [number, number, number, number]): void {
+    const [x0, z0, x1, z1] = box;
+    const left = x0 - 3.2, right = x1 + 3.2, back = z0 - 5, front = z1 + spec.front - (spec.wall ?? spec.front) - 0.4;
+    const [cx, cz] = toWorld(x, z, rotY, (left + right) / 2, (back + front) / 2);
+    patches.push({ kind: 'lawn', x: cx, z: cz, rotY, hx: (right - left) / 2, hz: (front - back) / 2 });
+    const k = Math.round(spec.d) * spec.side;
+    for (const lx of [left + 0.3, right - 0.3]) {
+      for (let lz = back + 0.6; lz < front - 1.2; lz += 0.85) {
+        const [px, pz] = toWorld(x, z, rotY, lx, lz);
+        plant(Math.floor(lz) % 3 === 0 ? 'bush-leafy-d' : 'bush-leafy-a', px, pz, 0.8, k);
+      }
+    }
+    // flowers under the front windows, clear of the door, and along the garden wall
+    for (let lx = x0 + 0.7; lx < x1 - 0.5; lx += 1.15) {
+      if (Math.abs(lx) < 2.2) continue;
+      const [px, pz] = toWorld(x, z, rotY, lx, z1 + 0.75);
+      plant(hash01(k, Math.round(lx * 10), 23, seed) < 0.45 ? 'azalea-pink' : 'flower-pink', px, pz, 0.85, k);
+    }
+    for (let lx = left + 1.2; lx < right - 1; lx += 1.6) {
+      if (Math.abs(lx) < 3.2) continue;
+      const [px, pz] = toWorld(x, z, rotY, lx, front - 0.5);
+      plant(hash01(k, Math.round(lx * 10), 24, seed) < 0.5 ? 'flower-yellow' : 'azalea-pink', px, pz, 0.9, k);
+    }
+    const m = ROADSIDE_MODELS.fence!;
+    const count = Math.max(1, Math.round((right - left) / m.size[0]!)), seg = (right - left) / count;
+    for (let i = 0; i < count; i++) {
+      const [px, pz] = toWorld(x, z, rotY, left + seg * (i + 0.5), back);
+      const [ax, az] = toWorld(x, z, rotY, left + seg * i, back), [bx, bz] = toWorld(x, z, rotY, left + seg * (i + 1), back);
+      const y = Math.min(height(ax, az), height(bx, bz), height(px, pz)) - 0.05;
+      place('fence', px, y, pz, rotY, spec.d, [seg / m.size[0]!, 1, 1]);
+      footprintCollider('fence', px, pz, rotY, y - 0.3, y + m.size[1]!, seg / m.size[0]!, 1);
+    }
+  }
+
   function wallRun(from: number, to: number, side: 1 | -1, lateral: number, key: ModelKey = 'wall', heightScale = 1.5): void {
     const m = ROADSIDE_MODELS[key]!;
     const unit = m.size[0]!;
@@ -383,7 +443,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
   }
   {
     // the bus stop on the lake side, opposite the café, with a bin
-    const d = 1112, side = 1 as const;
+    const d = 1312, side = 1 as const;
     road.frameAt(d, fr);
     const m = ROADSIDE_MODELS.busstop!;
     const lateral = side * (bench + 1.6 + m.base[3]!);
@@ -398,7 +458,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
   }
   {
     // the café's terrace on the square in front of the Italian house: tables, chairs, parasols, planters
-    const d = 1100, side = -1 as const;
+    const d = 1300, side = -1 as const;
     road.frameAt(d, fr);
     const face = Math.atan2(-side * fr.rx, -side * fr.rz);
     for (const [k, along, lat, umbrella] of [[0, -4.6, 10.2, true], [1, 0.2, 9.4, false], [2, 4.8, 10.4, true], [3, 1.6, 12.6, false]] as const) {
@@ -425,7 +485,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
       place('potplant', px, height(px, pz), pz, rnd(4) * 6.28, d, [2.6, 2.6, 2.6]);
     }
     // a bench in front of the chapel, facing the road
-    const dc = 1131;
+    const dc = 1331;
     road.frameAt(dc, fr);
     const bl = 9.0;
     const bxw = fr.px + fr.rx * side * bl, bzw = fr.pz + fr.rz * side * bl;
@@ -440,19 +500,39 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
     signs.push({ x, y: height(x, z), z, rotY, name: HAMLET_NAME });
     colliders.push({ x, y: height(x, z) + 1, z, hx: 0.6, hy: 1, hz: 0.06, rotY });
   }
+  // (where the ground beside the street is level with it: further south it lies two metres lower)
   // cars parked on the gravel beside the road, facing the way the traffic on their side goes
-  for (const [vehicle, d, side, color] of [['hatch', 1075, 1, '#2b4a6f'], ['van', 1122, 1, '#e8e6e0'], ['saloon', 1156, -1, '#7a1f1f']] as const) {
+  for (const [vehicle, d, side, color] of [['hatch', 1372, 1, '#2b4a6f'], ['van', 1383, 1, '#e8e6e0'], ['saloon', 1331, -1, '#7a1f1f']] as const) {
     road.frameAt(d, fr);
     const lateral = bench + 2.1;
     const x = fr.px + fr.rx * side * lateral, z = fr.pz + fr.rz * side * lateral;
     const fx = fr.tx * side, fz = fr.tz * side;
     const rotY = Math.atan2(-fz, fx);
-    const y = height(x, z);
+    // level parking: the highest ground under the car, on a stone-edged pad where the bank falls away
+    let y = -Infinity, low = Infinity;
+    for (const lx of [-2.6, 0, 2.6]) {
+      for (const lz of [-1.1, 0, 1.1]) {
+        const [px, pz] = toWorld(x, z, rotY, lx, lz);
+        const h = height(px, pz);
+        y = Math.max(y, h);
+        low = Math.min(low, h);
+      }
+    }
+    if (y - low > 0.12) plinths.push({ x, y: (y + low) / 2 - 0.2, z, hx: 2.8, hy: (y - low) / 2 + 0.2, hz: 1.2, rotY });
     parked.push({ vehicle, x, y, z, rotY, color });
     // the car's own frame has +X forward: a box 4.4 × 1.8 m, turned so its length runs along the road
     colliders.push({ x, y: y + 0.75, z, hx: 2.2, hy: 0.75, hz: 0.9, rotY });
     patches.push({ kind: 'gravel', x, z, rotY: Math.atan2(fr.tx, fr.tz), hx: 1.4, hz: 3.2 });
     keepOut.push({ from: d - 5, to: d + 5, side, inner: 0, outer: lateral + 3 });
+  }
+
+  // a paved footpath down both sides of the street, between the road's edge and the garden walls
+  for (const side of [1, -1] as const) {
+    for (let d = HAMLET_SPAN.from + 9; d <= HAMLET_SPAN.to - 9; d += 3) {
+      road.frameAt(d, fr);
+      const from = road.halfWidth + 0.3, to = bench + 0.15, lat = side * (from + to) / 2;
+      patches.push({ kind: 'cobble', x: fr.px + fr.rx * lat, z: fr.pz + fr.rz * lat, rotY: Math.atan2(fr.tx, fr.tz), hx: (to - from) / 2, hz: 2.1 });
+    }
   }
 
   // the hamlet's band along the road: the wood thins out between the houses (garden trees stay);
@@ -462,7 +542,7 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
     treeRects.push({ x: fr.px, z: fr.pz, rotY: Math.atan2(fr.tx, fr.tz), hx: 34, hz: 6, feather: 10, weight: 0.6 });
   }
   for (const [d, side] of LAMPS) keepOut.push({ from: d - 3, to: d + 3, side, inner: 0, outer: bench + 4 });
-  keepOut.push({ from: 1106, to: 1118, side: 1, inner: 0, outer: bench + 6 });
+  keepOut.push({ from: 1306, to: 1318, side: 1, inner: 0, outer: bench + 6 });
   for (const s of [HAMLET_SPAN.from, HAMLET_SPAN.to]) for (const side of [1, -1] as const) keepOut.push({ from: s - 3, to: s + 3, side, inner: 0, outer: bench + 3 });
 
   // ------------------------------------------------------------------ farms: hay, a tractor, fences and a gate, a wayside shrine
@@ -503,6 +583,12 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
     prop('bench', 4252, 1, 14.5, out);
     prop('picnic', 4262, 1, 20, out + 0.2);
     prop('bin', 4240, 1, 12.5, out);
+    // the lay-by's gravel, in lengths that follow the road and overlap
+    for (let d = 4241; d <= 4267; d += 6.5) {
+      road.frameAt(d, fr);
+      const lat = 7.9;
+      patches.push({ kind: 'gravel', x: fr.px + fr.rx * lat, z: fr.pz + fr.rz * lat, rotY: Math.atan2(fr.tx, fr.tz), hx: 3.1, hz: 4.6 });
+    }
   }
 
   /** split-rail fence along the road */
@@ -534,14 +620,15 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
     }
   }
 
-  // ------------------------------------------------------------------ a power line along the east shore and into the hamlet
+  // ------------------------------------------------------------------ a power line along the east shore to the lakeside houses
+  // (no further: it would clear the birches beside the road, which the owner likes)
   {
     const poleInfo = ROADSIDE_MODELS.pole!;
     const top = poleInfo.deck + 0.12;
     const arms = [-1.42, -0.52, 1.42];
     const line: { x: number; y: number; z: number; rotY: number }[] = [];
     const side = -1 as const;
-    const ends: [number, number][] = [[150, 1012]];
+    const ends: [number, number][] = [[150, 355]];
     for (const [from, to] of ends) {
       let prev: { x: number; y: number; z: number; rotY: number } | null = null;
       for (let d = from; d <= to; d += 41) {
@@ -567,13 +654,6 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
         line.push(cur);
         prev = cur;
       }
-    }
-    // the service wire from the last pole to the first house of the hamlet
-    const last = line[line.length - 1];
-    const house = items.find((p) => p.key === 'chalet' && p.distance === 1041);
-    if (last && house) {
-      const [ax, az] = toWorld(last.x, last.z, last.rotY, 1.42, 0);
-      wires.push({ a: { x: ax, y: last.y + top, z: az }, b: { x: house.x, y: house.y + 5.2, z: house.z }, sag: 0.4 });
     }
   }
 
@@ -619,5 +699,5 @@ export function planRoadside(input: RoadsidePlanInput): RoadsidePlan {
     treeRects.push({ x: p.x, z: p.z, rotY: p.rotY, hx: p.hx + 2, hz: p.hz + 2, feather: 3 });
     groundRects.push({ x: p.x, z: p.z, rotY: p.rotY, hx: p.hx, hz: p.hz, feather: 0.8 });
   }
-  return { items, parked, plinths, patches, wires, signs, colliders, lamps, keepOut, treeMask: raster(treeRects), groundMask: raster(groundRects) };
+  return { items, garden, parked, plinths, patches, wires, signs, colliders, lamps, keepOut, treeMask: raster(treeRects), groundMask: raster(groundRects) };
 }

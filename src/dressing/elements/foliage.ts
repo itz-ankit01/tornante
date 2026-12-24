@@ -137,6 +137,9 @@ export function emitLeaf(b: MeshBuilder, base: Readonly<V3>, facing: Readonly<V3
   emitLeafCard(b, centre, up, size, cell, seed, 0, 0.003, size * 0.14, undefined, sideways, true);
 }
 
+/** the longest single ivy strand drawn from one picture, metres */
+const IVY_CARD = 1.0;
+
 /**
  * An ivy card on a surface: `anchor` is the top centre when hanging (a strand) or the centre (a
  * patch); the card lies `standoff` metres off the surface, in the plane of `normal`, with `down`
@@ -145,6 +148,27 @@ export function emitLeaf(b: MeshBuilder, base: Readonly<V3>, facing: Readonly<V3
 export function emitIvy(b: MeshBuilder, anchor: Readonly<V3>, normal: Readonly<V3>, down: Readonly<V3>, width: number, height: number, seed: number, strand: boolean, standoff = 0.05): void {
   const h = (k: number): number => hash01(Math.floor(seed * 65521), k, 37);
   const n = norm3(normal as V3);
+  // a leaf is a few centimetres across whatever the size of the growth: a big curtain is hung from
+  // several strands, longer in the middle and overlapping, not one picture blown up
+  if (strand && height > IVY_CARD) {
+    const cols = Math.max(2, Math.round(width / 0.45)), rows = Math.ceil(height / (IVY_CARD * 0.72));
+    const side = norm3(cross3(down as V3, n)), dv0 = norm3(down as V3);
+    for (let c = 0; c < cols; c++) {
+      const u = (c + 0.5) / cols - 0.5;
+      const drop = height * (1 - 1.4 * Math.abs(u) * h(50 + c)) * lerp(0.2, 1, h(70 + c));
+      for (let r = 0; r < rows; r++) {
+        const y = r * IVY_CARD * 0.72;
+        if (y > drop) break;
+        if (r > 0 && h(400 + c * 16 + r) < 0.12) continue;
+        // each strand hangs its own way, so the light picks them out one by one
+        const nk: V3 = [n[0] + side[0] * (h(500 + c * 16 + r) - 0.5) * 0.9, n[1] + (h(700 + c * 16 + r) - 0.5) * 0.6, n[2] + side[2] * (h(500 + c * 16 + r) - 0.5) * 0.9];
+        const k = 100 + c * 16 + r;
+        const at = madd3(madd3(anchor, side, (u + (h(k) - 0.5) * 0.9 / cols) * width), dv0, y - (h(k + 1200) - 0.5) * 0.35);
+        emitIvy(b, at, nk, down, lerp(0.45, 0.75, h(k + 300)), Math.min(IVY_CARD, lerp(0.8, 1, h(k + 600)) * IVY_CARD), h(k + 900), true, standoff);
+      }
+    }
+    return;
+  }
   // vertical of the card: `down` with its normal component removed
   const dn = dot3(down, n);
   let dv = norm3([down[0] - n[0] * dn, down[1] - n[1] * dn, down[2] - n[2] * dn]);

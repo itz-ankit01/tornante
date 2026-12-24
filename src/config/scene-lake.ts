@@ -317,6 +317,16 @@ export const LAKE_MOOD_LABELS: Readonly<Record<LakeMood, string>> = { dusk: 'Eve
  */
 export const LAKE_DEFAULT_MOOD: LakeMood = 'dusk';
 
+/**
+ * How the land beside the road looks:
+ *   autumn  warm golden grass, open birch and oak woods, ferns and tufts along the verge: the evening
+ *           the owner praised (git tag liked-look-061f773; "earlier surrounding looks good and
+ *           stunning", 2026-12-23). Do not retune it towards the green set.
+ *   green   lush grass grown round the camera, dense woods with undergrowth and deadwood, gritty
+ *           verges: made for daylight, where the autumn ground read as flat and fake.
+ */
+export type Surroundings = 'autumn' | 'green';
+
 /** Whether a string names a mood (`?mood=`, a stored choice). */
 export function isLakeMood(value: string | null | undefined): value is LakeMood {
   return (LAKE_MOOD_NAMES as readonly (string | null | undefined)[]).includes(value);
@@ -369,6 +379,8 @@ export interface LakeMoodSpec {
   villageFill: number;
   /** wind over the lake and in the trees, 0..1 */
   wind: number;
+  /** how the land beside the road looks (see Surroundings) */
+  surroundings: Surroundings;
 }
 
 export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
@@ -383,7 +395,7 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     // blue-grey layers between the shores and the far slopes (render lane's suggestion 01:24 was
     // 0.0006 / 0.0018; a little less, so the far shore's village keeps its colours at a kilometre)
     haze: { density: 0.0005, heightFalloff: 0.0021 },
-    water: { color: '#15505c', clarity: 0.6, waveHeight: 0.07 },
+    water: { color: '#143b45', clarity: 0.5, waveHeight: 0.07 },
     wetness: 0,
     rain: 0,
     headlights: false,
@@ -391,6 +403,7 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     lights: 0,
     villageFill: 0.35,
     wind: 0.32,
+    surroundings: 'green',
   },
   // A clear golden hour: the sun low in the west, across the water from the east shore. The road
   // has had an hour to dry: damp, with water left in the hollows.
@@ -406,6 +419,7 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     lights: 0.3,
     villageFill: 0.22,
     wind: 0.25,
+    surroundings: 'green',
   },
   // The fiery evening: the sun going down over the mouth of the Valmora valley as it is seen from
   // the southern end of the east shore, so the glow stands in the gap between the western ridges.
@@ -413,7 +427,8 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
   dusk: {
     skies: ['the_sky_is_on_fire'],
     sunAzimuthDeg: 242,
-    haze: { density: 0.00016, heightFalloff: 0.004 },
+    // (0.00016 left a hillside two kilometres off as brown and as sharp as the bank beside the road)
+    haze: { density: 0.00034, heightFalloff: 0.0032 },
     water: { color: '#12303a', clarity: 0.4, waveHeight: 0.06 },
     wetness: 0,
     rain: 0,
@@ -422,6 +437,7 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     lights: 1,
     villageFill: 0.04,
     wind: 0.3,
+    surroundings: 'autumn',
   },
   // Rain: a grey afternoon under heavy cloud, rain falling steadily. The road is wet (an even sheen
   // where the tier cannot mirror puddles, puddles where it can), the woods dark and wet, the haze
@@ -439,6 +455,7 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     lights: 0.45,
     villageFill: 0.12,
     wind: 0.6,
+    surroundings: 'green',
   },
   // A clear night with the moon just risen over the south-west, low over the water as the drive
   // sets off down the east shore: a path of moonlight on the lake ahead and to the right. The car's
@@ -452,10 +469,11 @@ export const LAKE_MOODS: Readonly<Record<LakeMood, LakeMoodSpec>> = {
     wetness: 0,
     rain: 0,
     headlights: true,
-    beams: 5,
+    beams: 9,
     lights: 1,
     villageFill: 0,
     wind: 0.15,
+    surroundings: 'green',
   },
 };
 
